@@ -1,0 +1,136 @@
+#!/usr/bin/env bun
+import { createCliRenderer, destroyTreeSitterClient } from "@opentui/core"
+import { createRoot } from "@opentui/react"
+import { resolve } from "node:path"
+import { App } from "./App"
+import { NotAGitRepoError, execGit, resolveRepo, type DiffSource } from "./git"
+import { THEMES } from "./theme"
+
+function printHelp(): void {
+  process.stdout.write(
+    [
+      "Gitty — VSCode-inspired Git Diff TUI",
+      "",
+      "Usage:",
+      "  gitty [dir] [--ref <ref>]",
+      "",
+      "Options:",
+      "  [dir]          Target git repository directory (default: current directory)",
+      "  --ref <ref>    Compare <ref>...HEAD on startup instead of working tree",
+      "  -h, --help     Show this help message",
+      "",
+    ].join("\n"),
+  )
+}
+
+interface ParsedCliArgs {
+  targetDir: string
+  ref?: string
+  help: boolean
+}
+
+function parseArgs(argv: readonly string[]): ParsedCliArgs {
+  let targetDir = process.cwd()
+  let ref: string | undefined
+  let help = false
+  let positionalSet = false
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!
+    if (arg === "-h" || arg === "--help") {
+      help = true
+    } else if (arg === "--ref") {
+      const val = argv[++i]
+      if (!val) {
+        process.stderr.write("Error: --ref requires a branch, tag, or commit argument.\n")
+        process.exit(1)
+      }
+      ref = val
+    } else if (arg.startsWith("--ref=")) {
+      ref = arg.slice("--ref=".length)
+      if (!ref) {
+        process.stderr.write("Error: --ref requires a branch, tag, or commit argument.\n")
+        process.exit(1)
+      }
+    } else if (arg.startsWith("-")) {
+      process.stderr.write(`Error: Unknown option '${arg}'. Run with --help for usage.\n`)
+      process.exit(1)
+    } else if (!positionalSet) {
+      targetDir = resolve(arg)
+      positionalSet = true
+    }
+  }
+
+  return { targetDir, ref, help }
+}
+
+async function main(): Promise<void> {
+  const { targetDir, ref, help } = parseArgs(process.argv.slice(2))
+  if (help) {
+    printHelp()
+    process.exit(0)
+  }
+
+  let repo
+  try {
+    repo = await resolveRepo(targetDir)
+  } catch (err) {
+    if (err instanceof NotAGitRepoError) {
+      process.stderr.write(`Error: ${targetDir} is not inside a git repository.\n`)
+      process.exit(1)
+    }
+    process.stderr.write(`Error: ${err instanceof Error ? err.message : String(err)}\n`)
+    process.exit(1)
+  }
+
+  let initialSource: DiffSource = { mode: "working" }
+  if (ref) {
+    const verify = await execGit(repo.root, ["rev-parse", "--verify", `${ref}^{commit}`], {
+      allowExitCodes: [0, 128],
+    })
+    if (verify.exitCode !== 0) {
+      process.stderr.write(`Error: Invalid git ref '${ref}'.\n`)
+      process.exit(1)
+    }
+    initialSource = {
+      mode: "ref",
+      ref,
+      range: `${ref}...HEAD`,
+      label: `${ref}...HEAD`,
+      kind: "branch",
+    }
+  }
+
+  const renderer = await createCliRenderer({
+    exitOnCtrlC: false,
+    backgroundColor: THEMES.dark.background,
+  })
+  const root = createRoot(renderer)
+
+  let shuttingDown = false
+  const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return
+    shuttingDown = true
+    try {
+      root.unmount()
+      await destroyTreeSitterClient()
+    } finally {
+      if (!renderer.isDestroyed) {
+        renderer.destroy()
+      }
+      await renderer.closed.catch(() => {})
+    }
+    process.exit(0)
+  }
+
+  process.once("SIGINT", () => {
+    void shutdown()
+  })
+  process.once("SIGTERM", () => {
+    void shutdown()
+  })
+
+  root.render(<App repo={repo} initialSource={initialSource} onExit={() => void shutdown()} />)
+}
+
+void main()

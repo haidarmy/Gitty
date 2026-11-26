@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "opentui": {
+      "source": "anomalyco/opentui",
+      "sourceType": "github",
+      "skillPath": "packages/web/src/content/SKILL.md",
+      "computedHash": "34d5f703df964fb13b3bd5004f8e9429c783d22d6a43038055468863900a8159"
+    }
+  }
+}
