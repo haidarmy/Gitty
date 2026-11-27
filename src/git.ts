@@ -1,5 +1,7 @@
+import { imageInfo, type ImageInfo } from "@opentui/core"
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs"
 import { rm } from "node:fs/promises"
-import { join, resolve, sep } from "node:path"
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
 
 export class NotAGitRepoError extends Error {
   constructor(cwd: string) {
@@ -34,6 +36,13 @@ export interface RepoContext {
   hasCommits: boolean
 }
 
+export interface WorkspaceRepo {
+  repo: RepoContext
+  label: string
+  kind: "root" | "submodule"
+  changedCount: number
+}
+
 export interface GitRefItem {
   ref: string
   range: string
@@ -42,12 +51,163 @@ export interface GitRefItem {
   detail: string
 }
 
+export interface BinaryImageSide {
+  bytes?: Uint8Array
+  byteSize: number
+  tooLarge: boolean
+  info?: Pick<ImageInfo, "width" | "height" | "format" | "hasAlpha">
+  error?: string
+}
+
+export interface BinaryImageDiff {
+  before?: BinaryImageSide
+  after?: BinaryImageSide
+}
+
 export interface PatchResult {
   patch: string
   binary: boolean
   truncated: boolean
   empty: boolean
   totalLines: number
+  imageDiff?: BinaryImageDiff
+}
+
+export const MAX_BINARY_PREVIEW_BYTES = 64 * 1024 * 1024
+
+export function isImagePath(path: string): boolean {
+  return /\.(gif|jpe?g|png|webp)$/i.test(path)
+}
+
+async function collectBytes(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number,
+  onTooLarge?: () => void,
+): Promise<Uint8Array | null> {
+  const reader = stream.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (size + value.byteLength > maxBytes) {
+      onTooLarge?.()
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+    size += value.byteLength
+  }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
+
+async function readGitBlob(root: string, spec: string): Promise<BinaryImageSide | undefined> {
+  const proc = Bun.spawn(["git", "cat-file", "-p", spec], {
+    cwd: root,
+    env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+  const [bytes, stderr, exitCode] = await Promise.all([
+    collectBytes(proc.stdout, MAX_BINARY_PREVIEW_BYTES, () => proc.kill()),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
+  if (bytes === null) return { byteSize: MAX_BINARY_PREVIEW_BYTES, tooLarge: true, error: "Image exceeds 64 MiB limit" }
+  if (exitCode === 128) return undefined
+  if (exitCode !== 0) throw new Error(stderr.trim() || `git cat-file failed (${exitCode})`)
+  return { bytes, byteSize: bytes.byteLength, tooLarge: false }
+}
+
+async function readWorkingBlob(root: string, path: string): Promise<BinaryImageSide | undefined> {
+  const repoRoot = resolve(root)
+  const absolutePath = resolve(repoRoot, path)
+  if (isAbsolute(path) || !absolutePath.startsWith(`${repoRoot}${sep}`)) return undefined
+  try {
+    if (!lstatSync(absolutePath).isFile()) return undefined
+  } catch {
+    return undefined
+  }
+  const file = Bun.file(absolutePath)
+  const byteSize = file.size
+  if (byteSize > MAX_BINARY_PREVIEW_BYTES) {
+    return { byteSize, tooLarge: true, error: "Image exceeds 64 MiB limit" }
+  }
+  const bytes = await collectBytes(file.stream(), MAX_BINARY_PREVIEW_BYTES)
+  return bytes === null
+    ? { byteSize, tooLarge: true, error: "Image exceeds 64 MiB limit" }
+    : { bytes, byteSize: bytes.byteLength, tooLarge: false }
+}
+
+function inspectImageSide(side: BinaryImageSide | undefined, path: string): BinaryImageSide | undefined {
+  if (!side) return undefined
+  if (side.tooLarge) {
+    return isImagePath(path) ? side : undefined
+  }
+  if (!side.bytes || side.bytes.byteLength === 0) return undefined
+  try {
+    const { width, height, format, hasAlpha } = imageInfo(side.bytes)
+    return { ...side, info: { width, height, format, hasAlpha } }
+  } catch (err) {
+    if (!isImagePath(path)) return undefined
+    return {
+      ...side,
+      bytes: undefined,
+      error: err instanceof Error ? err.message : "Unsupported or malformed image",
+    }
+  }
+}
+
+export async function loadBinaryImageDiff(
+  root: string,
+  entry: GitFileEntry,
+  source: DiffSource,
+): Promise<BinaryImageDiff | undefined> {
+  const path = entry.path
+  const oldPath = entry.oldPath ?? path
+  if (!isImagePath(path) && !isImagePath(oldPath)) {
+    return undefined
+  }
+
+  let before: BinaryImageSide | undefined
+  let after: BinaryImageSide | undefined
+
+  if (source.mode === "ref") {
+    const separator = source.range.includes("...") ? "..." : ".."
+    const splitAt = source.range.indexOf(separator)
+    if (splitAt === -1) throw new Error(`Invalid diff range: ${source.range}`)
+    const left = source.range.slice(0, splitAt)
+    const right = source.range.slice(splitAt + separator.length)
+    let oldRev = left
+    if (separator === "...") {
+      const mb = await execGit(root, ["merge-base", left, right], { allowExitCodes: [0, 1, 128] })
+      if (mb.exitCode === 0 && mb.stdout.trim()) {
+        oldRev = mb.stdout.trim()
+      }
+    }
+    if (entry.status !== "A") before = await readGitBlob(root, `${oldRev}:${oldPath}`)
+    if (entry.status !== "D") after = await readGitBlob(root, `${right}:${path}`)
+  } else if (entry.section === "staged") {
+    if (entry.status !== "A") before = await readGitBlob(root, `HEAD:${oldPath}`)
+    if (entry.status !== "D") after = await readGitBlob(root, `:${path}`)
+  } else if (entry.section === "changes") {
+    if (entry.status !== "A") {
+      before = (await readGitBlob(root, `:${oldPath}`)) ?? (await readGitBlob(root, `HEAD:${oldPath}`))
+    }
+    if (entry.status !== "D") after = await readWorkingBlob(root, path)
+  } else {
+    after = await readWorkingBlob(root, path)
+  }
+
+  const beforeImage = inspectImageSide(before, oldPath)
+  const afterImage = inspectImageSide(after, path)
+  return beforeImage || afterImage ? { before: beforeImage, after: afterImage } : undefined
 }
 
 // ponytail: ceiling 8k lines to avoid native render stall; virtualize chunks if larger diffs needed
@@ -66,7 +226,7 @@ const CONFLICT_CODES: Record<string, true> = {
 export async function execGit(
   cwd: string,
   args: string[],
-  opts?: { allowExitCodes?: number[]; readonly?: boolean },
+  opts?: { allowExitCodes?: number[]; readonly?: boolean; stdin?: string },
 ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
   const readonly = opts?.readonly !== false
   const allowExitCodes = opts?.allowExitCodes ?? [0]
@@ -74,6 +234,7 @@ export async function execGit(
   const proc = Bun.spawn(["git", ...args], {
     cwd,
     env,
+    stdin: opts?.stdin !== undefined ? new TextEncoder().encode(opts.stdin) : undefined,
     stdout: "pipe",
     stderr: "pipe",
   })
@@ -182,6 +343,7 @@ function normalizeStatusChar(c: string): FileStatus {
 
 async function inspectUntrackedFile(root: string, relPath: string): Promise<NumstatInfo> {
   try {
+    if (isImagePath(relPath)) return { additions: 0, deletions: 0, binary: true }
     const file = Bun.file(join(root, relPath))
     const size = file.size
     if (size === 0) return { additions: 0, deletions: 0, binary: false }
@@ -378,21 +540,37 @@ export async function loadFilePatch(
   source: DiffSource,
 ): Promise<PatchResult> {
   if (entry.binary) {
-    return { patch: "", binary: true, truncated: false, empty: false, totalLines: 0 }
+    const imageDiff = await loadBinaryImageDiff(root, entry, source)
+    return { patch: "", binary: true, truncated: false, empty: false, totalLines: 0, imageDiff }
   }
 
   let rawPatch = ""
   if (source.mode === "working") {
     if (entry.section === "staged") {
-      const res = await execGit(root, ["diff", "--cached", "--no-color", "--no-ext-diff", "-U3", "--", entry.path])
+      const res = await execGit(root, [
+        "diff",
+        "--cached",
+        "--no-color",
+        "--no-ext-diff",
+        "-U999999",
+        "--",
+        entry.path,
+      ])
       rawPatch = res.stdout
     } else if (entry.section === "changes") {
-      const res = await execGit(root, ["diff", "--no-color", "--no-ext-diff", "-U3", "--", entry.path])
+      const res = await execGit(root, [
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "-U999999",
+        "--",
+        entry.path,
+      ])
       rawPatch = res.stdout
     } else {
       const res = await execGit(
         root,
-        ["diff", "--no-index", "--no-color", "-U3", "--", "/dev/null", entry.path],
+        ["diff", "--no-index", "--no-color", "-U999999", "--", "/dev/null", entry.path],
         { allowExitCodes: [0, 1] },
       )
       rawPatch = res.stdout
@@ -400,7 +578,7 @@ export async function loadFilePatch(
   } else {
     const res = await execGit(
       root,
-      ["diff", "--no-color", "--no-ext-diff", "-U3", source.range, "--", entry.path],
+      ["diff", "--no-color", "--no-ext-diff", "-U999999", source.range, "--", entry.path],
       { allowExitCodes: [0, 128] },
     )
     if (res.exitCode !== 0) {
@@ -408,7 +586,7 @@ export async function loadFilePatch(
         "show",
         "--format=",
         "--no-color",
-        "-U3",
+        "-U999999",
         source.ref,
         "--",
         entry.path,
@@ -421,7 +599,8 @@ export async function loadFilePatch(
 
   const binary = /^Binary files /m.test(rawPatch) || /^GIT binary patch$/m.test(rawPatch)
   if (binary) {
-    return { patch: "", binary: true, truncated: false, empty: false, totalLines: 0 }
+    const imageDiff = await loadBinaryImageDiff(root, entry, source)
+    return { patch: "", binary: true, truncated: false, empty: false, totalLines: 0, imageDiff }
   }
 
   if (rawPatch.trim().length === 0) {
@@ -516,6 +695,14 @@ export async function unstageAll(root: string, hasCommits: boolean): Promise<voi
   }
 }
 
+export async function commitChanges(root: string, message: string): Promise<void> {
+  const trimmed = message.trim()
+  if (!trimmed) {
+    throw new Error("Commit message cannot be empty")
+  }
+  await execGit(root, ["commit", "-m", trimmed], { readonly: false })
+}
+
 export async function discardFile(root: string, entry: GitFileEntry): Promise<void> {
   if (entry.section === "staged") {
     throw new Error("Unstage file before discarding")
@@ -530,4 +717,240 @@ export async function discardFile(root: string, entry: GitFileEntry): Promise<vo
     return
   }
   await execGit(root, ["restore", "--worktree", "--", entry.path], { readonly: false })
+}
+
+export async function stageChunk(
+  root: string,
+  entry: GitFileEntry,
+  chunkPatch: string,
+): Promise<void> {
+  if (entry.section === "untracked") {
+    await stageFile(root, entry.path)
+    return
+  }
+  await execGit(root, ["apply", "--cached", "--unidiff-zero", "-"], {
+    readonly: false,
+    stdin: chunkPatch,
+  })
+}
+
+export async function unstageChunk(
+  root: string,
+  entry: GitFileEntry,
+  chunkPatch: string,
+  hasCommits: boolean,
+): Promise<void> {
+  if (entry.section !== "staged") {
+    throw new Error("Chunk is not staged")
+  }
+  if (!hasCommits && entry.status === "A") {
+    await execGit(root, ["apply", "--cached", "--reverse", "--unidiff-zero", "-"], {
+      readonly: false,
+      stdin: chunkPatch,
+    })
+    return
+  }
+  await execGit(root, ["apply", "--cached", "--reverse", "--unidiff-zero", "-"], {
+    readonly: false,
+    stdin: chunkPatch,
+  })
+}
+
+export async function revertChunk(
+  root: string,
+  entry: GitFileEntry,
+  chunkPatch: string,
+): Promise<void> {
+  if (entry.section === "staged") {
+    throw new Error("Unstage chunk before reverting")
+  }
+  if (entry.section === "untracked") {
+    await discardFile(root, entry)
+    return
+  }
+  await execGit(root, ["apply", "--reverse", "--unidiff-zero", "-"], {
+    readonly: false,
+    stdin: chunkPatch,
+  })
+}
+
+const WATCHED_GIT_FILES = new Set([
+  ".git/index",
+  ".git/HEAD",
+  ".git/MERGE_HEAD",
+  ".git/REBASE_HEAD",
+  ".git/CHERRY_PICK_HEAD",
+  ".git/REVERT_HEAD",
+])
+
+export function shouldHandleWatchEvent(filename: string | null | undefined): boolean {
+  if (!filename) return true
+  const normalized = filename.replace(/\\/g, "/").replace(/^\.\//, "")
+  if (!normalized || normalized === ".git") return false
+  if (/(^|\/)\.DS_Store$/.test(normalized)) return false
+  if (/(^|\/)node_modules(\/|$)/.test(normalized)) return false
+  if (normalized.startsWith(".git/")) {
+    const gitSubPath = normalized.replace(/^\.git\/(?:modules\/[^/]+\/)+/, ".git/")
+    return WATCHED_GIT_FILES.has(gitSubPath) || gitSubPath.startsWith(".git/refs/")
+  }
+  return true
+}
+
+const superRootCache = new Map<string, string>()
+
+async function resolveSuperRoot(startRoot: string): Promise<string> {
+  const cached = superRootCache.get(startRoot)
+  if (cached) return cached
+  let superRoot = realpathSync(startRoot)
+  for (let depth = 0; depth < 8; depth++) {
+    const res = await execGit(superRoot, ["rev-parse", "--show-superproject-working-tree"], {
+      allowExitCodes: [0, 128],
+    })
+    const parent = res.stdout.trim()
+    if (res.exitCode !== 0 || !parent) break
+    superRoot = realpathSync(parent)
+  }
+  superRootCache.set(startRoot, superRoot)
+  superRootCache.set(superRoot, superRoot)
+  return superRoot
+}
+
+function readSubmodulePaths(parentRoot: string): string[] {
+  const gitmodulesPath = join(parentRoot, ".gitmodules")
+  if (!existsSync(gitmodulesPath)) return []
+  try {
+    const content = readFileSync(gitmodulesPath, "utf8")
+    const paths: string[] = []
+    for (const line of content.split(/\r?\n/)) {
+      const match = /^\s*path\s*=\s*(.+?)\s*$/.exec(line)
+      if (match?.[1]) {
+        const cleaned = match[1].replace(/^"(.*)"$/, "$1").trim()
+        if (cleaned) paths.push(cleaned)
+      }
+    }
+    return paths
+  } catch {
+    return []
+  }
+}
+
+function discoverSubmoduleRoots(superRoot: string): string[] {
+  const roots: string[] = [superRoot]
+  const seen = new Set<string>([superRoot])
+
+  const visit = (parentRoot: string): void => {
+    for (const relPath of readSubmodulePaths(parentRoot)) {
+      const candidate = join(parentRoot, relPath)
+      if (!existsSync(join(candidate, ".git"))) continue
+      try {
+        const canonical = realpathSync(candidate)
+        if (!seen.has(canonical)) {
+          seen.add(canonical)
+          roots.push(canonical)
+          superRootCache.set(canonical, superRoot)
+          visit(canonical)
+        }
+      } catch {
+        // Ignore broken symlink or inaccessible submodule dir
+      }
+    }
+  }
+
+  visit(superRoot)
+  return roots
+}
+
+async function loadQuickRepoStatus(root: string): Promise<{ repo: RepoContext; changedCount: number }> {
+  const res = await execGit(
+    root,
+    ["status", "--porcelain=v2", "--branch", "-z", "-unormal"],
+    { allowExitCodes: [0, 128] },
+  )
+  if (res.exitCode !== 0) {
+    const fallback = await resolveRepo(root)
+    return { repo: fallback, changedCount: 0 }
+  }
+
+  let oid = ""
+  let head = ""
+  let changedCount = 0
+  const tokens = res.stdout.split("\0")
+  let i = 0
+  while (i < tokens.length) {
+    const rec = tokens[i]
+    if (!rec) {
+      i++
+      continue
+    }
+    if (rec.startsWith("# ")) {
+      if (rec.startsWith("# branch.oid ")) {
+        oid = rec.slice("# branch.oid ".length).trim()
+      } else if (rec.startsWith("# branch.head ")) {
+        head = rec.slice("# branch.head ".length).trim()
+      }
+      i++
+      continue
+    }
+    const tag = rec[0]
+    if (tag === "2") {
+      changedCount++
+      i += 2
+    } else if (tag === "1" || tag === "u" || tag === "?") {
+      changedCount++
+      i += 1
+    } else {
+      i += 1
+    }
+  }
+
+  const hasCommits = Boolean(oid && oid !== "(initial)")
+  const headSha = hasCommits ? oid.slice(0, 7) : "unborn"
+  const isDetached = head === "(detached)"
+  const branch = isDetached ? headSha : head && head !== "(unknown)" ? head : "main"
+
+  return {
+    repo: {
+      root,
+      branch,
+      headSha,
+      isDetached,
+      hasCommits,
+    },
+    changedCount,
+  }
+}
+
+export async function loadWorkspaceRepos(startRoot: string): Promise<WorkspaceRepo[]> {
+  const superRoot = await resolveSuperRoot(startRoot)
+  const roots = discoverSubmoduleRoots(superRoot)
+  const CONCURRENCY = 8
+  const results = new Array<WorkspaceRepo>(roots.length)
+
+  for (let offset = 0; offset < roots.length; offset += CONCURRENCY) {
+    const slice = roots.slice(offset, offset + CONCURRENCY)
+    await Promise.all(
+      slice.map(async (rootPath, idx) => {
+        const globalIdx = offset + idx
+        const { repo, changedCount } = await loadQuickRepoStatus(rootPath)
+        if (globalIdx === 0) {
+          results[globalIdx] = {
+            repo,
+            label: basename(rootPath) || rootPath,
+            kind: "root",
+            changedCount,
+          }
+        } else {
+          const rel = relative(superRoot, rootPath).replace(/\\/g, "/")
+          results[globalIdx] = {
+            repo,
+            label: rel || basename(rootPath) || rootPath,
+            kind: "submodule",
+            changedCount,
+          }
+        }
+      }),
+    )
+  }
+
+  return results
 }

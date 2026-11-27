@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test"
 import type { GitFileEntry } from "../src/git"
 import {
   buildSidebarRows,
+  computeDiffChunks,
+  computeHunkOffsets,
   computePatchStats,
   countHunks,
+  findChunkAtRow,
   findNextSelectableIndex,
   truncateMiddle,
 } from "../src/tree"
@@ -144,5 +147,67 @@ describe("tree utilities", () => {
       "+line2",
     ].join("\n")
     expect(countHunks(samplePatch)).toBe(2)
+
+    const fullFilePatch = [
+      "--- a/foo.ts",
+      "+++ b/foo.ts",
+      "@@ -1,8 +1,8 @@",
+      " line1",
+      " line2",
+      " line3",
+      "-old4",
+      "+new4",
+      " line5",
+      " line6",
+      " line7",
+      "-old8",
+      "+new8",
+    ].join("\n")
+    expect(countHunks(fullFilePatch)).toBe(2)
+    expect(computeHunkOffsets(fullFilePatch, "split")).toEqual([1, 5])
+  })
+
+  test("computeDiffChunks extracts standalone chunk patches and row bounds", () => {
+    const fullPatch = [
+      "diff --git a/multi.ts b/multi.ts",
+      "index 1111111..2222222 100644",
+      "--- a/multi.ts",
+      "+++ b/multi.ts",
+      "@@ -1,10 +1,11 @@",
+      "+topAdded",
+      " line1",
+      " line2",
+      " line3",
+      " line4",
+      " line5",
+      " line6",
+      "-old7",
+      "+new7",
+      "+extra8",
+      " line8",
+      " line9",
+      " line10",
+    ].join("\n")
+
+    const splitChunks = computeDiffChunks(fullPatch, "split")
+    expect(splitChunks).toHaveLength(2)
+    expect(splitChunks[0]!.startRow).toBe(0)
+    expect(splitChunks[0]!.endRow).toBe(0)
+    expect(splitChunks[0]!.additions).toBe(1)
+    expect(splitChunks[0]!.deletions).toBe(0)
+    expect(splitChunks[0]!.patch).toContain("@@ -1,3 +1,4 @@")
+    expect(splitChunks[0]!.patch).not.toContain("+extra8")
+
+    expect(splitChunks[1]!.startRow).toBe(7)
+    expect(splitChunks[1]!.endRow).toBe(8)
+    expect(splitChunks[1]!.patch).toContain("@@ -4,7 +5,8 @@")
+    expect(splitChunks[1]!.patch).not.toContain("+topAdded")
+
+    expect(findChunkAtRow(splitChunks, 0)?.index).toBe(0)
+    expect(findChunkAtRow(splitChunks, 8)?.index).toBe(1)
+
+    const unifiedChunks = computeDiffChunks(fullPatch, "unified")
+    expect(unifiedChunks[1]!.startRow).toBe(7)
+    expect(unifiedChunks[1]!.endRow).toBe(9)
   })
 })

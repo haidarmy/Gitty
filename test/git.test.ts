@@ -10,12 +10,18 @@ import {
   loadRefFiles,
   loadRefs,
   loadWorkingFiles,
+  loadWorkspaceRepos,
   resolveRepo,
+  revertChunk,
+  shouldHandleWatchEvent,
   stageAll,
+  stageChunk,
   stageFile,
   unstageAll,
+  unstageChunk,
   unstageFile,
 } from "../src/git"
+import { computeDiffChunks } from "../src/tree"
 
 const tempDirs: string[] = []
 
@@ -179,5 +185,215 @@ describe("git layer", () => {
       kind: "commit",
     })
     expect(rootFiles.map((f) => f.path)).toEqual(["first.ts"])
+  })
+
+  test("stageChunk, unstageChunk, and revertChunk apply single chunks independently", async () => {
+    const repoDir = await initTempRepo()
+    const multiPath = join(repoDir, "multi.ts")
+    const baseLines = Array.from({ length: 16 }, (_, idx) => `line ${idx + 1}`)
+    writeFileSync(multiPath, `${baseLines.join("\n")}\n`)
+    await execGit(repoDir, ["add", "multi.ts"], { readonly: false })
+    await execGit(repoDir, ["commit", "-m", "base"], { readonly: false })
+
+    const edited = [...baseLines]
+    edited[1] = "line 2 edited"
+    edited[13] = "line 14 edited"
+    writeFileSync(multiPath, `${edited.join("\n")}\n`)
+
+    let files = await loadWorkingFiles(repoDir)
+    const changesEntry = files.find((f) => f.id === "changes:multi.ts")!
+    const changesPatch = await loadFilePatch(repoDir, changesEntry, { mode: "working" })
+    const chunks = computeDiffChunks(changesPatch.patch, "unified")
+    expect(chunks).toHaveLength(2)
+
+    // Stage only chunk 0 -> both staged and changes entries exist
+    await stageChunk(repoDir, changesEntry, chunks[0]!.patch)
+    files = await loadWorkingFiles(repoDir)
+    const stagedEntry = files.find((f) => f.id === "staged:multi.ts")!
+    const remainingChanges = files.find((f) => f.id === "changes:multi.ts")!
+    expect(stagedEntry).toBeDefined()
+    expect(remainingChanges).toBeDefined()
+
+    const stagedPatch = await loadFilePatch(repoDir, stagedEntry, { mode: "working" })
+    expect(computeDiffChunks(stagedPatch.patch, "unified")).toHaveLength(1)
+    expect(stagedPatch.patch).toContain("+line 2 edited")
+    expect(stagedPatch.patch).not.toContain("+line 14 edited")
+
+    // Unstage chunk 0 -> staged entry disappears, both chunks back in changes
+    const stagedChunks = computeDiffChunks(stagedPatch.patch, "unified")
+    await unstageChunk(repoDir, stagedEntry, stagedChunks[0]!.patch, true)
+    files = await loadWorkingFiles(repoDir)
+    expect(files.find((f) => f.id === "staged:multi.ts")).toBeUndefined()
+
+    const reloadedChanges = files.find((f) => f.id === "changes:multi.ts")!
+    const reloadedPatch = await loadFilePatch(repoDir, reloadedChanges, { mode: "working" })
+    const reloadedChunks = computeDiffChunks(reloadedPatch.patch, "unified")
+    expect(reloadedChunks).toHaveLength(2)
+
+    // Revert only chunk 1 -> line 14 restored, line 2 edit stays
+    await revertChunk(repoDir, reloadedChanges, reloadedChunks[1]!.patch)
+    const finalContent = await Bun.file(multiPath).text()
+    expect(finalContent).toContain("line 2 edited")
+    expect(finalContent).toContain("line 14\n")
+    expect(finalContent).not.toContain("line 14 edited")
+  })
+
+  test("shouldHandleWatchEvent ignores noisy git internals and node_modules", () => {
+    expect(shouldHandleWatchEvent("src/App.tsx")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/index")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/HEAD")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/refs/heads/main")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/modules/sub-a/index")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/modules/sub-a/HEAD")).toBe(true)
+    expect(shouldHandleWatchEvent(".git/modules/sub-a/index.lock")).toBe(false)
+    expect(shouldHandleWatchEvent(".git/index.lock")).toBe(false)
+    expect(shouldHandleWatchEvent(".git/objects/ab/cdef")).toBe(false)
+    expect(shouldHandleWatchEvent("node_modules/pkg/index.js")).toBe(false)
+    expect(shouldHandleWatchEvent("src/.DS_Store")).toBe(false)
+    expect(shouldHandleWatchEvent(null)).toBe(true)
+  })
+
+  test("loadWorkspaceRepos discovers superproject and initialized submodules", async () => {
+    const subSource = await initTempRepo()
+    writeFileSync(join(subSource, "sub.ts"), "export const sub = 1\n")
+    await execGit(subSource, ["add", "sub.ts"], { readonly: false })
+    await execGit(subSource, ["commit", "-m", "init sub"], { readonly: false })
+
+    const mainRepo = await initTempRepo()
+    writeFileSync(join(mainRepo, "main.ts"), "export const main = 1\n")
+    await execGit(mainRepo, ["add", "main.ts"], { readonly: false })
+    await execGit(mainRepo, ["commit", "-m", "init main"], { readonly: false })
+    await execGit(
+      mainRepo,
+      ["-c", "protocol.file.allow=always", "submodule", "add", subSource, "packages/sub-a"],
+      { readonly: false },
+    )
+    await execGit(mainRepo, ["commit", "-m", "add submodule"], { readonly: false })
+
+    // Modify file inside submodule
+    writeFileSync(join(mainRepo, "packages/sub-a", "sub.ts"), "export const sub = 2\n")
+
+    const repos = await loadWorkspaceRepos(mainRepo)
+    expect(repos).toHaveLength(2)
+    expect(repos[0]!.kind).toBe("root")
+    expect(repos[1]!.kind).toBe("submodule")
+    expect(repos[1]!.label).toBe("packages/sub-a")
+    expect(repos[1]!.changedCount).toBe(1)
+  })
+
+  test("loadFilePatch populates imageDiff for modified, staged, untracked, and ref PNGs", async () => {
+    const makePng = (width: number, height: number, rgb: [number, number, number]): Uint8Array => {
+      const crcTable = new Uint32Array(256)
+      for (let n = 0; n < 256; n++) {
+        let c = n
+        for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+        crcTable[n] = c >>> 0
+      }
+      const crc32 = (buf: Uint8Array): number => {
+        let c = 0xffffffff
+        for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8)
+        return (c ^ 0xffffffff) >>> 0
+      }
+      const chunk = (type: string, data: Uint8Array): Uint8Array => {
+        const out = new Uint8Array(12 + data.length)
+        const view = new DataView(out.buffer)
+        view.setUint32(0, data.length)
+        out.set(Buffer.from(type, "ascii"), 4)
+        out.set(data, 8)
+        view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)))
+        return out
+      }
+      const ihdr = new Uint8Array(13)
+      const ihdrView = new DataView(ihdr.buffer)
+      ihdrView.setUint32(0, width)
+      ihdrView.setUint32(4, height)
+      ihdr[8] = 8
+      ihdr[9] = 2
+      const raw = new Uint8Array(height * (1 + width * 3))
+      for (let y = 0; y < height; y++) {
+        const row = y * (1 + width * 3)
+        raw[row] = 0
+        for (let x = 0; x < width; x++) {
+          raw[row + 1 + x * 3] = rgb[0]
+          raw[row + 2 + x * 3] = rgb[1]
+          raw[row + 3 + x * 3] = rgb[2]
+        }
+      }
+      const idat = Bun.deflateSync(raw)
+      // zlib wrapper: CMF=0x78, FLG=0x9c + raw deflate + adler32
+      let s1 = 1
+      let s2 = 0
+      for (let i = 0; i < raw.length; i++) {
+        s1 = (s1 + raw[i]!) % 65521
+        s2 = (s2 + s1) % 65521
+      }
+      const zlib = new Uint8Array(2 + idat.length + 4)
+      zlib[0] = 0x78
+      zlib[1] = 0x9c
+      zlib.set(idat, 2)
+      new DataView(zlib.buffer).setUint32(2 + idat.length, ((s2 << 16) | s1) >>> 0)
+      const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+      const chunks = [sig, chunk("IHDR", ihdr), chunk("IDAT", zlib), chunk("IEND", new Uint8Array(0))]
+      const total = chunks.reduce((n, c) => n + c.length, 0)
+      const png = new Uint8Array(total)
+      let off = 0
+      for (const c of chunks) {
+        png.set(c, off)
+        off += c.length
+      }
+      return png
+    }
+
+    const repoDir = await initTempRepo()
+    const imgPath = join(repoDir, "logo.png")
+    writeFileSync(imgPath, makePng(2, 2, [255, 0, 0]))
+    await execGit(repoDir, ["add", "logo.png"], { readonly: false })
+    await execGit(repoDir, ["commit", "-m", "initial image"], { readonly: false })
+
+    // Staged edit + unstaged edit + untracked image
+    writeFileSync(imgPath, makePng(4, 3, [0, 255, 0]))
+    await stageFile(repoDir, "logo.png")
+    writeFileSync(imgPath, makePng(6, 5, [0, 0, 255]))
+    writeFileSync(join(repoDir, "extra.png"), makePng(3, 2, [255, 255, 0]))
+
+    const files = await loadWorkingFiles(repoDir)
+    const staged = files.find((f) => f.id === "staged:logo.png")!
+    const changes = files.find((f) => f.id === "changes:logo.png")!
+    const untracked = files.find((f) => f.id === "untracked:extra.png")!
+    expect(untracked.binary).toBe(true)
+
+    const stagedPatch = await loadFilePatch(repoDir, staged, { mode: "working" })
+    expect(stagedPatch.imageDiff?.before?.info).toMatchObject({ width: 2, height: 2, format: "png" })
+    expect(stagedPatch.imageDiff?.after?.info).toMatchObject({ width: 4, height: 3, format: "png" })
+
+    const changesPatch = await loadFilePatch(repoDir, changes, { mode: "working" })
+    expect(changesPatch.imageDiff?.before?.info).toMatchObject({ width: 4, height: 3, format: "png" })
+    expect(changesPatch.imageDiff?.after?.info).toMatchObject({ width: 6, height: 5, format: "png" })
+
+    const untrackedPatch = await loadFilePatch(repoDir, untracked, { mode: "working" })
+    expect(untrackedPatch.imageDiff?.before).toBeUndefined()
+    expect(untrackedPatch.imageDiff?.after?.info).toMatchObject({ width: 3, height: 2, format: "png" })
+
+    // Commit staged edit and verify ref diff
+    await execGit(repoDir, ["commit", "-m", "update image"], { readonly: false })
+    const refs = await loadRefs(repoDir)
+    const headCommit = refs.find((r) => r.kind === "commit")!
+    const refFiles = await loadRefFiles(repoDir, {
+      mode: "ref",
+      ref: headCommit.ref,
+      range: headCommit.range,
+      label: headCommit.label,
+      kind: "commit",
+    })
+    const refImg = refFiles.find((f) => f.path === "logo.png")!
+    const refPatch = await loadFilePatch(repoDir, refImg, {
+      mode: "ref",
+      ref: headCommit.ref,
+      range: headCommit.range,
+      label: headCommit.label,
+      kind: "commit",
+    })
+    expect(refPatch.imageDiff?.before?.info).toMatchObject({ width: 2, height: 2, format: "png" })
+    expect(refPatch.imageDiff?.after?.info).toMatchObject({ width: 4, height: 3, format: "png" })
   })
 })

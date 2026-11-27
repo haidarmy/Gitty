@@ -4,12 +4,13 @@ import { createRoot } from "@opentui/react"
 import { resolve } from "node:path"
 import { App } from "./App"
 import { NotAGitRepoError, execGit, resolveRepo, type DiffSource } from "./git"
-import { THEMES } from "./theme"
+import { loadUserConfig } from "./icons"
+import { DEFAULT_THEME_NAME, getTheme } from "./theme"
 
 function printHelp(): void {
   process.stdout.write(
     [
-      "Gitty — VSCode-inspired Git Diff TUI",
+      "Gitty — Terminal Git Diff & Source Control UI",
       "",
       "Usage:",
       "  gitty [dir] [--ref <ref>]",
@@ -34,7 +35,6 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
   let ref: string | undefined
   let help = false
   let positionalSet = false
-
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!
     if (arg === "-h" || arg === "--help") {
@@ -101,9 +101,14 @@ async function main(): Promise<void> {
     }
   }
 
+  const savedConfig = loadUserConfig()
+  const startupTheme = getTheme(
+    savedConfig.themeName ?? DEFAULT_THEME_NAME,
+    savedConfig.themeMode ?? "dark",
+  )
   const renderer = await createCliRenderer({
     exitOnCtrlC: false,
-    backgroundColor: THEMES.dark.background,
+    backgroundColor: startupTheme.background,
   })
   const root = createRoot(renderer)
 
@@ -130,7 +135,15 @@ async function main(): Promise<void> {
     void shutdown()
   })
 
-  root.render(<App repo={repo} initialSource={initialSource} onExit={() => void shutdown()} />)
+  root.render(
+    <App
+      repo={repo}
+      initialSource={initialSource}
+      initialThemeName={savedConfig.themeName}
+      initialTheme={savedConfig.themeMode}
+      onExit={() => void shutdown()}
+    />,
+  )
 }
 
 void main()
