@@ -41,11 +41,6 @@ export function FileRow({
   const statusCols = 2
   const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - 2)
   const display = truncateMiddle(row.displayName, maxNameCols)
-  const remCols = Math.max(0, maxNameCols - display.length - 1)
-  const dirSuffix =
-    viewMode === "list" && row.dirLabel && remCols >= 3
-      ? ` ${truncateMiddle(row.dirLabel, remCols)}`
-      : ""
 
   return (
     <box
@@ -70,7 +65,6 @@ export function FileRow({
         <span fg={theme.borderSubtle}>{rails}</span>
         {fileIcon.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
         {active ? <b fg={theme.text}>{display}</b> : <span fg={theme.text}>{display}</span>}
-        {dirSuffix ? <span fg={theme.textMuted}>{dirSuffix}</span> : null}
       </text>
       <text
         fg={statusColor(row.entry.status, theme)}
