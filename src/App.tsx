@@ -3,6 +3,7 @@ import { useRenderer, useTerminalDimensions } from "@opentui/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AppView } from "./components/layout/AppView"
 import type { DiffSource, GitFileEntry, RepoContext } from "./git/types"
+import { openInEditor, revealInFileManager } from "./git/actions"
 import { useChunkUndo } from "./hooks/useChunkUndo"
 import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
@@ -57,6 +58,8 @@ export function App({
   const diffRef = useRef<DiffRenderable | null>(null)
   const activeEntryRef = useRef<GitFileEntry | undefined>(undefined)
   const selectedRowIdRef = useRef<string | undefined>(undefined)
+  const handleOpenEditorRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
+  const handleRevealFileRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
 
   const sidebarVisible = sidebarOverride ?? termWidth >= AUTO_HIDE_SIDEBAR_WIDTH
   const sidebarResize = useSidebarResize({ termWidth, visible: sidebarVisible })
@@ -157,6 +160,8 @@ export function App({
     reloadPatch: repoFiles.reloadPatch,
     recordChunkAction: chunkUndo.recordChunkAction,
     clearChunkUndo: chunkUndo.clearChunkUndo,
+    onOpenEditor: (entry) => void handleOpenEditorRef.current(entry),
+    onRevealFile: (entry) => void handleRevealFileRef.current(entry),
     onResolveAllConflicts: (choice, entry) => conflict.resolveAllConflicts(choice, entry),
   })
 
@@ -197,47 +202,42 @@ export function App({
     setOverlay,
     showToast,
   })
+  const handleOpenEditor = useCallback(async (targetEntry?: GitFileEntry) => {
+    const entry = targetEntry ?? activeEntryRef.current
+    if (!entry) return
+    try {
+      await openInEditor(repo.root, entry.path, renderer)
+      await repoFiles.refreshFiles()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [repo.root, renderer, repoFiles.refreshFiles, showToast])
+
+  const handleRevealFile = useCallback(async (targetEntry?: GitFileEntry) => {
+    const entry = targetEntry ?? activeEntryRef.current
+    if (!entry) return
+    try {
+      await revealInFileManager(repo.root, entry.path)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [repo.root, showToast])
+  handleOpenEditorRef.current = handleOpenEditor
+  handleRevealFileRef.current = handleRevealFile
+
   const pickers = usePickers({
-    renderer,
-    initialTheme,
-    initialThemeName,
-    repoRoot: repo.root,
-    sourceMode: source.mode,
-    setSource,
-    displayWorkspaceRepos: workspace.displayWorkspaceRepos,
-    refreshWorkspaceRepos: workspace.refreshWorkspaceRepos,
-    handleSelectRepo: workspace.handleSelectRepo,
-    overlay,
-    setOverlay,
-    blurInputs,
-    activeEntry: repoFiles.activeEntry,
-    hunkCount: repoFiles.hunkCount,
-    patchTruncated: repoFiles.patch?.truncated ?? false,
-    handleToggleStage: working.handleToggleStage,
-    handleOpenChunkMenu: working.handleOpenChunkMenu,
-    handleUndoChunk: chunkUndo.handleUndoChunk,
-    handleStageAll: working.handleStageAll,
-    handleUnstageAll: working.handleUnstageAll,
-    handleRefresh: working.handleRefresh,
-    focusCommit: working.focusCommit,
-    moveSidebarSelection: nav.moveSidebarSelection,
-    toggleViewMode: nav.toggleViewMode,
-    jumpHunk: repoFiles.jumpHunk,
-    diffScrollRef,
-    focusPane,
-    setFocusPane,
-    sidebarVisible,
-    sidebarWidth,
-    termWidth,
-    termHeight,
-    setSidebarOverride,
-    setFilterOpen,
-    toggleWrapMode,
-    toggleDiffView,
-    toggleSidebar,
-    onExit,
-    showToast,
-    conflict,
+    renderer, initialTheme, initialThemeName, repoRoot: repo.root, sourceMode: source.mode,
+    setSource, displayWorkspaceRepos: workspace.displayWorkspaceRepos,
+    refreshWorkspaceRepos: workspace.refreshWorkspaceRepos, handleSelectRepo: workspace.handleSelectRepo,
+    overlay, setOverlay, blurInputs, activeEntry: repoFiles.activeEntry, hunkCount: repoFiles.hunkCount,
+    patchTruncated: repoFiles.patch?.truncated ?? false, handleToggleStage: working.handleToggleStage,
+    handleOpenChunkMenu: working.handleOpenChunkMenu, handleUndoChunk: chunkUndo.handleUndoChunk,
+    handleStageAll: working.handleStageAll, handleUnstageAll: working.handleUnstageAll,
+    handleRefresh: working.handleRefresh, handleOpenEditor, handleRevealFile,
+    focusCommit: working.focusCommit, moveSidebarSelection: nav.moveSidebarSelection,
+    toggleViewMode: nav.toggleViewMode, jumpHunk: repoFiles.jumpHunk, diffScrollRef, focusPane,
+    setFocusPane, sidebarVisible, sidebarWidth, termWidth, termHeight, setSidebarOverride,
+    setFilterOpen, toggleWrapMode, toggleDiffView, toggleSidebar, onExit, showToast, conflict,
   })
 
   activeEntryRef.current = repoFiles.activeEntry
@@ -246,23 +246,11 @@ export function App({
   useKeyboardRouting(
     buildKeyboardContext({
       app: {
-        onExit,
-        overlay,
-        setOverlay,
-        showToast,
-        blurInputs,
-        setFocusPane,
-        setFilterOpen,
-        setSidebarOverride,
-        toggleWrapMode,
-        toggleDiffView,
-        toggleSidebar,
-        sidebarVisible,
-        sidebarWidth,
-        termWidth,
-        termHeight,
-        focusPane, source, repoRoot: repo.root, selectedRowId,
-        filterOpen, filterQuery, setFilterQuery, commitFocused,
+        onExit, overlay, setOverlay, showToast, blurInputs, setFocusPane, setFilterOpen,
+        setSidebarOverride, toggleWrapMode, toggleDiffView, toggleSidebar, sidebarVisible,
+        sidebarWidth, termWidth, termHeight, focusPane, source, repoRoot: repo.root,
+        selectedRowId, filterOpen, filterQuery, setFilterQuery, commitFocused,
+        handleOpenEditor, handleRevealFile,
       },
       repoFiles,
       nav,

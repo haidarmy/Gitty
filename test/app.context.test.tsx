@@ -1,4 +1,5 @@
 import { MouseButtons } from "@opentui/core/testing"
+import { getRevealLabel } from "../src/components/overlays/ContextMenu"
 import { testRender } from "@opentui/react/test-utils"
 import { afterEach, describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
@@ -23,6 +24,8 @@ describe("App TUI integration", () => {
       // Right-click staged alpha.ts at row 10 (below framed commit box + button + separator) -> Unstage Changes only
       await setup.mockMouse.click(4, 10, MouseButtons.RIGHT)
       const stagedMenu = await waitForUi(setup, (f) => f.includes("Unstage Changes"))
+      expect(stagedMenu).toContain("Open in Editor")
+      expect(stagedMenu).toContain(getRevealLabel())
       expect(stagedMenu).not.toContain("Discard Changes")
       setup.mockInput.pressEscape()
       await waitForUi(setup, (f) => !f.includes("Unstage Changes"))
@@ -35,7 +38,8 @@ describe("App TUI integration", () => {
       )
       expect(unstagedMenu).toContain("beta.ts")
       expect(unstagedMenu).toContain("▸ Stage Changes")
-
+      expect(unstagedMenu).toContain("Open in Editor")
+      expect(unstagedMenu).toContain(getRevealLabel())
       // Hovering over the second menu item (row 16) moves the highlight to Discard Changes...
       await setup.mockMouse.moveTo(8, 16)
       const hoveredMenu = await waitForUi(setup, (f) => f.includes("▸ Discard Changes..."))
@@ -87,7 +91,8 @@ describe("App TUI integration", () => {
         (f) => f.includes("Chunk 1/2") && f.includes("Stage Chunk") && f.includes("Revert Chunk..."),
       )
       expect(chunkMenu).toContain("▸ Stage Chunk")
-
+      expect(chunkMenu).toContain("Open in Editor")
+      expect(chunkMenu).toContain(getRevealLabel())
       // Stage chunk 1 via 's' -> gamma.ts appears in STAGED CHANGES and keeps 1 chunk in CHANGES
       setup.mockInput.pressKey("s")
       await waitForUi(setup, (f) => f.includes("Staged chunk 1 in gamma.ts"))

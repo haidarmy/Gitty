@@ -168,6 +168,26 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     return true
   }
 
+  if (isPlain(key, "e")) {
+    if (ctx.focusPane === "sidebar" && currentRow && currentRow.kind !== "file") {
+      return true
+    }
+    if (ctx.activeEntry) {
+      void ctx.handleOpenEditor()
+    }
+    return true
+  }
+
+  if (isPlain(key, "f")) {
+    if (ctx.focusPane === "sidebar" && currentRow && currentRow.kind !== "file") {
+      return true
+    }
+    if (ctx.activeEntry) {
+      void ctx.handleRevealFile()
+    }
+    return true
+  }
+
   if (ctx.focusPane === "sidebar" && ctx.sidebarVisible) {
     if (isPlain(key, "j") || key.name === "down") {
       ctx.moveSidebarSelection(1)

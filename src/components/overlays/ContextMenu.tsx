@@ -9,15 +9,30 @@ export type FileContextMenuActionId =
   | "stage"
   | "unstage"
   | "discard"
+  | "open-editor"
+  | "reveal"
   | "accept-current"
   | "accept-incoming"
 
-export type ChunkContextMenuActionId = "stage" | "unstage" | "discard"
+export type ChunkContextMenuActionId = "stage" | "unstage" | "discard" | "open-editor" | "reveal"
 export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
   id: T
   label: string
   shortcut: string
   danger: boolean
+}
+
+export function getRevealLabel(platform: NodeJS.Platform = process.platform): string {
+  if (platform === "darwin") return "Reveal in Finder"
+  if (platform === "win32") return "Reveal in Explorer"
+  return "Reveal in File Manager"
+}
+
+function commonFileActions(): ContextMenuItem<ChunkContextMenuActionId>[] {
+  return [
+    { id: "open-editor", label: "Open in Editor", shortcut: "e", danger: false },
+    { id: "reveal", label: getRevealLabel(), shortcut: "f", danger: false },
+  ]
 }
 
 export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] {
@@ -27,10 +42,14 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
       { id: "accept-incoming", label: "Accept All Incoming", shortcut: "2", danger: false },
       { id: "stage", label: "Mark Resolved (Stage)", shortcut: "s", danger: false },
       { id: "discard", label: "Reset Conflict Markers...", shortcut: "x", danger: true },
+      ...commonFileActions(),
     ]
   }
   if (entry.section === "staged") {
-    return [{ id: "unstage", label: "Unstage Changes", shortcut: "s", danger: false }]
+    return [
+      { id: "unstage", label: "Unstage Changes", shortcut: "s", danger: false },
+      ...commonFileActions(),
+    ]
   }
   return [
     {
@@ -45,6 +64,7 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
       shortcut: "x",
       danger: true,
     },
+    ...commonFileActions(),
   ]
 }
 
@@ -52,7 +72,10 @@ export function getChunkContextMenuItems(
   entry: GitFileEntry,
 ): ContextMenuItem<ChunkContextMenuActionId>[] {
   if (entry.section === "staged") {
-    return [{ id: "unstage", label: "Unstage Chunk", shortcut: "s", danger: false }]
+    return [
+      { id: "unstage", label: "Unstage Chunk", shortcut: "s", danger: false },
+      ...commonFileActions(),
+    ]
   }
   return [
     {
@@ -67,6 +90,7 @@ export function getChunkContextMenuItems(
       shortcut: "x",
       danger: true,
     },
+    ...commonFileActions(),
   ]
 }
 

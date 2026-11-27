@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs"
 import { rm } from "node:fs/promises"
-import { resolve, sep } from "node:path"
+import { dirname, resolve, sep } from "node:path"
 import { execGit } from "./exec"
 import { resetConflictMarkers } from "./conflicts"
 import type { GitFileEntry } from "./types"
@@ -109,4 +110,120 @@ export async function revertChunk(
     readonly: false,
     stdin: chunkPatch,
   })
+}
+
+export function parseEditorCommand(editor: string): string[] {
+  const matches = editor.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
+  if (!matches || matches.length === 0) return ["vi"]
+  return matches.map((m) => m.replace(/^['"]|['"]$/g, ""))
+}
+
+export async function resolveEditorCommand(root: string): Promise<string[]> {
+  const envEditor = process.env.VISUAL?.trim() || process.env.EDITOR?.trim()
+  if (envEditor) return parseEditorCommand(envEditor)
+
+  try {
+    const { stdout, exitCode } = await execGit(root, ["config", "--get", "core.editor"], {
+      allowExitCodes: [0, 1],
+    })
+    const gitEditor = exitCode === 0 ? stdout.trim() : ""
+    if (gitEditor) return parseEditorCommand(gitEditor)
+  } catch {
+    // ignore git config lookup failure
+  }
+
+  if (!process.env.SSH_CONNECTION && !process.env.SSH_TTY && Bun.which("code")) {
+    return ["code", "--wait"]
+  }
+  return ["vi"]
+}
+
+export interface EditorRenderer {
+  suspend?: () => Promise<void>
+  resume?: () => Promise<void>
+}
+
+export async function openInEditor(
+  root: string,
+  filePath: string,
+  renderer?: EditorRenderer,
+): Promise<void> {
+  const resolvedRoot = resolve(root)
+  const fullPath = resolve(resolvedRoot, filePath)
+  if (!fullPath.startsWith(resolvedRoot + sep)) {
+    throw new Error(`Refusing to open path outside repo root: ${filePath}`)
+  }
+  if (!existsSync(fullPath)) {
+    throw new Error(`File does not exist on disk: ${filePath}`)
+  }
+  const [cmd, ...args] = await resolveEditorCommand(root)
+  args.push(fullPath)
+
+  let suspended = false
+  if (renderer?.suspend) {
+    try {
+      await renderer.suspend()
+      suspended = true
+    } catch (err) {
+      // testRender skips terminal setup, so suspend() throws there.
+      if (!(err instanceof Error) || !err.message.includes("completed terminal setup")) {
+        throw err
+      }
+    }
+  }
+  try {
+    const proc = Bun.spawn([cmd, ...args], {
+      stdin: "inherit",
+      stdout: "inherit",
+      stderr: "inherit",
+      cwd: root,
+      env: process.env,
+    })
+    const exitCode = await proc.exited
+    if (exitCode !== 0) {
+      throw new Error(`Editor exited with code ${exitCode}`)
+    }
+  } finally {
+    if (suspended) {
+      await renderer?.resume?.()
+    }
+  }
+}
+
+export function resolveRevealCommand(
+  fullPath: string,
+  exists: boolean,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  if (platform === "darwin") {
+    return exists ? ["open", "-g", "-R", fullPath] : ["open", "-g", dirname(fullPath)]
+  }
+  if (platform === "win32") {
+    return exists ? ["explorer", `/select,${fullPath}`] : ["explorer", dirname(fullPath)]
+  }
+  return ["xdg-open", dirname(fullPath)]
+}
+
+export async function revealInFileManager(root: string, filePath: string): Promise<void> {
+  const resolvedRoot = resolve(root)
+  const fullPath = resolve(resolvedRoot, filePath)
+  if (!fullPath.startsWith(resolvedRoot + sep)) {
+    throw new Error(`Refusing to reveal path outside repo root: ${filePath}`)
+  }
+  const exists = existsSync(fullPath)
+  if (!exists && !existsSync(dirname(fullPath))) {
+    throw new Error(`File does not exist on disk: ${filePath}`)
+  }
+  const [cmd, ...args] = resolveRevealCommand(fullPath, exists)
+  const proc = Bun.spawn([cmd, ...args], {
+    stdin: "ignore",
+    stdout: "ignore",
+    stderr: "pipe",
+    cwd: root,
+    env: process.env,
+  })
+  const [stderr, exitCode] = await Promise.all([new Response(proc.stderr).text(), proc.exited])
+  if (exitCode !== 0 && !(process.platform === "win32" && exitCode === 1)) {
+    throw new Error(stderr.trim() || `Failed to reveal ${filePath} (exit ${exitCode})`)
+  }
 }

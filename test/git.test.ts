@@ -9,6 +9,11 @@ import { loadFilePatch } from "../src/git/patch"
 import { loadRefs } from "../src/git/refs"
 import {
   discardFile,
+  openInEditor,
+  parseEditorCommand,
+  resolveEditorCommand,
+  resolveRevealCommand,
+  revealInFileManager,
   revertChunk,
   stageAll,
   stageChunk,
@@ -42,6 +47,83 @@ afterEach(() => {
     const dir = tempDirs.pop()!
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("openInEditor launches configured editor and restores renderer", async () => {
+  const root = makeTempDir()
+  const file = join(root, "file.ts")
+  const script = join(root, "editor.js")
+  const marker = join(root, "opened-path")
+  writeFileSync(file, "content")
+  writeFileSync(
+    script,
+    "import { writeFileSync } from 'node:fs'; writeFileSync(process.env.GITTY_EDITOR_MARKER, process.argv[2])",
+  )
+  const previousVisual = process.env.VISUAL
+  const previousMarker = process.env.GITTY_EDITOR_MARKER
+  const events: string[] = []
+  process.env.VISUAL = `${process.execPath} ${script}`
+  process.env.GITTY_EDITOR_MARKER = marker
+  try {
+    const mockRenderer = {
+      isRunning: false,
+      suspend: async () => { events.push("suspend") },
+      resume: async () => { events.push("resume") },
+    }
+    await openInEditor(root, "file.ts", mockRenderer)
+    expect(await Bun.file(marker).text()).toBe(file)
+    expect(events).toEqual(["suspend", "resume"])
+    expect(parseEditorCommand("'editor path' --wait")).toEqual(["editor path", "--wait"])
+  } finally {
+    if (previousVisual === undefined) delete process.env.VISUAL
+    else process.env.VISUAL = previousVisual
+    if (previousMarker === undefined) delete process.env.GITTY_EDITOR_MARKER
+    else process.env.GITTY_EDITOR_MARKER = previousMarker
+  }
+})
+
+test("resolveEditorCommand prefers VISUAL, EDITOR, core.editor, VS Code, then vi", async () => {
+  const repoDir = await initTempRepo()
+  const prevVisual = process.env.VISUAL
+  const prevEditor = process.env.EDITOR
+  const prevSsh = process.env.SSH_CONNECTION
+  try {
+    process.env.VISUAL = "nano -w"
+    process.env.EDITOR = "vim"
+    expect(await resolveEditorCommand(repoDir)).toEqual(["nano", "-w"])
+
+    delete process.env.VISUAL
+    expect(await resolveEditorCommand(repoDir)).toEqual(["vim"])
+
+    delete process.env.EDITOR
+    await execGit(repoDir, ["config", "core.editor", "nvim -u NONE"], { readonly: false })
+    expect(await resolveEditorCommand(repoDir)).toEqual(["nvim", "-u", "NONE"])
+
+    await execGit(repoDir, ["config", "--unset", "core.editor"], { readonly: false })
+    delete process.env.SSH_CONNECTION
+    expect(await resolveEditorCommand(repoDir)).toEqual(Bun.which("code") ? ["code", "--wait"] : ["vi"])
+
+    process.env.SSH_CONNECTION = "1"
+    expect(await resolveEditorCommand(repoDir)).toEqual(["vi"])
+  } finally {
+    if (prevVisual === undefined) delete process.env.VISUAL
+    else process.env.VISUAL = prevVisual
+    if (prevEditor === undefined) delete process.env.EDITOR
+    else process.env.EDITOR = prevEditor
+    if (prevSsh === undefined) delete process.env.SSH_CONNECTION
+    else process.env.SSH_CONNECTION = prevSsh
+  }
+})
+
+test("resolveRevealCommand targets macOS Finder, Windows Explorer, and Linux xdg-open", async () => {
+  const root = makeTempDir()
+  const file = join(root, "src", "app.ts")
+  expect(resolveRevealCommand(file, true, "darwin")).toEqual(["open", "-g", "-R", file])
+  expect(resolveRevealCommand(file, false, "darwin")).toEqual(["open", "-g", join(root, "src")])
+  expect(resolveRevealCommand(file, true, "win32")).toEqual(["explorer", `/select,${file}`])
+  expect(resolveRevealCommand(file, false, "win32")).toEqual(["explorer", join(root, "src")])
+  expect(resolveRevealCommand(file, true, "linux")).toEqual(["xdg-open", join(root, "src")])
+  await expect(revealInFileManager(root, "../outside.ts")).rejects.toThrow("outside repo root")
 })
 
 describe("git layer", () => {

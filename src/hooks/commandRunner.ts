@@ -41,6 +41,8 @@ export interface ExecuteCommandContext {
   toggleNerdIcons: () => void
   conflict: ConflictResolutionApi
   onExit: () => void
+  handleOpenEditor: () => Promise<void>
+  handleRevealFile: () => Promise<void>
 }
 
 export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
@@ -137,6 +139,12 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "refresh":
       void ctx.handleRefresh()
+      return
+    case "open-editor":
+      void ctx.handleOpenEditor()
+      return
+    case "reveal-file":
+      void ctx.handleRevealFile()
       return
     case "conflict-accept-current":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {

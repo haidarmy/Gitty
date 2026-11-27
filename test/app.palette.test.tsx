@@ -102,4 +102,43 @@ describe("App TUI integration", () => {
       await setup.dispose()
     }
   })
+
+  test("e key and command palette open active file in $EDITOR and refresh edits", async () => {
+    const repo = await createSampleRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+    const script = `${repo.root}/.git/fake-editor.js`
+    await Bun.write(
+      script,
+      `import { appendFileSync } from "node:fs"; appendFileSync(process.argv[2], "\\n// edited-by-test\\n");`,
+    )
+    const previousVisual = process.env.VISUAL
+    process.env.VISUAL = `${process.execPath} ${script}`
+
+    try {
+      await waitForUi(setup, (f) => f.includes("alpha.ts") && f.includes("beta.ts"))
+
+      setup.mockInput.pressKey("?")
+      await waitForUi(setup, (f) => f.includes("Commands"))
+      await setup.mockInput.typeText("$EDITOR")
+      await waitForUi(setup, (f) => f.includes("Open active file in $EDITOR"))
+      setup.mockInput.pressEscape()
+      await waitForUi(setup, (f) => !f.includes("Open active file in $EDITOR"))
+
+      // Move from alpha.ts -> CHANGES header -> beta.ts (unstaged) so edits show in active diff
+      setup.mockInput.pressKey("j")
+      await setup.renderOnce()
+      setup.mockInput.pressKey("j")
+      await waitForUi(setup, (f) => f.includes("export const beta = 'new'"))
+
+      setup.mockInput.pressKey("e")
+      await waitForUi(setup, (f) => f.includes("// edited-by-test"))
+    } finally {
+      if (previousVisual === undefined) delete process.env.VISUAL
+      else process.env.VISUAL = previousVisual
+      await setup.dispose()
+    }
+  })
 })

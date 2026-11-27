@@ -35,6 +35,8 @@ export interface KeyboardAppInput {
   filterQuery: string
   setFilterQuery: (query: string) => void
   commitFocused: boolean
+  handleOpenEditor: () => Promise<void>
+  handleRevealFile: () => Promise<void>
 }
 
 export interface KeyboardContextInputs {
@@ -86,6 +88,8 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     handleOpenChunkMenu: working.handleOpenChunkMenu,
     handleUndoChunk: chunkUndo.handleUndoChunk,
     handleConfirmDiscard: working.handleConfirmDiscard,
+    handleOpenEditor: app.handleOpenEditor,
+    handleRevealFile: app.handleRevealFile,
     handleContextMenuAction: working.handleContextMenuAction,
     handleChunkMenuAction: working.handleChunkMenuAction,
     jumpHunk: repoFiles.jumpHunk,

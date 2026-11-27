@@ -54,6 +54,11 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
       if (discardItem) ctx.handleContextMenuAction(overlay.entry, discardItem.id)
       return true
     }
+    if (key.name === "e" || key.name === "f") {
+      const target = items.find((i) => i.id === (key.name === "e" ? "open-editor" : "reveal"))
+      if (target) ctx.handleContextMenuAction(overlay.entry, target.id)
+      return true
+    }
     return true
   }
 
@@ -91,6 +96,11 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     if (key.name === "x" || key.name === "d" || key.name === "r") {
       const discardItem = items.find((i) => i.id === "discard")
       if (discardItem) void ctx.handleChunkMenuAction(overlay.entry, overlay.chunk, discardItem.id)
+      return true
+    }
+    if (key.name === "e" || key.name === "f") {
+      const target = items.find((i) => i.id === (key.name === "e" ? "open-editor" : "reveal"))
+      if (target) void ctx.handleChunkMenuAction(overlay.entry, overlay.chunk, target.id)
       return true
     }
     return true

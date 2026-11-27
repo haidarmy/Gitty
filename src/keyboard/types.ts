@@ -1,7 +1,7 @@
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { useKeyboard } from "@opentui/react"
 import type { CommandItem } from "../components/overlays/CommandPalette"
-import type { FileContextMenuActionId } from "../components/overlays/ContextMenu"
+import type { ChunkContextMenuActionId, FileContextMenuActionId } from "../components/overlays/ContextMenu"
 import type { RefPickerOption } from "../components/overlays/RefPickerModal"
 import type { DiffSource, GitFileEntry, WorkspaceRepo } from "../git/types"
 import type { SidebarRow } from "../tree/types"
@@ -48,11 +48,13 @@ export interface KeyboardContext {
   handleOpenChunkMenu: (x: number, y: number) => void
   handleUndoChunk: () => Promise<void>
   handleConfirmDiscard: () => Promise<void>
+  handleOpenEditor: () => Promise<void>
+  handleRevealFile: () => Promise<void>
   handleContextMenuAction: (entry: GitFileEntry, action: FileContextMenuActionId) => void
   handleChunkMenuAction: (
     entry: GitFileEntry,
     chunk: Extract<OverlayState, { kind: "chunk-menu" }>["chunk"],
-    action: "stage" | "unstage" | "discard",
+    action: ChunkContextMenuActionId,
   ) => Promise<void>
   jumpHunk: (delta: 1 | -1) => void
   diffScrollRef: { current: ScrollBoxRenderable | null }

@@ -51,6 +51,8 @@ bun run dev [path] [--ref <ref>]
 | `1` / `2` / `3` / `4` | Conflict file | Accept Current (`1`), Incoming (`2`), Both / Delete (`3`), or Base / Swap Both (`4`) |
 | `m` / Right-click diff | Working mode | Open per-chunk stage / unstage / revert menu |
 | `Cmd+z` / `Ctrl+z` | Working mode | Undo last chunk stage/unstage or conflict resolution |
+| `e` | Global | Open active file in editor (`$VISUAL` / `$EDITOR`, `core.editor`, `code --wait`, or `vi`) |
+| `f` | Global | Reveal active file in Finder (`open -g -R`), Explorer, or default file manager |
 | `C` (`Shift+c`) | Working mode | Focus commit message box (`Enter` or click `✓ Commit`) |
 | `/` | Global | Open live file filter input |
 | `c` | Global | Open branch / commit ref comparison picker |
@@ -63,3 +65,7 @@ bun run dev [path] [--ref <ref>]
 | `r` | Global | Refresh git status and active diff |
 | `?` | Global | Open searchable command palette |
 | `q` / `Ctrl+c` | Global | Quit Gitty |
+
+## Known Issues
+
+- **macOS `Reveal in Finder` window focus / double-click**: Running `Reveal in Finder` (`f` or right-click menu) can leave the terminal window unfocused (blurred) even with `open -g -R` (e.g., if Finder was already active or after closing a Finder window). On macOS terminals where unfocused windows forward hover (`mouseMoved`) and right-click but consume the first left-click to re-activate the window, hovering and opening the context menu still work while clicking a menu item takes two clicks (first click focuses the terminal window, second click triggers the item). Future fix: capture/restore the frontmost terminal app (`TERM_PROGRAM`) or handle window activation in the terminal host.

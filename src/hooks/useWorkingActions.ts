@@ -10,7 +10,7 @@ import {
   unstageChunk,
   unstageFile,
 } from "../git/actions"
-import type { FileContextMenuActionId } from "../components/overlays/ContextMenu"
+import type { ChunkContextMenuActionId, FileContextMenuActionId } from "../components/overlays/ContextMenu"
 import { loadConflictFile } from "../git/conflicts"
 import { hasConflictMarkers } from "../tree/conflicts"
 import type { DiffSource, GitFileEntry, PatchResult } from "../git/types"
@@ -51,6 +51,8 @@ export interface UseWorkingActionsOptions {
   recordChunkAction: (record: ChunkUndoRecord) => void
   clearChunkUndo: () => void
   onResolveAllConflicts?: (choice: "current" | "incoming", entry: GitFileEntry) => Promise<void>
+  onOpenEditor?: (entry: GitFileEntry) => void
+  onRevealFile?: (entry: GitFileEntry) => void
 }
 
 export interface WorkingActionsApi {
@@ -69,40 +71,17 @@ export interface WorkingActionsApi {
   handleChunkMenuAction: (
     entry: GitFileEntry,
     chunk: DiffChunk,
-    action: "stage" | "unstage" | "discard",
+    action: ChunkContextMenuActionId,
   ) => Promise<void>
 }
 
 export function useWorkingActions({
-  repoRoot,
-  source,
-  files,
-  activeEntry,
-  patch,
-  loadingPatch,
-  diffChunks,
-  hunkIndex,
-  setHunkIndex,
-  hasCommits,
-  setHasCommits,
-  sidebarVisible,
-  sidebarWidth,
-  termWidth,
-  overlay,
-  setOverlay,
-  commitMessage,
-  setCommitMessage,
-  setCommitFocused,
-  setSidebarOverride,
-  setFilterOpen,
-  setFocusPane,
-  blurInputs,
-  showToast,
-  refreshFiles,
-  reloadPatch,
-  recordChunkAction,
-  clearChunkUndo,
-  onResolveAllConflicts,
+  repoRoot, source, files, activeEntry, patch, loadingPatch, diffChunks, hunkIndex,
+  setHunkIndex, hasCommits, setHasCommits, sidebarVisible, sidebarWidth, termWidth,
+  overlay, setOverlay, commitMessage, setCommitMessage, commitFocused, setCommitFocused,
+  setSidebarOverride, setFilterOpen, setFocusPane, blurInputs, showToast, refreshFiles,
+  reloadPatch, recordChunkAction, clearChunkUndo, onResolveAllConflicts,
+  onOpenEditor, onRevealFile,
 }: UseWorkingActionsOptions): WorkingActionsApi {
   const stagedCount = useMemo(
     () => files.filter((f) => f.section === "staged").length,
@@ -234,19 +213,14 @@ export function useWorkingActions({
         return
       }
       setOverlay(null)
-      if (action === "accept-current") {
-        void onResolveAllConflicts?.("current", entry)
-        return
-      }
-      if (action === "accept-incoming") {
-        void onResolveAllConflicts?.("incoming", entry)
-        return
-      }
+      if (action === "open-editor") { onOpenEditor?.(entry); return }
+      if (action === "reveal") { onRevealFile?.(entry); return }
+      if (action === "accept-current") { void onResolveAllConflicts?.("current", entry); return }
+      if (action === "accept-incoming") { void onResolveAllConflicts?.("incoming", entry); return }
       void handleToggleStage(entry)
     },
-    [handleToggleStage, onResolveAllConflicts, setOverlay],
+    [handleToggleStage, onOpenEditor, onResolveAllConflicts, onRevealFile, setOverlay],
   )
-
   const handleOpenChunkMenu = useCallback(
     (x: number, y: number, targetChunk?: DiffChunk) => {
       blurInputs()
@@ -283,12 +257,11 @@ export function useWorkingActions({
   )
 
   const handleChunkMenuAction = useCallback(
-    async (entry: GitFileEntry, chunk: DiffChunk, action: "stage" | "unstage" | "discard") => {
-      if (action === "discard") {
-        setOverlay({ kind: "discard", entry, chunk })
-        return
-      }
+    async (entry: GitFileEntry, chunk: DiffChunk, action: ChunkContextMenuActionId) => {
+      if (action === "discard") { setOverlay({ kind: "discard", entry, chunk }); return }
       setOverlay(null)
+      if (action === "open-editor") { onOpenEditor?.(entry); return }
+      if (action === "reveal") { onRevealFile?.(entry); return }
       if (source.mode !== "working") {
         showToast("Chunk staging only available in Working Tree mode", "error")
         return
@@ -319,16 +292,7 @@ export function useWorkingActions({
         showToast(err instanceof Error ? err.message : String(err), "error")
       }
     },
-    [
-      hasCommits,
-      recordChunkAction,
-      refreshFiles,
-      reloadPatch,
-      repoRoot,
-      setOverlay,
-      showToast,
-      source.mode,
-    ],
+    [hasCommits, onOpenEditor, onRevealFile, recordChunkAction, refreshFiles, reloadPatch, repoRoot, setOverlay, showToast, source.mode],
   )
 
   const handleCommit = useCallback(async () => {

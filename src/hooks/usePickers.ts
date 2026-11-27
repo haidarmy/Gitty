@@ -43,6 +43,8 @@ export interface UsePickersOptions {
   handleStageAll: () => Promise<void>
   handleUnstageAll: () => Promise<void>
   handleRefresh: () => Promise<void>
+  handleOpenEditor: () => Promise<void>
+  handleRevealFile: () => Promise<void>
   focusCommit: () => void
   moveSidebarSelection: (delta: 1 | -1) => void
   toggleViewMode: () => void
@@ -126,6 +128,8 @@ export function usePickers({
   handleStageAll,
   handleUnstageAll,
   handleRefresh,
+  handleOpenEditor,
+  handleRevealFile,
   focusCommit,
   moveSidebarSelection,
   toggleViewMode,
@@ -311,7 +315,7 @@ export function usePickers({
       handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
       handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
       openThemePicker, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
-      toggleNerdIcons, conflict, onExit,
+      toggleNerdIcons, conflict, onExit, handleOpenEditor, handleRevealFile,
     }),
     [
       activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
@@ -320,7 +324,7 @@ export function usePickers({
       openThemePicker, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
       setSidebarOverride, showToast, sidebarVisible, sidebarWidth, sourceMode, termHeight,
       termWidth, toggleDiffView, toggleNerdIcons, toggleSidebar, toggleThemeMode,
-      toggleViewMode, toggleWrapMode,
+      toggleViewMode, toggleWrapMode, handleOpenEditor, handleRevealFile,
     ],
   )
 

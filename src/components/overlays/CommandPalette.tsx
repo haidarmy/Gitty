@@ -25,6 +25,8 @@ export type CommandId =
   | "switch-repo"
   | "filter-files"
   | "refresh"
+  | "open-editor"
+  | "reveal-file"
   | "conflict-accept-current"
   | "conflict-accept-incoming"
   | "conflict-accept-both"
@@ -68,6 +70,8 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "switch-repo", section: "Source Control", label: "Switch repository or submodule", shortcut: "R" },
   { id: "filter-files", section: "Source Control", label: "Filter files by path", shortcut: "/" },
   { id: "refresh", section: "Source Control", label: "Refresh git status and patch", shortcut: "r" },
+  { id: "open-editor", section: "Source Control", label: "Open active file in $EDITOR", shortcut: "e" },
+  { id: "reveal-file", section: "Source Control", label: "Reveal active file in Finder / File Manager", shortcut: "f" },
   { id: "conflict-accept-current", section: "Merge Conflicts", label: "Accept Current (HEAD) change in active conflict", shortcut: "1" },
   { id: "conflict-accept-incoming", section: "Merge Conflicts", label: "Accept Incoming change in active conflict", shortcut: "2" },
   { id: "conflict-accept-both", section: "Merge Conflicts", label: "Accept Both changes in active conflict", shortcut: "3" },
