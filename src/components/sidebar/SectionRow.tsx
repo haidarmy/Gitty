@@ -29,12 +29,12 @@ export function SectionRow({ row, rowBg, theme, onSelectRow }: SectionRowProps) 
       backgroundColor={rowBg}
       onMouseDown={() => onSelectRow(row)}
     >
-      <text fg={color}>
+      <text selectable={false} fg={color}>
         <b>
           {glyph} {row.label}
         </b>
       </text>
-      <text fg={color}>({row.count})</text>
+      <text selectable={false} fg={color}>({row.count})</text>
     </box>
   )
 }
@@ -64,7 +64,7 @@ export function DirRow({ row, rowBg, innerWidth, nerdIcons, theme, onSelectRow }
       backgroundColor={rowBg}
       onMouseDown={() => onSelectRow(row)}
     >
-      <text>
+      <text selectable={false}>
         <span fg={theme.borderSubtle}>{rails}</span>
         <span fg={theme.textMuted}>{glyph} </span>
         {folderIcon.glyph ? <span fg={folderIcon.color}>{folderIcon.glyph} </span> : null}

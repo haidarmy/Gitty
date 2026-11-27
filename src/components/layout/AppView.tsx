@@ -1,5 +1,5 @@
 import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
-import type { RefObject } from "react"
+import { useRef, type RefObject } from "react"
 import type { DiffSource, RepoContext } from "../../git/types"
 import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
@@ -87,6 +87,7 @@ export function AppView({
 }: AppViewProps) {
   const stats = computePatchStats(repoFiles.files)
   const sidebarWidth = sidebarResize.width
+  const pointerDownRef = useRef(false)
 
   return (
     <box
@@ -95,14 +96,21 @@ export function AppView({
       flexDirection="column"
       backgroundColor={pickers.theme.background}
       onMouseDown={() => {
+        pointerDownRef.current = true
         if (!overlay) {
           blurInputs()
         }
       }}
       onMouseDrag={(event) => sidebarResize.resizeTo(event.x)}
       onMouseMove={(event) => sidebarResize.resizeTo(event.x)}
-      onMouseUp={sidebarResize.endResize}
-      onMouseDragEnd={sidebarResize.endResize}
+      onMouseUp={() => {
+        pointerDownRef.current = false
+        sidebarResize.endResize()
+      }}
+      onMouseDragEnd={() => {
+        pointerDownRef.current = false
+        sidebarResize.endResize()
+      }}
     >
       <TopBar
         theme={pickers.theme}
@@ -123,6 +131,8 @@ export function AppView({
       <MainWorkspace
         sidebarVisible={sidebarVisible}
         sidebarWidth={sidebarWidth}
+        sidebarResizing={sidebarResize.resizing}
+        pointerDownRef={pointerDownRef}
         onSidebarResizeStart={sidebarResize.startResize}
         selectedRowId={selectedRowId}
         filterOpen={filterOpen}

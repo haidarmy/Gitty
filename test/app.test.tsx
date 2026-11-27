@@ -207,10 +207,15 @@ describe("App TUI integration", () => {
         (f.split("\n").find((l) => l.includes("SOURCE CONTROL")) ?? "").indexOf("│")
       const before = borderX(frame)
       expect(frame).not.toContain("⇔")
+      // Dragging from inside the sidebar onto the divider must not light up the resize cue
+      await setup.mockMouse.pressDown(before - 1, 12, MouseButtons.LEFT)
+      await setup.mockMouse.moveTo(before, 12)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).not.toContain("⇔")
+      await setup.mockMouse.release(before - 1, 12, MouseButtons.LEFT)
       await setup.mockMouse.moveTo(before, 12)
       await setup.renderOnce()
       expect(setup.captureCharFrame()).toContain("⇔")
-
       // Dragging the sidebar divider widens the panel
       await setup.mockMouse.drag(before, 6, before + 10, 6, MouseButtons.LEFT)
       await setup.renderOnce()

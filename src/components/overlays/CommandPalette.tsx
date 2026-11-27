@@ -126,6 +126,7 @@ export function CommandPaletteModal({
       title="Commands"
       hint={
         <text
+          selectable={false}
           fg={theme.textMuted}
           onMouseDown={(event) => {
             event.stopPropagation()
@@ -160,10 +161,10 @@ export function CommandPaletteModal({
       emptyText="No matching commands"
       renderRow={(item, selected, width) => (
         <>
-          <text fg={selected ? theme.backgroundPanel : theme.text}>
+          <text selectable={false} fg={selected ? theme.backgroundPanel : theme.text}>
             {truncateMiddle(item.label, Math.max(18, width - item.shortcut.length - 2))}
           </text>
-          <text fg={selected ? theme.backgroundPanel : theme.textMuted}>{item.shortcut}</text>
+          <text selectable={false} fg={selected ? theme.backgroundPanel : theme.textMuted}>{item.shortcut}</text>
         </>
       )}
     />

@@ -85,14 +85,14 @@ export function RepoPickerModal({
         const labelWidth = Math.max(8, width - 7 - 28 - (isActive ? 9 : 0))
         return (
           <>
-            <text>
+            <text selectable={false}>
               <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>
                 {`[${badge.padEnd(4)}] `}
               </span>
               <b fg={fg}>{truncateMiddle(item.label, labelWidth)}</b>
               {isActive ? <span fg={muted}> (active)</span> : null}
             </text>
-            <text>
+            <text selectable={false}>
               <span fg={muted}>{branch}</span>
               <span fg={item.changedCount > 0 ? (selected ? theme.backgroundPanel : theme.warning) : muted}>
                 {status}

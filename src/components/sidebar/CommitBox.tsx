@@ -81,7 +81,7 @@ export function CommitBox({
           onCommitSubmit?.()
         }}
       >
-        <text fg={stagedCount > 0 ? theme.primary : theme.textMuted}>
+        <text selectable={false} fg={stagedCount > 0 ? theme.primary : theme.textMuted}>
           <b>✓ Commit{stagedCount > 0 ? ` (${stagedCount} staged)` : ""}</b>
         </text>
       </box>

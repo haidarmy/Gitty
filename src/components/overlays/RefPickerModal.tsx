@@ -90,7 +90,7 @@ export function RefPickerModal({
         const detailWidth = Math.max(10, Math.floor(width * 0.34))
         return (
           <>
-            <text>
+            <text selectable={false}>
               <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
                 {`[${badge.padEnd(4)}] `}
               </span>
@@ -98,7 +98,7 @@ export function RefPickerModal({
                 {truncateMiddle(opt.label, Math.floor(width * 0.52))}
               </span>
             </text>
-            <text fg={selected ? theme.backgroundPanel : theme.textMuted}>
+            <text selectable={false} fg={selected ? theme.backgroundPanel : theme.textMuted}>
               {truncateMiddle(opt.detail, detailWidth).padStart(detailWidth)}
             </text>
           </>

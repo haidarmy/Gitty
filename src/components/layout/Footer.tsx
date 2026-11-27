@@ -21,7 +21,7 @@ export function Footer({ theme, toast, focusPane, onOpenCommandPalette, onExit }
       backgroundColor={theme.backgroundPanel}
     >
       {toast ? (
-        <text fg={toast.kind === "error" ? theme.error : theme.info}>
+        <text selectable={false} fg={toast.kind === "error" ? theme.error : theme.info}>
           <b>{toast.text}</b>
         </text>
       ) : (
@@ -32,7 +32,7 @@ export function Footer({ theme, toast, focusPane, onOpenCommandPalette, onExit }
         />
       )}
 
-      <text fg={theme.primary}>
+      <text selectable={false} fg={theme.primary}>
         <b>{focusPane === "sidebar" ? "SIDEBAR" : "DIFF"}</b>
       </text>
     </box>

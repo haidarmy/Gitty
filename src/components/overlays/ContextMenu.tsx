@@ -104,11 +104,12 @@ function ContextMenuBox({
       renderRow={(item, selected) => (
         <>
           <text
+            selectable={false}
             fg={item.danger ? theme.error : selected ? theme.primary : theme.text}
           >
             {selected ? `▸ ${item.label}` : `  ${item.label}`}
           </text>
-          <text fg={theme.textMuted}>[{item.shortcut}]</text>
+          <text selectable={false} fg={theme.textMuted}>[{item.shortcut}]</text>
         </>
       )}
     />

@@ -57,12 +57,12 @@ export function ThemePickerModal({
         const muted = selected ? theme.backgroundPanel : theme.textMuted
         return (
           <>
-            <text>
+            <text selectable={false}>
               {selected ? <span fg={theme.backgroundPanel}>▸ </span> : <span> </span>}
               <span fg={selected ? theme.backgroundPanel : theme.text}>{name}</span>
               {isSaved ? <span fg={muted}> (current)</span> : null}
             </text>
-            <text>
+            <text selectable={false}>
               <span fg={swatch.primary}>●</span>{" "}
               <span fg={swatch.secondary}>●</span>{" "}
               <span fg={swatch.diffAdded}>●</span>{" "}

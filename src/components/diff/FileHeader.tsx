@@ -33,21 +33,21 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
       backgroundColor={theme.backgroundElement}
     >
       <box flexDirection="row" gap={1}>
-        <text fg={badgeColor}>
+        <text selectable={false} fg={badgeColor}>
           <b>[{badge}]</b>
         </text>
         {entry ? (
-          <text>
+          <text selectable={false}>
             {fileIcon?.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
             {entry.oldPath ? <span fg={theme.textMuted}>{entry.oldPath} → </span> : null}
             {parsedPath.dir ? <span fg={theme.textMuted}>{parsedPath.dir}</span> : null}
             <b fg={focused ? theme.primary : theme.text}>{parsedPath.base}</b>
           </text>
         ) : (
-          <text fg={theme.textMuted}>No file selected</text>
+          <text selectable={false} fg={theme.textMuted}>No file selected</text>
         )}
         {entry && !entry.binary ? (
-          <text>
+          <text selectable={false}>
             <span fg={theme.diffAdded}>+{entry.additions}</span>{" "}
             <span fg={theme.diffRemoved}>-{entry.deletions}</span>
           </text>
@@ -58,19 +58,20 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
         {hunkCount > 0 ? (
           <box flexDirection="row" gap={1}>
             <box flexDirection="row">
-              <text fg={theme.primary} onMouseDown={() => info.onJumpHunk(-1)}>
+              <text selectable={false} fg={theme.primary} onMouseDown={() => info.onJumpHunk(-1)}>
                 <b>[↑]</b>
               </text>
-              <text fg={theme.info}>
+              <text selectable={false} fg={theme.info}>
                 {" "}
                 {Math.min(hunkCount, hunkIndex + 1)}/{hunkCount}{" "}
               </text>
-              <text fg={theme.primary} onMouseDown={() => info.onJumpHunk(1)}>
+              <text selectable={false} fg={theme.primary} onMouseDown={() => info.onJumpHunk(1)}>
                 <b>[↓]</b>
               </text>
             </box>
             {source.mode === "working" && !patch?.truncated ? (
               <text
+                selectable={false}
                 fg={theme.primary}
                 onMouseDown={(event) => {
                   event.stopPropagation()
@@ -83,12 +84,13 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
           </box>
         ) : null}
         {source.mode === "ref" ? (
-          <text fg={theme.accent} onMouseDown={info.onOpenRefPicker}>
+          <text selectable={false} fg={theme.accent} onMouseDown={info.onOpenRefPicker}>
             [{source.label}]
           </text>
         ) : null}
         {info.hasImageDiff ? (
           <text
+            selectable={false}
             fg={theme.info}
             onMouseDown={(event) => {
               event.stopPropagation()
@@ -98,7 +100,7 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
             [img:{imageProtocol}]
           </text>
         ) : null}
-        <text fg={theme.secondary} onMouseDown={info.onToggleView}>
+        <text selectable={false} fg={theme.secondary} onMouseDown={info.onToggleView}>
           [{info.effectiveView}
           {info.view === "split" && !info.canSplit ? ":auto" : ""}]
         </text>

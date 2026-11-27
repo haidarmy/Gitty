@@ -103,6 +103,7 @@ export function Sidebar({
       onMouseDown={(event) => {
         if (!onResizeStart || event.x < width - 1) return
         event.stopPropagation()
+        event.preventDefault()
         onResizeStart()
       }}
     >
@@ -115,10 +116,10 @@ export function Sidebar({
         paddingRight={1}
         backgroundColor={theme.backgroundPanel}
       >
-        <text fg={theme.textMuted}>
+        <text selectable={false} fg={theme.textMuted}>
           <b>SOURCE CONTROL</b>
         </text>
-        <text fg={theme.secondary} onMouseDown={onToggleViewMode}>
+        <text selectable={false} fg={theme.secondary} onMouseDown={onToggleViewMode}>
           [{viewMode}]
         </text>
       </box>
@@ -151,7 +152,7 @@ export function Sidebar({
         <scrollbox ref={scrollRef} flexGrow={1} minHeight={0} scrollY verticalScrollbarOptions={{ visible: false }}>
         {rows.length === 0 ? (
           <box padding={1}>
-            <text fg={theme.textMuted}>
+            <text selectable={false} fg={theme.textMuted}>
               {filterQuery ? "No matching files" : "Working tree clean"}
             </text>
           </box>

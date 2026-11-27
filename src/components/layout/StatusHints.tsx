@@ -10,6 +10,7 @@ export function StatusHints({ theme, onOpenCommandPalette, onExit }: StatusHints
   return (
     <box flexDirection="row" gap={2}>
       <text
+        selectable={false}
         fg={theme.textMuted}
         onMouseDown={(event) => {
           event.stopPropagation()
@@ -18,8 +19,9 @@ export function StatusHints({ theme, onOpenCommandPalette, onExit }: StatusHints
       >
         [?] command
       </text>
-      <text fg={theme.textMuted}>[z] zen</text>
+      <text selectable={false} fg={theme.textMuted}>[z] zen</text>
       <text
+        selectable={false}
         fg={theme.textMuted}
         onMouseDown={(event) => {
           event.stopPropagation()

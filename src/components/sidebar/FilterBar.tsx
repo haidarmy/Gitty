@@ -30,7 +30,7 @@ export function FilterBar({
         onFocusFilter?.()
       }}
     >
-      <text fg={theme.primary}>/ </text>
+      <text selectable={false} fg={theme.primary}>/ </text>
       <input
         value={filterQuery}
         placeholder="filter files..."

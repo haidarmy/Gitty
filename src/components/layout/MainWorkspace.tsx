@@ -12,6 +12,8 @@ import { Sidebar } from "../sidebar/Sidebar"
 export interface MainWorkspaceProps {
   sidebarVisible: boolean
   sidebarWidth: number
+  sidebarResizing: boolean
+  pointerDownRef: RefObject<boolean>
   onSidebarResizeStart: () => void
   selectedRowId: string | undefined
   filterOpen: boolean
@@ -42,6 +44,8 @@ export interface MainWorkspaceProps {
 export function MainWorkspace({
   sidebarVisible,
   sidebarWidth,
+  sidebarResizing,
+  pointerDownRef,
   onSidebarResizeStart,
   selectedRowId,
   filterOpen,
@@ -121,14 +125,19 @@ export function MainWorkspace({
           zIndex={5}
           flexDirection="column"
           justifyContent="center"
-          onMouseOver={() => setResizeHover(true)}
+          onMouseOver={(event) => {
+            if (pointerDownRef.current && !sidebarResizing) return
+            if (event.source || event.isDragging) return
+            setResizeHover(true)
+          }}
           onMouseOut={() => setResizeHover(false)}
           onMouseDown={(event) => {
             event.stopPropagation()
+            event.preventDefault()
             onSidebarResizeStart()
           }}
         >
-          <text fg={pickers.theme.primary}>
+          <text selectable={false} fg={pickers.theme.primary}>
             <b>{resizeHover ? "⇔" : ""}</b>
           </text>
         </box>

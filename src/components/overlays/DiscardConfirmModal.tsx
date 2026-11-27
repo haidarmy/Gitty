@@ -53,16 +53,16 @@ export function DiscardConfirmModal({
       flexDirection="column"
       justifyContent="space-between"
     >
-      <text fg={theme.error}>
+      <text selectable={false} fg={theme.error}>
         <b>{actionLabel}?</b>
       </text>
-      <text fg={theme.text}>{truncateMiddle(targetText, modalWidth - 4)}</text>
-      <text fg={theme.textMuted}>This operation cannot be undone.</text>
+      <text selectable={false} fg={theme.text}>{truncateMiddle(targetText, modalWidth - 4)}</text>
+      <text selectable={false} fg={theme.textMuted}>This operation cannot be undone.</text>
       <box flexDirection="row" gap={2}>
-        <text fg={theme.error} onMouseDown={onConfirm}>
+        <text selectable={false} fg={theme.error} onMouseDown={onConfirm}>
           <b>[y/Enter] Confirm</b>
         </text>
-        <text fg={theme.textMuted} onMouseDown={onCancel}>
+        <text selectable={false} fg={theme.textMuted} onMouseDown={onCancel}>
           [n/Esc] Cancel
         </text>
       </box>

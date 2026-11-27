@@ -178,11 +178,11 @@ export function PickerModal<T>({
           justifyContent="space-between"
           backgroundColor={theme.backgroundPanel}
         >
-          <text fg={anchor ? theme.textMuted : theme.text}>
+          <text selectable={false} fg={anchor ? theme.textMuted : theme.text}>
             <b>{title}</b>
           </text>
           {hint === undefined ? null : typeof hint === "string" ? (
-            <text fg={theme.textMuted}>{hint}</text>
+            <text selectable={false} fg={theme.textMuted}>{hint}</text>
           ) : (
             hint
           )}
@@ -227,7 +227,7 @@ export function PickerModal<T>({
         <scrollbox ref={scrollRef} focusable={false} flexGrow={1} minHeight={0} scrollY verticalScrollbarOptions={{ visible: false }}>
           {flat.length === 0 ? (
             <box paddingLeft={paddingX} paddingRight={paddingX}>
-              <text fg={theme.textMuted}>{emptyText}</text>
+              <text selectable={false} fg={theme.textMuted}>{emptyText}</text>
             </box>
           ) : (
             groups.map((group, groupIdx) => (
@@ -239,7 +239,7 @@ export function PickerModal<T>({
                 >
                   {group.title ? (
                     <box height={1} flexShrink={0} paddingLeft={paddingX} paddingRight={paddingX}>
-                      <text fg={theme.secondary}>
+                      <text selectable={false} fg={theme.secondary}>
                         <b>{group.title}</b>
                       </text>
                     </box>

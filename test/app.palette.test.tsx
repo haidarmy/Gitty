@@ -27,13 +27,20 @@ describe("App TUI integration", () => {
           f.includes("Source Control") &&
           f.includes("Move selection or scroll down"),
       )
-      // Overlay scrollbar: thin theme-tinted column, no full-block native bar
+      // Overlay scrollbar: thin theme-tinted column, no full-block native bar, vertically draggable without text selection
       await Bun.sleep(150)
       await setup.renderOnce()
       const scrolled = setup.captureCharFrame()
       expect(scrolled).toContain("▐")
       expect(scrolled).not.toContain("█")
-
+      const thumbY = scrolled.split("\n").findIndex((l) => l.includes("▐"))
+      const thumbX = scrolled.split("\n")[thumbY]!.indexOf("▐")
+      await setup.mockMouse.drag(thumbX, thumbY, thumbX - 8, thumbY + 8, MouseButtons.LEFT)
+      await setup.renderOnce()
+      expect(setup.renderer.getSelection()).toBeNull()
+      await waitForUi(setup, (f) => f.includes("Quit Gitty") && !f.includes("Move selection or scroll down"))
+      await setup.mockMouse.drag(thumbX, thumbY + 8, thumbX, thumbY, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => f.includes("Move selection or scroll down"))
       const paletteLines = paletteFrame.split("\n")
       const searchIdx = paletteLines.findIndex((line) => line.includes("Search"))
       const navIdx = paletteLines.findIndex((line) => line.includes("Navigation"))

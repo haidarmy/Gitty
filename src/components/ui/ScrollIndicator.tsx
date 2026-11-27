@@ -1,5 +1,5 @@
-import type { ScrollBoxRenderable } from "@opentui/core"
-import { useEffect, useState, type RefObject } from "react"
+import type { BoxRenderable, MouseEvent, ScrollBoxRenderable } from "@opentui/core"
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { Theme } from "../../theme"
 
 /** Right-half block: hugs the right edge and reads thinner than a full █. */
@@ -11,43 +11,46 @@ export interface ScrollThumb {
   viewport: number
 }
 
+function computeThumb(box: ScrollBoxRenderable | null): ScrollThumb | null {
+  if (!box) return null
+  const viewport = Math.max(1, box.height)
+  const total = box.scrollHeight
+  if (total <= viewport) return null
+  const size = Math.max(1, Math.round((viewport / total) * viewport))
+  const range = total - viewport
+  const progress = range > 0 ? box.scrollTop / range : 0
+  const top = Math.max(0, Math.min(viewport - size, Math.round(progress * (viewport - size))))
+  return { top, size, viewport }
+}
+
 /**
- * Reads the scroll box's geometry on a short interval. OpenTUI reports scroll
- * changes through native scene callbacks that are not exposed as React events,
- * so polling keeps the thumb in sync without reaching into internal state.
+ * Reads the scroll box's geometry on a short interval and exposes an immediate
+ * sync callback so thumb drags repaint without waiting for the next poll tick.
  */
 export function useScrollThumb(
   scrollRef: RefObject<ScrollBoxRenderable | null>,
   intervalMs = 80,
-): ScrollThumb | null {
+): { thumb: ScrollThumb | null; sync: () => void } {
   const [thumb, setThumb] = useState<ScrollThumb | null>(null)
 
-  useEffect(() => {
-    const read = () => {
-      const box = scrollRef.current
-      if (!box) return
-      const viewport = Math.max(1, box.height)
-      const total = box.scrollHeight
-      if (total <= viewport) {
-        setThumb(null)
-        return
-      }
-      const size = Math.max(1, Math.round((viewport / total) * viewport))
-      const range = total - viewport
-      const progress = range > 0 ? box.scrollTop / range : 0
-      const top = Math.max(0, Math.min(viewport - size, Math.round(progress * (viewport - size))))
-      setThumb((prev) =>
-        prev && prev.top === top && prev.size === size && prev.viewport === viewport
+  const sync = useCallback(() => {
+    const next = computeThumb(scrollRef.current)
+    setThumb((prev) =>
+      prev && next && prev.top === next.top && prev.size === next.size && prev.viewport === next.viewport
+        ? prev
+        : prev === null && next === null
           ? prev
-          : { top, size, viewport },
-      )
-    }
-    read()
-    const timer = setInterval(read, intervalMs)
-    return () => clearInterval(timer)
-  }, [scrollRef, intervalMs])
+          : next,
+    )
+  }, [scrollRef])
 
-  return thumb
+  useEffect(() => {
+    sync()
+    const timer = setInterval(sync, intervalMs)
+    return () => clearInterval(timer)
+  }, [sync, intervalMs])
+
+  return { thumb, sync }
 }
 
 export interface ScrollIndicatorProps {
@@ -59,9 +62,8 @@ export interface ScrollIndicatorProps {
 }
 
 /**
- * Overlay scrollbar shared by every scrolling surface. Draws a single column on
- * the right edge so panels keep their width, using theme tokens instead of a
- * fixed color and a thin block instead of a full cell.
+ * Overlay scrollbar shared by every scrolling surface. Non-selectable so
+ * horizontal drags never trigger text selection, and vertically draggable.
  */
 export function ScrollIndicator({
   scrollRef,
@@ -69,10 +71,58 @@ export function ScrollIndicator({
   active = false,
   thumbChar = DEFAULT_THUMB,
 }: ScrollIndicatorProps) {
-  const thumb = useScrollThumb(scrollRef)
+  const { thumb, sync } = useScrollThumb(scrollRef)
+  const trackRef = useRef<BoxRenderable | null>(null)
+  const dragOffsetRef = useRef<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  const applyDrag = (pointerY: number) => {
+    const box = scrollRef.current
+    const offset = dragOffsetRef.current
+    if (!box || offset === null) return
+    const viewport = Math.max(1, box.height)
+    const total = box.scrollHeight
+    const range = total - viewport
+    if (range <= 0) return
+    const size = Math.max(1, Math.round((viewport / total) * viewport))
+    const span = Math.max(1, viewport - size)
+    const localY = pointerY - (trackRef.current?.y ?? box.y)
+    const nextTop = Math.max(0, Math.min(span, localY - offset))
+    box.scrollTo(Math.round((nextTop / span) * range))
+    sync()
+  }
+
+  const handleDown = (event: MouseEvent) => {
+    if (event.button !== 0 || !thumb) return
+    event.preventDefault()
+    const box = scrollRef.current
+    if (!box) return
+    const localY = event.y - (trackRef.current?.y ?? box.y)
+    const inThumb = localY >= thumb.top && localY < thumb.top + thumb.size
+    if (!inThumb) {
+      const range = Math.max(0, box.scrollHeight - thumb.viewport)
+      const span = Math.max(1, thumb.viewport - thumb.size)
+      const targetTop = Math.max(0, Math.min(span, localY - Math.floor(thumb.size / 2)))
+      box.scrollTo(Math.round((targetTop / span) * range))
+      sync()
+    }
+    const updated = computeThumb(box) ?? thumb
+    dragOffsetRef.current = Math.max(0, Math.min(updated.size - 1, localY - updated.top))
+    setDragging(true)
+  }
+
+  const endDrag = () => {
+    if (dragOffsetRef.current === null) return
+    dragOffsetRef.current = null
+    setDragging(false)
+  }
+
   if (!thumb) return null
+  const fg = dragging ? theme.border : active ? theme.borderSubtle : theme.backgroundActive
+
   return (
     <box
+      ref={trackRef}
       position="absolute"
       right={0}
       top={0}
@@ -81,8 +131,15 @@ export function ScrollIndicator({
       zIndex={2}
       flexDirection="column"
       flexShrink={0}
+      onMouseDown={handleDown}
+      onMouseDrag={(event) => {
+        if (dragOffsetRef.current === null) return
+        applyDrag(event.y)
+      }}
+      onMouseUp={endDrag}
+      onMouseDragEnd={endDrag}
     >
-      <text fg={active ? theme.borderActive : theme.borderSubtle}>
+      <text selectable={false} fg={fg}>
         {"\n".repeat(thumb.top) + thumbChar.repeat(thumb.size)}
       </text>
     </box>

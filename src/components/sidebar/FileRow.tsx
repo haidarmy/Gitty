@@ -60,13 +60,14 @@ export function FileRow({
         }
       }}
     >
-      <text>
+      <text selectable={false}>
         <span fg={selected ? theme.primary : theme.backgroundPanel}>{indicator}</span>
         <span fg={theme.borderSubtle}>{rails}</span>
         {fileIcon.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
         {active ? <b fg={theme.text}>{display}</b> : <span fg={theme.text}>{display}</span>}
       </text>
       <text
+        selectable={false}
         fg={statusColor(row.entry.status, theme)}
         onMouseDown={(event) => {
           event.stopPropagation()
