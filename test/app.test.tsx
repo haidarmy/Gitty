@@ -205,13 +205,10 @@ describe("App TUI integration", () => {
       const borderX = (f: string) =>
         (f.split("\n").find((l) => l.includes("SOURCE CONTROL")) ?? "").indexOf("│")
       const before = borderX(frame)
+      expect(frame).not.toContain("⬌")
       await setup.mockMouse.moveTo(before, 12)
       await setup.renderOnce()
-      const hovered = setup.captureCharFrame()
-      expect(hovered).toContain("⇔")
-      // The glyph sits on the pointer row, not at a fixed position
-      const glyphRow = hovered.split("\n").findIndex((l) => l.includes("⇔"))
-      expect(glyphRow).toBe(12)
+      expect(setup.captureCharFrame()).toContain("⬌")
 
       // Dragging the sidebar divider widens the panel
       await setup.mockMouse.drag(before, 6, before + 10, 6, MouseButtons.LEFT)

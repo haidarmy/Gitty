@@ -1,5 +1,5 @@
-import type { BoxRenderable, DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
-import { useRef, useState, type RefObject } from "react"
+import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
+import { useState, type RefObject } from "react"
 import type { DiffSource } from "../../git/types"
 import type { OverlayState } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
@@ -69,13 +69,6 @@ export function MainWorkspace({
   toggleDiffView,
 }: MainWorkspaceProps) {
   const [resizeHover, setResizeHover] = useState(false)
-  const [resizeHoverRow, setResizeHoverRow] = useState(0)
-  const dividerRef = useRef<BoxRenderable | null>(null)
-
-  const trackDividerHover = (y: number) => {
-    const top = dividerRef.current?.y ?? 0
-    setResizeHoverRow(Math.max(0, Math.round(y - top)))
-  }
 
   return (
     <box flexGrow={1} minHeight={0} flexDirection="row">
@@ -120,7 +113,6 @@ export function MainWorkspace({
 
       {sidebarVisible ? (
         <box
-          ref={dividerRef}
           position="absolute"
           left={sidebarWidth - 1}
           top={0}
@@ -128,21 +120,16 @@ export function MainWorkspace({
           height="100%"
           zIndex={5}
           flexDirection="column"
-          paddingTop={resizeHover ? resizeHoverRow : 0}
-          onMouseOver={(event) => {
-            setResizeHover(true)
-            trackDividerHover(event.y)
-          }}
-          onMouseMove={(event) => trackDividerHover(event.y)}
+          justifyContent="center"
+          onMouseOver={() => setResizeHover(true)}
           onMouseOut={() => setResizeHover(false)}
           onMouseDown={(event) => {
             event.stopPropagation()
-            trackDividerHover(event.y)
             onSidebarResizeStart()
           }}
         >
           <text fg={pickers.theme.primary}>
-            <b>{resizeHover ? "⇔" : ""}</b>
+            <b>{resizeHover ? "⬌" : ""}</b>
           </text>
         </box>
       ) : null}
