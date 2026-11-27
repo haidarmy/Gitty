@@ -129,7 +129,7 @@ export function MainWorkspace({
           }}
         >
           <text fg={pickers.theme.primary}>
-            <b>{resizeHover ? "⬌" : ""}</b>
+            <b>{resizeHover ? "⇔" : ""}</b>
           </text>
         </box>
       ) : null}
