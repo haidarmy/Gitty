@@ -5,8 +5,14 @@ import { truncateMiddle } from "../../tree/text"
 import type { DiffChunk } from "../../tree/types"
 import { PickerModal } from "./PickerModal"
 
-export type FileContextMenuActionId = "stage" | "unstage" | "discard"
+export type FileContextMenuActionId =
+  | "stage"
+  | "unstage"
+  | "discard"
+  | "accept-current"
+  | "accept-incoming"
 
+export type ChunkContextMenuActionId = "stage" | "unstage" | "discard"
 export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
   id: T
   label: string
@@ -15,6 +21,14 @@ export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
 }
 
 export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] {
+  if (entry.section === "conflicts") {
+    return [
+      { id: "accept-current", label: "Accept All Current", shortcut: "1", danger: false },
+      { id: "accept-incoming", label: "Accept All Incoming", shortcut: "2", danger: false },
+      { id: "stage", label: "Mark Resolved (Stage)", shortcut: "s", danger: false },
+      { id: "discard", label: "Reset Conflict Markers...", shortcut: "x", danger: true },
+    ]
+  }
   if (entry.section === "staged") {
     return [{ id: "unstage", label: "Unstage Changes", shortcut: "s", danger: false }]
   }
@@ -34,7 +48,9 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
   ]
 }
 
-export function getChunkContextMenuItems(entry: GitFileEntry): ContextMenuItem[] {
+export function getChunkContextMenuItems(
+  entry: GitFileEntry,
+): ContextMenuItem<ChunkContextMenuActionId>[] {
   if (entry.section === "staged") {
     return [{ id: "unstage", label: "Unstage Chunk", shortcut: "s", danger: false }]
   }
@@ -54,9 +70,9 @@ export function getChunkContextMenuItems(entry: GitFileEntry): ContextMenuItem[]
   ]
 }
 
-interface ContextMenuBoxProps {
+interface ContextMenuBoxProps<T extends string> {
   title: string
-  items: readonly ContextMenuItem[]
+  items: readonly ContextMenuItem<T>[]
   x: number
   y: number
   selectedIndex: number
@@ -64,11 +80,11 @@ interface ContextMenuBoxProps {
   termHeight: number
   theme: Theme
   onHoverIndex: (index: number) => void
-  onSelectAction: (action: FileContextMenuActionId) => void
+  onSelectAction: (action: T) => void
   onClose: () => void
 }
 
-function ContextMenuBox({
+function ContextMenuBox<T extends string>({
   title,
   items,
   x,
@@ -80,7 +96,7 @@ function ContextMenuBox({
   onHoverIndex,
   onSelectAction,
   onClose,
-}: ContextMenuBoxProps) {
+}: ContextMenuBoxProps<T>) {
   return (
     <PickerModal
       title={<span fg={theme.textMuted}>{truncateMiddle(title, 32)}</span>}
@@ -150,7 +166,7 @@ export interface ChunkContextMenuProps {
   termHeight: number
   theme: Theme
   onHoverIndex: (index: number) => void
-  onSelectAction: (action: FileContextMenuActionId) => void
+  onSelectAction: (action: ChunkContextMenuActionId) => void
   onClose: () => void
 }
 

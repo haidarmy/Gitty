@@ -2,12 +2,13 @@ import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
 import type { SidebarRow, SidebarViewMode } from "./types"
 
 export const SECTION_META: Record<FileSection, { label: string; badge: string }> = {
+  conflicts: { label: "MERGE CHANGES", badge: "CONFLICT" },
   staged: { label: "STAGED CHANGES", badge: "STAGED" },
   changes: { label: "CHANGES", badge: "WORKING" },
   untracked: { label: "UNTRACKED", badge: "UNTRACKED" },
 }
 
-const SECTION_ORDER: readonly FileSection[] = ["staged", "changes", "untracked"]
+const SECTION_ORDER: readonly FileSection[] = ["conflicts", "staged", "changes", "untracked"]
 
 interface DirNode {
   name: string

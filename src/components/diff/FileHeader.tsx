@@ -13,15 +13,18 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
   const { entry, badge, focused } = info
   const parsedPath = entry ? splitDirBase(entry.path) : { dir: "", base: "" }
   const fileIcon = entry ? getFileIcon(entry.path, info.nerdIcons) : undefined
+  const isConflict = info.source.mode === "working" && entry?.section === "conflicts"
   const badgeColor =
     info.source.mode === "ref"
       ? theme.accent
-      : entry?.section === "staged"
-        ? theme.success
-        : entry?.section === "untracked"
-          ? theme.info
-          : theme.primary
-  const { hunkCount, hunkIndex, patch, source, imageProtocol } = info
+      : entry?.section === "conflicts"
+        ? theme.error
+        : entry?.section === "staged"
+          ? theme.success
+          : entry?.section === "untracked"
+            ? theme.info
+            : theme.primary
+  const { hunkCount, hunkIndex, patch, source, imageProtocol, conflict } = info
   return (
     <box
       height={1}
@@ -55,7 +58,49 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
       </box>
 
       <box flexDirection="row" gap={1}>
-        {hunkCount > 0 ? (
+        {isConflict && conflict ? (
+          conflict.conflictCount > 0 ? (
+            <box flexDirection="row" gap={1}>
+              <box flexDirection="row">
+                <text
+                  selectable={false}
+                  fg={theme.primary}
+                  onMouseDown={() => conflict.jumpConflict(-1)}
+                >
+                  <b>[↑]</b>
+                </text>
+                <text selectable={false} fg={theme.info}>
+                  {" "}
+                  {Math.min(conflict.conflictCount, conflict.conflictIndex + 1)}/
+                  {conflict.conflictCount}{" "}
+                </text>
+                <text
+                  selectable={false}
+                  fg={theme.primary}
+                  onMouseDown={() => conflict.jumpConflict(1)}
+                >
+                  <b>[↓]</b>
+                </text>
+              </box>
+              <text selectable={false} fg={theme.warning}>
+                <b>[{conflict.conflictCount} left]</b>
+              </text>
+            </box>
+          ) : conflict.conflictFile ? (
+            <box flexDirection="row" gap={1}>
+              <text selectable={false} fg={theme.success}>
+                <b>[Resolved]</b>
+              </text>
+              <text
+                selectable={false}
+                fg={theme.primary}
+                onMouseDown={() => entry && void conflict.stageResolved(entry)}
+              >
+                <b>[Stage]</b>
+              </text>
+            </box>
+          ) : null
+        ) : hunkCount > 0 ? (
           <box flexDirection="row" gap={1}>
             <box flexDirection="row">
               <text selectable={false} fg={theme.primary} onMouseDown={() => info.onJumpHunk(-1)}>
@@ -100,10 +145,21 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
             [img:{imageProtocol}]
           </text>
         ) : null}
-        <text selectable={false} fg={theme.secondary} onMouseDown={info.onToggleView}>
-          [{info.effectiveView}
-          {info.view === "split" && !info.canSplit ? ":auto" : ""}]
-        </text>
+        {isConflict && conflict ? (
+          <text
+            selectable={false}
+            fg={theme.secondary}
+            onMouseDown={() => conflict.toggleConflictView()}
+          >
+            [{conflict.effectiveConflictView === "three-way" ? "3-way" : "inline"}
+            {conflict.conflictView === "three-way" && !conflict.canThreeWay ? ":auto" : ""}]
+          </text>
+        ) : (
+          <text selectable={false} fg={theme.secondary} onMouseDown={info.onToggleView}>
+            [{info.effectiveView}
+            {info.view === "split" && !info.canSplit ? ":auto" : ""}]
+          </text>
+        )}
       </box>
     </box>
   )

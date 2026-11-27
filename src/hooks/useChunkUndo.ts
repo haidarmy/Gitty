@@ -1,15 +1,24 @@
 import { useCallback, useRef } from "react"
 import { stageChunk, unstageChunk, unstageFile } from "../git/actions"
+import { writeResolvedFile } from "../git/conflicts"
 import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
 import type { RefreshFiles } from "./useRepoFiles"
 import type { ShowToast } from "./types"
 
-export interface ChunkUndoRecord {
-  action: "stage" | "unstage"
-  entry: GitFileEntry
-  chunkIndex: number
-  patch: string
-}
+export type ChunkUndoRecord =
+  | {
+      kind?: "chunk"
+      action: "stage" | "unstage"
+      entry: GitFileEntry
+      chunkIndex: number
+      patch: string
+    }
+  | {
+      kind: "conflict"
+      path: string
+      previousText: string
+      summary: string
+    }
 
 const MAX_CHUNK_UNDO = 50
 
@@ -59,6 +68,13 @@ export function useChunkUndo({
       return
     }
     try {
+      if (last.kind === "conflict") {
+        await writeResolvedFile(repoRoot, last.path, last.previousText)
+        await refreshFiles(true, source, false, `conflicts:${last.path}`)
+        reloadPatch()
+        showToast(`Undid ${last.summary} in ${last.path}`)
+        return
+      }
       const targetSection: FileSection = last.action === "stage" ? last.entry.section : "staged"
       if (last.action === "stage") {
         if (last.entry.section === "untracked") {

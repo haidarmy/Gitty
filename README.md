@@ -27,6 +27,7 @@ bun run dev [path] [--ref <ref>]
 - **Binary Image Diffs**: PNG, JPEG, WebP, and first-frame GIF changes render before/after previews with dimensions and file sizes. Click `[img:auto]` to cycle `auto`, Unicode blocks, Kitty, and Sixel rendering protocols.
 - **Hunk Navigation**: Jump directly between diff hunks with `]` / `[` (`n` / `N`).
 - **Working Tree Staging & Discarding**: Stage/unstage individual files (`s` / `Space`), stage all (`S`), unstage all (`U`), or discard unstaged/untracked changes (`x` / `d`) with safety confirmation.
+- **VSCode-Style Merge Conflict Resolution**: Dedicated `MERGE CHANGES` section for all unmerged git states (`UU`, `AA`, `DD`, `DU`, `UD`, `AU`, `UA`), inline CodeLens actions (`Accept Current`, `Accept Incoming`, `Accept Both`, `Accept Base` / `Swap Both`, plus bulk `All Current` / `All Incoming` / `All Both`), `v` toggle to a 3-way Merge Editor (`Incoming | Current` over live `Result`), `Cmd+z`/`Ctrl+z` undo, and manual `[Stage Resolved]` (`s`) confirmation.
 - **Ref Comparison Picker**: Press `c` to switch between live Working Tree, branches (`<branch>...HEAD`), and recent commits (`<sha>~1..<sha>`).
 - **Submodule Repository Switcher**: Switch cleanly between the root repository and initialized submodules via `R` (`Shift+r`) or the `[repo] ▾` selector without mixing submodule files into the root panel.
 - **OpenCode Theme Palette**: Instant toggle (`t`) between OpenCode Dark and Light themes.
@@ -39,21 +40,22 @@ bun run dev [path] [--ref <ref>]
 | `h` / `Left`, `l` / `Right` | Sidebar / Diff | Collapse/expand folder or section, switch focus |
 | `Enter` | Sidebar | Toggle section/folder or focus diff pane |
 | `Tab` | Global | Switch active focus between Sidebar and Diff |
-| `]` / `n`, `[` / `N` | Global | Jump to next / previous diff hunk |
+| `]` / `n`, `[` / `N` | Global | Jump to next / previous diff hunk (or merge conflict) |
 | `Ctrl+d` / `Ctrl+u` | Diff | Scroll half page down / up |
 | `PageDown` / `PageUp` | Diff | Scroll full page down / up |
 | `g` / `G` | Diff | Scroll to top / bottom |
-| `s` / `Space` | Working mode | Stage or unstage selected file |
+| `s` / `Space` | Working mode | Stage or unstage selected file (or mark resolved conflict staged) |
 | `S` (`Shift+s`) | Working mode | Stage all changes (`git add -A`) |
 | `U` (`Shift+u`) | Working mode | Unstage all changes (`git reset`) |
-| `x` / `d` | Working mode | Discard unstaged edits or delete untracked file (confirm modal) |
+| `x` / `d` | Working mode | Discard unstaged edits, delete untracked, or reset conflict markers (confirm modal) |
+| `1` / `2` / `3` / `4` | Conflict file | Accept Current (`1`), Incoming (`2`), Both / Delete (`3`), or Base / Swap Both (`4`) |
 | `m` / Right-click diff | Working mode | Open per-chunk stage / unstage / revert menu |
-| `Cmd+z` / `Ctrl+z` | Working mode | Undo last chunk stage or unstage |
+| `Cmd+z` / `Ctrl+z` | Working mode | Undo last chunk stage/unstage or conflict resolution |
 | `C` (`Shift+c`) | Working mode | Focus commit message box (`Enter` or click `✓ Commit`) |
 | `/` | Global | Open live file filter input |
 | `c` | Global | Open branch / commit ref comparison picker |
 | `R` (`Shift+r`) | Global | Switch active repository / submodule |
-| `v` | Global | Toggle `split` / `unified` diff view |
+| `v` | Global | Toggle `split` / `unified` diff view (or `inline` / `3-way` merge conflict view) |
 | `w` | Global | Toggle diff line wrapping (`none` / `char`) |
 | `T` (`Shift+t`) | Global | Toggle sidebar `list` / `tree` view (list is default) |
 | `b` | Global | Toggle sidebar visibility |

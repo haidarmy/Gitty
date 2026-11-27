@@ -31,7 +31,9 @@ export function DiscardConfirmModal({
     ? `Revert chunk ${chunk.index + 1}`
     : entry.section === "untracked"
       ? "Delete untracked file"
-      : "Discard unstaged changes"
+      : entry.section === "conflicts"
+        ? "Reset conflict markers"
+        : "Discard unstaged changes"
   const targetText = isChunkRevert
     ? `${entry.path} (+${chunk.additions} -${chunk.deletions})`
     : entry.path

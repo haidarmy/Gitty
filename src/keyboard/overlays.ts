@@ -34,6 +34,16 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
       if (chosen) ctx.handleContextMenuAction(overlay.entry, chosen.id)
       return true
     }
+    if (key.name === "1") {
+      const curItem = items.find((i) => i.id === "accept-current")
+      if (curItem) ctx.handleContextMenuAction(overlay.entry, curItem.id)
+      return true
+    }
+    if (key.name === "2") {
+      const incItem = items.find((i) => i.id === "accept-incoming")
+      if (incItem) ctx.handleContextMenuAction(overlay.entry, incItem.id)
+      return true
+    }
     if (key.name === "s") {
       const stageItem = items.find((i) => i.id === "stage" || i.id === "unstage")
       if (stageItem) ctx.handleContextMenuAction(overlay.entry, stageItem.id)

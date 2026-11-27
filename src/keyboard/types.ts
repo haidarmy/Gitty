@@ -1,11 +1,13 @@
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { useKeyboard } from "@opentui/react"
 import type { CommandItem } from "../components/overlays/CommandPalette"
+import type { FileContextMenuActionId } from "../components/overlays/ContextMenu"
 import type { RefPickerOption } from "../components/overlays/RefPickerModal"
 import type { DiffSource, GitFileEntry, WorkspaceRepo } from "../git/types"
 import type { SidebarRow } from "../tree/types"
 import type { ThemeMode } from "../theme"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
+import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
 
 export type KeyEvent = Parameters<Parameters<typeof useKeyboard>[0]>[0]
 
@@ -46,10 +48,7 @@ export interface KeyboardContext {
   handleOpenChunkMenu: (x: number, y: number) => void
   handleUndoChunk: () => Promise<void>
   handleConfirmDiscard: () => Promise<void>
-  handleContextMenuAction: (
-    entry: GitFileEntry,
-    action: "stage" | "unstage" | "discard",
-  ) => void
+  handleContextMenuAction: (entry: GitFileEntry, action: FileContextMenuActionId) => void
   handleChunkMenuAction: (
     entry: GitFileEntry,
     chunk: Extract<OverlayState, { kind: "chunk-menu" }>["chunk"],
@@ -86,6 +85,7 @@ export interface KeyboardContext {
   toggleNerdIcons: () => void
   focusCommit: () => void
   handleRefresh: () => Promise<void>
+  conflict: ConflictResolutionApi
 }
 
 export function isShift(key: KeyEvent, ch: string): boolean {
@@ -104,6 +104,6 @@ export function isPlain(key: KeyEvent, ch: string): boolean {
     !key.super &&
     key.name.toLowerCase() === ch &&
     !key.shift &&
-    key.sequence !== ch.toUpperCase()
+    (ch === ch.toUpperCase() || key.sequence !== ch.toUpperCase())
   )
 }

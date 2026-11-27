@@ -2,7 +2,7 @@ import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import { PickerModal, type PickerGroup } from "./PickerModal"
 
-export type CommandSection = "Navigation" | "Source Control" | "View & Theme"
+export type CommandSection = "Navigation" | "Source Control" | "Merge Conflicts" | "View & Theme"
 
 export type CommandId =
   | "nav-down"
@@ -25,6 +25,12 @@ export type CommandId =
   | "switch-repo"
   | "filter-files"
   | "refresh"
+  | "conflict-accept-current"
+  | "conflict-accept-incoming"
+  | "conflict-accept-both"
+  | "conflict-accept-all-current"
+  | "conflict-accept-all-incoming"
+  | "conflict-toggle-view"
   | "toggle-view"
   | "toggle-wrap"
   | "toggle-tree"
@@ -62,6 +68,12 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "switch-repo", section: "Source Control", label: "Switch repository or submodule", shortcut: "R" },
   { id: "filter-files", section: "Source Control", label: "Filter files by path", shortcut: "/" },
   { id: "refresh", section: "Source Control", label: "Refresh git status and patch", shortcut: "r" },
+  { id: "conflict-accept-current", section: "Merge Conflicts", label: "Accept Current (HEAD) change in active conflict", shortcut: "1" },
+  { id: "conflict-accept-incoming", section: "Merge Conflicts", label: "Accept Incoming change in active conflict", shortcut: "2" },
+  { id: "conflict-accept-both", section: "Merge Conflicts", label: "Accept Both changes in active conflict", shortcut: "3" },
+  { id: "conflict-accept-all-current", section: "Merge Conflicts", label: "Accept All Current changes in conflicted file", shortcut: "All Current" },
+  { id: "conflict-accept-all-incoming", section: "Merge Conflicts", label: "Accept All Incoming changes in conflicted file", shortcut: "All Incoming" },
+  { id: "conflict-toggle-view", section: "Merge Conflicts", label: "Toggle inline CodeLens / 3-way merge editor", shortcut: "v" },
   { id: "toggle-view", section: "View & Theme", label: "Toggle split / unified diff view", shortcut: "v" },
   { id: "toggle-wrap", section: "View & Theme", label: "Toggle line wrap (none / char)", shortcut: "w" },
   { id: "toggle-tree", section: "View & Theme", label: "Toggle sidebar tree / list mode", shortcut: "T" },

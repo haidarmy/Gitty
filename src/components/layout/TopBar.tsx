@@ -1,4 +1,4 @@
-import type { DiffSource } from "../../git/types"
+import type { DiffSource, MergeState } from "../../git/types"
 import type { Theme, ThemeMode } from "../../theme"
 
 export interface TopBarProps {
@@ -8,6 +8,8 @@ export interface TopBarProps {
   source: DiffSource
   loadingFiles: boolean
   stats: { files: number; additions: number; deletions: number }
+  mergeState?: MergeState
+  conflictCount?: number
   workspaceRepoCount: number
   isSubmodule: boolean
   themeName: string
@@ -17,6 +19,13 @@ export interface TopBarProps {
   onToggleThemeMode: () => void
 }
 
+const MERGE_KIND_LABEL: Record<MergeState["kind"], string> = {
+  merge: "MERGING",
+  rebase: "REBASING",
+  "cherry-pick": "CHERRY-PICKING",
+  revert: "REVERTING",
+}
+
 export function TopBar({
   theme,
   repoName,
@@ -24,6 +33,8 @@ export function TopBar({
   source,
   loadingFiles,
   stats,
+  mergeState,
+  conflictCount = 0,
   workspaceRepoCount,
   isSubmodule,
   themeName,
@@ -52,9 +63,17 @@ export function TopBar({
         </text>
         {isSubmodule ? <text selectable={false} fg={theme.accent}>[submodule]</text> : null}
         <text selectable={false} fg={theme.secondary}>⎇ {branch}</text>
-        <text selectable={false} fg={source.mode === "working" ? theme.success : theme.accent}>
-          [{source.mode === "working" ? "working" : source.label}]
-        </text>
+        {source.mode === "working" && mergeState ? (
+          <text selectable={false} fg={theme.error}>
+            <b>
+              [{MERGE_KIND_LABEL[mergeState.kind]}: {mergeState.incomingLabel}]
+            </b>
+          </text>
+        ) : (
+          <text selectable={false} fg={source.mode === "working" ? theme.success : theme.accent}>
+            [{source.mode === "working" ? "working" : source.label}]
+          </text>
+        )}
         {loadingFiles ? (
           <text selectable={false} fg={theme.textMuted}>syncing…</text>
         ) : (
@@ -62,6 +81,12 @@ export function TopBar({
             <span fg={theme.textMuted}>{stats.files} files </span>
             <span fg={theme.diffAdded}>+{stats.additions}</span>{" "}
             <span fg={theme.diffRemoved}>-{stats.deletions}</span>
+            {conflictCount > 0 ? (
+              <span fg={theme.error}>
+                {" "}
+                ({conflictCount} conflict{conflictCount === 1 ? "" : "s"})
+              </span>
+            ) : null}
           </text>
         )}
       </box>

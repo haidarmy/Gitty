@@ -1,3 +1,4 @@
+import { handleConflictKey } from "./conflicts"
 import { isPlain, isShift, type KeyEvent, type KeyboardContext } from "./types"
 
 export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
@@ -43,6 +44,10 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
 
   if (isPlain(key, "b")) {
     ctx.toggleSidebar()
+    return true
+  }
+
+  if (handleConflictKey(ctx, key)) {
     return true
   }
 

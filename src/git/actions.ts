@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises"
 import { resolve, sep } from "node:path"
 import { execGit } from "./exec"
+import { resetConflictMarkers } from "./conflicts"
 import type { GitFileEntry } from "./types"
 
 export async function stageFile(root: string, path: string): Promise<void> {
@@ -38,6 +39,10 @@ export async function commitChanges(root: string, message: string): Promise<void
 export async function discardFile(root: string, entry: GitFileEntry): Promise<void> {
   if (entry.section === "staged") {
     throw new Error("Unstage file before discarding")
+  }
+  if (entry.section === "conflicts") {
+    await resetConflictMarkers(root, entry.path)
+    return
   }
   if (entry.section === "untracked") {
     const resolvedRoot = resolve(root)

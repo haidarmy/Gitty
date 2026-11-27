@@ -10,6 +10,10 @@ export async function loadFilePatch(
   entry: GitFileEntry,
   source: DiffSource,
 ): Promise<PatchResult> {
+  if (source.mode === "working" && entry.section === "conflicts") {
+    return { patch: "", binary: entry.binary, truncated: false, empty: true, totalLines: 0 }
+  }
+
   if (entry.binary) {
     const imageDiff = await loadBinaryImageDiff(root, entry, source)
     return { patch: "", binary: true, truncated: false, empty: false, totalLines: 0, imageDiff }

@@ -19,6 +19,7 @@ import {
 } from "../theme"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import { runCommand, type ExecuteCommandContext } from "./commandRunner"
+import type { ConflictResolutionApi } from "./useConflictResolution"
 
 export interface UsePickersOptions {
   renderer: CliRenderer
@@ -60,6 +61,7 @@ export interface UsePickersOptions {
   toggleSidebar: () => void
   onExit: () => void
   showToast: ShowToast
+  conflict: ConflictResolutionApi
 }
 
 export interface PickersApi {
@@ -142,6 +144,7 @@ export function usePickers({
   toggleSidebar,
   onExit,
   showToast,
+  conflict,
 }: UsePickersOptions): PickersApi {
   const savedConfig = useMemo(() => loadUserConfig(), [])
   const [themeName, setThemeName] = useState<string>(
@@ -302,43 +305,16 @@ export function usePickers({
 
   const commandContext = useMemo<ExecuteCommandContext>(
     () => ({
-      setOverlay,
-      termHeight,
-      termWidth,
-      sidebarVisible,
-      sidebarWidth,
-      focusPane,
-      setFocusPane,
-      diffScrollRef,
-      moveSidebarSelection,
-      jumpHunk,
-      toggleViewMode,
-      toggleWrapMode,
-      toggleDiffView,
-      toggleSidebar,
-      activeEntry,
-      handleToggleStage,
-      handleStageAll,
-      handleUnstageAll,
-      sourceMode,
-      showToast,
-      hunkCount,
-      patchTruncated,
-      handleOpenChunkMenu,
-      handleUndoChunk,
-      focusCommit,
-      openRefPicker,
-      openRepoPicker,
-      openThemePicker,
-      handleRefresh,
-      setSidebarOverride,
-      setFilterOpen,
-      toggleThemeMode,
-      toggleNerdIcons,
-      onExit,
+      setOverlay, termHeight, termWidth, sidebarVisible, sidebarWidth, focusPane,
+      setFocusPane, diffScrollRef, moveSidebarSelection, jumpHunk, toggleViewMode,
+      toggleWrapMode, toggleDiffView, toggleSidebar, activeEntry, handleToggleStage,
+      handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
+      handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
+      openThemePicker, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
+      toggleNerdIcons, conflict, onExit,
     }),
     [
-      activeEntry, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
+      activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
       handleRefresh, handleStageAll, handleToggleStage, handleUndoChunk, handleUnstageAll,
       hunkCount, jumpHunk, moveSidebarSelection, onExit, openRefPicker, openRepoPicker,
       openThemePicker, patchTruncated, setFilterOpen, setFocusPane, setOverlay,

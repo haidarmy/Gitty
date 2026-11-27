@@ -3,6 +3,7 @@ import type { CommandId } from "../components/overlays/CommandPalette"
 import type { DiffSource, GitFileEntry } from "../git/types"
 import type { DiffChunk } from "../tree/types"
 import type { SetOverlay, ShowToast } from "./types"
+import type { ConflictResolutionApi } from "./useConflictResolution"
 
 export interface ExecuteCommandContext {
   setOverlay: SetOverlay
@@ -38,6 +39,7 @@ export interface ExecuteCommandContext {
   setFilterOpen: (open: boolean) => void
   toggleThemeMode: () => void
   toggleNerdIcons: () => void
+  conflict: ConflictResolutionApi
   onExit: () => void
 }
 
@@ -59,10 +61,18 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       )
       return
     case "hunk-next":
-      ctx.jumpHunk(1)
+      if (ctx.sourceMode === "working" && ctx.activeEntry?.section === "conflicts") {
+        ctx.conflict.jumpConflict(1)
+      } else {
+        ctx.jumpHunk(1)
+      }
       return
     case "hunk-prev":
-      ctx.jumpHunk(-1)
+      if (ctx.sourceMode === "working" && ctx.activeEntry?.section === "conflicts") {
+        ctx.conflict.jumpConflict(-1)
+      } else {
+        ctx.jumpHunk(-1)
+      }
       return
     case "scroll-half-down":
       ctx.diffScrollRef.current?.scrollBy(Math.max(1, Math.floor(bodyHeight / 2)))
@@ -128,8 +138,66 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
     case "refresh":
       void ctx.handleRefresh()
       return
+    case "conflict-accept-current":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      if (ctx.conflict.conflictCount > 0) {
+        void ctx.conflict.resolveConflict(ctx.conflict.conflictIndex, "current")
+      } else {
+        void ctx.conflict.resolveNonMarker("current")
+      }
+      return
+    case "conflict-accept-incoming":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      if (ctx.conflict.conflictCount > 0) {
+        void ctx.conflict.resolveConflict(ctx.conflict.conflictIndex, "incoming")
+      } else {
+        void ctx.conflict.resolveNonMarker("incoming")
+      }
+      return
+    case "conflict-accept-both":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      if (ctx.conflict.conflictCount > 0) {
+        void ctx.conflict.resolveConflict(ctx.conflict.conflictIndex, "both")
+      } else {
+        void ctx.conflict.resolveNonMarker("delete")
+      }
+      return
+    case "conflict-accept-all-current":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      void ctx.conflict.resolveAllConflicts("current")
+      return
+    case "conflict-accept-all-incoming":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      void ctx.conflict.resolveAllConflicts("incoming")
+      return
+    case "conflict-toggle-view":
+      if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
+        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        return
+      }
+      ctx.conflict.toggleConflictView()
+      return
     case "toggle-view":
-      ctx.toggleDiffView()
+      if (ctx.sourceMode === "working" && ctx.activeEntry?.section === "conflicts") {
+        ctx.conflict.toggleConflictView()
+      } else {
+        ctx.toggleDiffView()
+      }
       return
     case "toggle-wrap":
       ctx.toggleWrapMode()

@@ -38,7 +38,7 @@ async function collectBytes(
   return bytes
 }
 
-async function readGitBlob(root: string, spec: string): Promise<BinaryImageSide | undefined> {
+export async function readGitBlob(root: string, spec: string): Promise<BinaryImageSide | undefined> {
   const proc = Bun.spawn(["git", "cat-file", "-p", spec], {
     cwd: root,
     env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
@@ -76,7 +76,7 @@ async function readWorkingBlob(root: string, path: string): Promise<BinaryImageS
     : { bytes, byteSize: bytes.byteLength, tooLarge: false }
 }
 
-function inspectImageSide(side: BinaryImageSide | undefined, path: string): BinaryImageSide | undefined {
+export function inspectImageSide(side: BinaryImageSide | undefined, path: string): BinaryImageSide | undefined {
   if (!side) return undefined
   if (side.tooLarge) {
     return isImagePath(path) ? side : undefined

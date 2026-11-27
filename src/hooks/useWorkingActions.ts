@@ -10,6 +10,9 @@ import {
   unstageChunk,
   unstageFile,
 } from "../git/actions"
+import type { FileContextMenuActionId } from "../components/overlays/ContextMenu"
+import { loadConflictFile } from "../git/conflicts"
+import { hasConflictMarkers } from "../tree/conflicts"
 import type { DiffSource, GitFileEntry, PatchResult } from "../git/types"
 import { findChunkAtRow } from "../tree/chunks"
 import type { DiffChunk } from "../tree/types"
@@ -47,6 +50,7 @@ export interface UseWorkingActionsOptions {
   reloadPatch: () => void
   recordChunkAction: (record: ChunkUndoRecord) => void
   clearChunkUndo: () => void
+  onResolveAllConflicts?: (choice: "current" | "incoming", entry: GitFileEntry) => Promise<void>
 }
 
 export interface WorkingActionsApi {
@@ -59,7 +63,7 @@ export interface WorkingActionsApi {
   handleRefresh: () => Promise<void>
   handleConfirmDiscard: () => Promise<void>
   handleOpenContextMenu: (entry: GitFileEntry, x: number, y: number) => void
-  handleContextMenuAction: (entry: GitFileEntry, action: "stage" | "unstage" | "discard") => void
+  handleContextMenuAction: (entry: GitFileEntry, action: FileContextMenuActionId) => void
   handleOpenChunkMenu: (x: number, y: number, targetChunk?: DiffChunk) => void
   handleChunkContextMenu: (diffRow: number, x: number, y: number) => void
   handleChunkMenuAction: (
@@ -98,6 +102,7 @@ export function useWorkingActions({
   reloadPatch,
   recordChunkAction,
   clearChunkUndo,
+  onResolveAllConflicts,
 }: UseWorkingActionsOptions): WorkingActionsApi {
   const stagedCount = useMemo(
     () => files.filter((f) => f.section === "staged").length,
@@ -122,6 +127,18 @@ export function useWorkingActions({
         if (entry.section === "staged") {
           await unstageFile(repoRoot, entry.path, hasCommits)
           showToast(`Unstaged ${entry.path}`)
+        } else if (entry.section === "conflicts") {
+          const latest = await loadConflictFile(repoRoot, entry)
+          if (!latest.binary && latest.worktreeExists && hasConflictMarkers(latest.worktreeText)) {
+            const count = latest.parsed.regions.length || 1
+            showToast(
+              `${count} unresolved conflict${count === 1 ? "" : "s"} remain in ${entry.path} — resolve before staging`,
+              "error",
+            )
+            return
+          }
+          await stageFile(repoRoot, entry.path)
+          showToast(`Marked ${entry.path} as resolved (staged)`)
         } else {
           await stageFile(repoRoot, entry.path)
           showToast(`Staged ${entry.path}`)
@@ -189,7 +206,9 @@ export function useWorkingActions({
         showToast(
           target.section === "untracked"
             ? `Deleted ${target.path}`
-            : `Discarded changes in ${target.path}`,
+            : target.section === "conflicts"
+              ? `Reset conflict markers in ${target.path}`
+              : `Discarded changes in ${target.path}`,
         )
       }
       await refreshFiles(true)
@@ -209,15 +228,23 @@ export function useWorkingActions({
   )
 
   const handleContextMenuAction = useCallback(
-    (entry: GitFileEntry, action: "stage" | "unstage" | "discard") => {
+    (entry: GitFileEntry, action: FileContextMenuActionId) => {
       if (action === "discard") {
         setOverlay({ kind: "discard", entry })
         return
       }
       setOverlay(null)
+      if (action === "accept-current") {
+        void onResolveAllConflicts?.("current", entry)
+        return
+      }
+      if (action === "accept-incoming") {
+        void onResolveAllConflicts?.("incoming", entry)
+        return
+      }
       void handleToggleStage(entry)
     },
-    [handleToggleStage, setOverlay],
+    [handleToggleStage, onResolveAllConflicts, setOverlay],
   )
 
   const handleOpenChunkMenu = useCallback(

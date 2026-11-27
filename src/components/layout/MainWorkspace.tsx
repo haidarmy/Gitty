@@ -2,6 +2,7 @@ import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { useState, type RefObject } from "react"
 import type { DiffSource } from "../../git/types"
 import type { OverlayState } from "../../hooks/types"
+import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
@@ -30,6 +31,7 @@ export interface MainWorkspaceProps {
   nav: SidebarNavApi
   working: WorkingActionsApi
   pickers: PickersApi
+  conflict: ConflictResolutionApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
   diffRef: RefObject<DiffRenderable | null>
   setFilterQuery: (query: string) => void
@@ -62,6 +64,7 @@ export function MainWorkspace({
   nav,
   working,
   pickers,
+  conflict,
   diffScrollRef,
   diffRef,
   setFilterQuery,
@@ -169,6 +172,7 @@ export function MainWorkspace({
           blurInputs()
           setFocusPane("diff")
         }}
+        conflict={conflict}
       />
     </box>
   )

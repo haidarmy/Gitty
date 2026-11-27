@@ -1,3 +1,4 @@
+import { loadMergeState } from "./conflicts"
 import { NotAGitRepoError, type RepoContext } from "./types"
 
 export async function execGit(
@@ -32,9 +33,10 @@ export async function resolveRepo(cwd: string): Promise<RepoContext> {
     throw new NotAGitRepoError(cwd)
   }
   const root = top.stdout.trim()
-  const [branchRes, shaRes] = await Promise.all([
+  const [branchRes, shaRes, mergeState] = await Promise.all([
     execGit(root, ["rev-parse", "--abbrev-ref", "HEAD"], { allowExitCodes: [0, 128] }),
     execGit(root, ["rev-parse", "--short", "HEAD"], { allowExitCodes: [0, 128] }),
+    loadMergeState(root),
   ])
 
   if (shaRes.exitCode !== 0 || !shaRes.stdout.trim()) {
@@ -46,6 +48,7 @@ export async function resolveRepo(cwd: string): Promise<RepoContext> {
       headSha: "unborn",
       isDetached: false,
       hasCommits: false,
+      mergeState,
     }
   }
 
@@ -58,5 +61,6 @@ export async function resolveRepo(cwd: string): Promise<RepoContext> {
     headSha,
     isDetached,
     hasCommits: true,
+    mergeState,
   }
 }

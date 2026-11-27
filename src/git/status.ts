@@ -143,14 +143,15 @@ export async function loadWorkingFiles(root: string): Promise<GitFileEntry[]> {
     if (CONFLICT_CODES[xy]) {
       const stat = unstagedStats.get(path)
       entries.push({
-        id: `changes:${path}`,
+        id: `conflicts:${path}`,
         path,
         oldPath,
-        section: "changes",
+        section: "conflicts",
         status: "U",
+        conflictCode: xy,
         additions: stat?.additions ?? 0,
         deletions: stat?.deletions ?? 0,
-        binary: stat?.binary ?? false,
+        binary: stat?.binary ?? isImagePath(path),
       })
       continue
     }

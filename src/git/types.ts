@@ -7,7 +7,7 @@ export class NotAGitRepoError extends Error {
   }
 }
 
-export type FileSection = "staged" | "changes" | "untracked"
+export type FileSection = "conflicts" | "staged" | "changes" | "untracked"
 export type FileStatus = "M" | "A" | "D" | "R" | "C" | "U" | "?"
 
 export type DiffSource =
@@ -20,9 +20,15 @@ export interface GitFileEntry {
   oldPath?: string
   section: FileSection
   status: FileStatus
+  conflictCode?: string
   additions: number
   deletions: number
   binary: boolean
+}
+
+export interface MergeState {
+  kind: "merge" | "rebase" | "cherry-pick" | "revert"
+  incomingLabel: string
 }
 
 export interface RepoContext {
@@ -31,6 +37,7 @@ export interface RepoContext {
   headSha: string
   isDetached: boolean
   hasCommits: boolean
+  mergeState?: MergeState
 }
 
 export interface WorkspaceRepo {

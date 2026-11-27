@@ -3,6 +3,7 @@ import type { RefObject } from "react"
 import type { DiffSource } from "../git/types"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
 import type { ChunkUndoApi } from "../hooks/useChunkUndo"
+import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
 import type { PickersApi } from "../hooks/usePickers"
 import type { RepoFilesApi } from "../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../hooks/useSidebarNav"
@@ -44,6 +45,7 @@ export interface KeyboardContextInputs {
   chunkUndo: ChunkUndoApi
   pickers: PickersApi
   workspace: WorkspaceReposApi
+  conflict: ConflictResolutionApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
 }
 
@@ -117,5 +119,6 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     toggleNerdIcons: pickers.toggleNerdIcons,
     focusCommit: working.focusCommit,
     handleRefresh: working.handleRefresh,
+    conflict: inputs.conflict,
   }
 }

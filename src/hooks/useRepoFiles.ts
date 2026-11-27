@@ -1,8 +1,9 @@
 import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { loadMergeState } from "../git/conflicts"
 import { loadFilePatch } from "../git/patch"
 import { loadRefFiles, loadWorkingFiles } from "../git/status"
-import type { DiffSource, GitFileEntry, PatchResult, RepoContext } from "../git/types"
+import type { DiffSource, GitFileEntry, MergeState, PatchResult, RepoContext } from "../git/types"
 import { computeDiffChunks, computeHunkOffsets } from "../tree/chunks"
 import type { DiffChunk } from "../tree/types"
 import type { ShowToast } from "./types"
@@ -29,6 +30,7 @@ export type RefreshFiles = (
 
 export interface RepoFilesApi {
   files: GitFileEntry[]
+  mergeState: MergeState | undefined
   loadingFiles: boolean
   activeEntry: GitFileEntry | undefined
   setActiveEntry: (entry: GitFileEntry | undefined) => void
@@ -60,6 +62,7 @@ export function useRepoFiles({
   showToast,
 }: UseRepoFilesOptions): RepoFilesApi {
   const [files, setFiles] = useState<GitFileEntry[]>([])
+  const [mergeState, setMergeState] = useState<MergeState | undefined>(repo.mergeState)
   const [loadingFiles, setLoadingFiles] = useState<boolean>(true)
   const [activeEntry, setActiveEntry] = useState<GitFileEntry | undefined>(undefined)
   const [patch, setPatch] = useState<PatchResult | undefined>(undefined)
@@ -84,12 +87,13 @@ export function useRepoFiles({
         setLoadingFiles(true)
       }
       try {
-        const loaded =
+        const [loaded, nextMergeState] =
           targetSource.mode === "working"
-            ? await loadWorkingFiles(repo.root)
-            : await loadRefFiles(repo.root, targetSource)
+            ? await Promise.all([loadWorkingFiles(repo.root), loadMergeState(repo.root)])
+            : [await loadRefFiles(repo.root, targetSource), undefined]
         if (reqId !== filesReqIdRef.current) return
         setFiles(loaded)
+        setMergeState(nextMergeState)
 
         const prevEntry = preserveSelection ? activeEntryRef.current : undefined
         const prevRowId = preserveSelection ? selectedRowIdRef.current : undefined
@@ -224,6 +228,7 @@ export function useRepoFiles({
 
   return {
     files,
+    mergeState,
     loadingFiles,
     activeEntry,
     setActiveEntry,

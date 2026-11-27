@@ -2,6 +2,7 @@ import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
 import { useRef, type RefObject } from "react"
 import type { DiffSource, RepoContext } from "../../git/types"
 import type { OverlayState, SetOverlay } from "../../hooks/types"
+import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
@@ -20,6 +21,7 @@ export interface AppViewProps {
   working: WorkingActionsApi
   pickers: PickersApi
   workspace: WorkspaceReposApi
+  conflict: ConflictResolutionApi
   repo: RepoContext
   source: DiffSource
   toast: { text: string; kind: "info" | "error" } | null
@@ -56,6 +58,7 @@ export function AppView({
   working,
   pickers,
   workspace,
+  conflict,
   repo,
   source,
   toast,
@@ -86,6 +89,7 @@ export function AppView({
   onExit,
 }: AppViewProps) {
   const stats = computePatchStats(repoFiles.files)
+  const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
 
@@ -119,6 +123,8 @@ export function AppView({
         source={source}
         loadingFiles={repoFiles.loadingFiles}
         stats={stats}
+        mergeState={repoFiles.mergeState}
+        conflictCount={conflictCount}
         workspaceRepoCount={workspace.displayWorkspaceRepos.length}
         isSubmodule={workspace.activeWorkspaceRepo?.kind === "submodule"}
         themeName={pickers.themeName}
@@ -149,6 +155,7 @@ export function AppView({
         nav={nav}
         working={working}
         pickers={pickers}
+        conflict={conflict}
         diffScrollRef={diffScrollRef}
         diffRef={diffRef}
         setFilterQuery={setFilterQuery}

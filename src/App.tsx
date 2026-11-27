@@ -2,9 +2,11 @@ import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
 import { useRenderer, useTerminalDimensions } from "@opentui/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AppView } from "./components/layout/AppView"
-import type { DiffSource, GitFileEntry, RepoContext, WorkspaceRepo } from "./git/types"
+import type { DiffSource, GitFileEntry, RepoContext } from "./git/types"
 import { useChunkUndo } from "./hooks/useChunkUndo"
+import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
+import { useLayoutControls } from "./hooks/useLayoutControls"
 import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
 import { useSidebarNav } from "./hooks/useSidebarNav"
@@ -100,6 +102,20 @@ export function App({
     showToast,
   })
 
+  const conflict = useConflictResolution({
+    repoRoot: repo.root,
+    source,
+    activeEntry: repoFiles.activeEntry,
+    diffPaneWidth,
+    termHeight,
+    patchReloadTick: repoFiles.patchReloadTick,
+    diffScrollRef,
+    refreshFiles: repoFiles.refreshFiles,
+    reloadPatch: repoFiles.reloadPatch,
+    recordChunkAction: chunkUndo.recordChunkAction,
+    showToast,
+  })
+
   const nav = useSidebarNav({
     files: repoFiles.files,
     sourceMode: source.mode,
@@ -141,24 +157,32 @@ export function App({
     reloadPatch: repoFiles.reloadPatch,
     recordChunkAction: chunkUndo.recordChunkAction,
     clearChunkUndo: chunkUndo.clearChunkUndo,
+    onResolveAllConflicts: (choice, entry) => conflict.resolveAllConflicts(choice, entry),
   })
 
-  const onSwitchRepo = useCallback(
-    (item: WorkspaceRepo) => {
-      repoFiles.resetPatch()
-      activeEntryRef.current = undefined
-      selectedRowIdRef.current = undefined
-      repoFiles.setActiveEntry(undefined)
-      setSelectedRowId(undefined)
-      setCommitMessage("")
-      setFilterQuery("")
-      nav.resetSidebarNav()
-      chunkUndo.clearChunkUndo()
-      setSource({ mode: "working" })
-      setHasCommits(item.repo.hasCommits)
-    },
-    [chunkUndo, nav, repoFiles],
-  )
+  const { onSwitchRepo, toggleSidebar, toggleDiffView, toggleWrapMode } = useLayoutControls({
+    termWidth,
+    autoHideSidebarWidth: AUTO_HIDE_SIDEBAR_WIDTH,
+    minSplitWidth: MIN_SPLIT_WIDTH,
+    canSplit,
+    diffView,
+    setDiffView,
+    setWrapMode,
+    setSidebarOverride,
+    setFocusPane,
+    setSelectedRowId,
+    setCommitMessage,
+    setFilterQuery,
+    setSource,
+    setHasCommits,
+    activeEntryRef,
+    selectedRowIdRef,
+    diffScrollRef,
+    repoFiles,
+    nav,
+    chunkUndo,
+    showToast,
+  })
 
   const workspace = useWorkspaceRepos({
     initialRepo,
@@ -173,32 +197,6 @@ export function App({
     setOverlay,
     showToast,
   })
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarOverride((prev) => {
-      const current = prev ?? termWidth >= AUTO_HIDE_SIDEBAR_WIDTH
-      const next = !current
-      if (!next) setFocusPane("diff")
-      return next
-    })
-  }, [termWidth])
-
-  const toggleDiffView = useCallback(() => {
-    if (!canSplit && diffView === "split") {
-      setDiffView("unified")
-      return
-    }
-    if (!canSplit && diffView === "unified") {
-      showToast(`Terminal too narrow for split view (<${MIN_SPLIT_WIDTH} cols)`, "error")
-      return
-    }
-    setDiffView((v) => (v === "split" ? "unified" : "split"))
-  }, [canSplit, diffView, showToast])
-
-  const toggleWrapMode = useCallback(() => {
-    setWrapMode((w) => (w === "none" ? "char" : "none"))
-  }, [])
-
   const pickers = usePickers({
     renderer,
     initialTheme,
@@ -239,6 +237,7 @@ export function App({
     toggleSidebar,
     onExit,
     showToast,
+    conflict,
   })
 
   activeEntryRef.current = repoFiles.activeEntry
@@ -271,13 +270,14 @@ export function App({
       chunkUndo,
       pickers,
       workspace,
+      conflict,
       diffScrollRef,
     }),
   )
 
   return (
     <AppView
-      repoFiles={repoFiles} nav={nav} working={working} pickers={pickers} workspace={workspace}
+      repoFiles={repoFiles} nav={nav} working={working} pickers={pickers} workspace={workspace} conflict={conflict}
       repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
       wrapMode={wrapMode} sidebarVisible={sidebarVisible} sidebarResize={sidebarResize}
       selectedRowId={selectedRowId} filterOpen={filterOpen} filterQuery={filterQuery}

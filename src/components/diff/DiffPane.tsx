@@ -8,8 +8,10 @@ import {
 import { useEffect, useState, type RefObject } from "react"
 import { MAX_PATCH_LINES } from "../../git/patch"
 import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
+import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { Theme } from "../../theme"
 import { SECTION_META } from "../../tree/rows"
+import { ConflictPane } from "../conflict/ConflictPane"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 import { FileHeader } from "./FileHeader"
 import { ImageDiffPanel } from "./ImageDiffPanel"
@@ -37,6 +39,7 @@ export interface DiffPaneProps {
   onOpenChunkMenu: (x: number, y: number) => void
   onChunkContextMenu: (diffRow: number, x: number, y: number) => void
   onFocusDiff?: () => void
+  conflict?: ConflictResolutionApi
 }
 
 export interface DiffHeaderInfo {
@@ -58,6 +61,7 @@ export interface DiffHeaderInfo {
   onOpenRefPicker: () => void
   onJumpHunk: (delta: 1 | -1) => void
   onOpenChunkMenu: (x: number, y: number) => void
+  conflict?: ConflictResolutionApi
 }
 
 const IMAGE_PROTOCOLS: readonly ImageRenderProtocol[] = ["auto", "blocks", "kitty", "sixel"]
@@ -85,6 +89,7 @@ export function DiffPane({
   onOpenChunkMenu,
   onChunkContextMenu,
   onFocusDiff,
+  conflict,
 }: DiffPaneProps) {
   const effectiveView = view === "split" && canSplit ? "split" : "unified"
   const badge =
@@ -94,8 +99,8 @@ export function DiffPane({
 
   const [imageProtocol, setImageProtocol] = useState<ImageRenderProtocol>("auto")
   const [imageErrors, setImageErrors] = useState<{ before?: string; after?: string }>({})
-  const imageDiff = patch?.imageDiff
-
+  const isConflict = source.mode === "working" && entry?.section === "conflicts"
+  const imageDiff = isConflict ? conflict?.conflictFile?.stages.imageDiff : patch?.imageDiff
   useEffect(() => {
     setImageErrors({})
   }, [imageDiff])
@@ -136,9 +141,23 @@ export function DiffPane({
           onOpenRefPicker,
           onJumpHunk,
           onOpenChunkMenu,
+          conflict,
         }}
       />
 
+      {isConflict && entry && conflict ? (
+        <ConflictPane
+          entry={entry}
+          conflict={conflict}
+          wrapMode={wrapMode}
+          effectiveDiffView={effectiveView}
+          imageProtocol={imageProtocol}
+          theme={theme}
+          focused={focused}
+          scrollRef={scrollRef}
+        />
+      ) : (
+        <>
       {patch?.truncated ? (
         <box
           height={1}
@@ -269,6 +288,8 @@ export function DiffPane({
           </scrollbox>
           <ScrollIndicator scrollRef={scrollRef} theme={theme} active={focused} />
         </box>
+      )}
+        </>
       )}
     </box>
   )
