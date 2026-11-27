@@ -201,10 +201,15 @@ describe("App TUI integration", () => {
         .find((l) => l.split("│")[0]?.includes("widget.ts")) ?? ""
       expect(sidebarRow.split("│")[0]).toContain("deep")
 
-      // Dragging the sidebar divider widens the panel
+      // Hovering the divider shows the resize affordance
       const borderX = (f: string) =>
         (f.split("\n").find((l) => l.includes("SOURCE CONTROL")) ?? "").indexOf("│")
       const before = borderX(frame)
+      await setup.mockMouse.moveTo(before, 12)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("⇔")
+
+      // Dragging the sidebar divider widens the panel
       await setup.mockMouse.drag(before, 6, before + 10, 6, MouseButtons.LEFT)
       await setup.renderOnce()
       const after = borderX(setup.captureCharFrame())

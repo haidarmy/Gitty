@@ -35,6 +35,7 @@ export interface SidebarProps {
   onBlurCommit?: () => void
   onFocusFilter?: () => void
   onResizeStart?: () => void
+  resizeHover?: boolean
 }
 
 export function Sidebar({
@@ -64,6 +65,7 @@ export function Sidebar({
   onBlurCommit,
   onFocusFilter,
   onResizeStart,
+  resizeHover = false,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const commitInputRef = useRef<InputRenderable | null>(null)
@@ -96,7 +98,7 @@ export function Sidebar({
       backgroundColor={theme.backgroundPanel}
       border={["right"]}
       borderStyle="single"
-      borderColor={focused ? theme.borderActive : theme.borderSubtle}
+      borderColor={resizeHover ? theme.primary : focused ? theme.borderActive : theme.borderSubtle}
       onMouseDown={(event) => {
         if (!onResizeStart || event.x < width - 1) return
         event.stopPropagation()

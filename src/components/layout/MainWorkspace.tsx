@@ -1,5 +1,5 @@
 import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
-import type { RefObject } from "react"
+import { useState, type RefObject } from "react"
 import type { DiffSource } from "../../git/types"
 import type { OverlayState } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
@@ -68,12 +68,15 @@ export function MainWorkspace({
   blurInputs,
   toggleDiffView,
 }: MainWorkspaceProps) {
+  const [resizeHover, setResizeHover] = useState(false)
+
   return (
     <box flexGrow={1} minHeight={0} flexDirection="row">
       {sidebarVisible ? (
         <Sidebar
           width={sidebarWidth}
           onResizeStart={onSidebarResizeStart}
+          resizeHover={resizeHover}
           rows={nav.rows}
           selectedRowId={selectedRowId}
           activeFileId={repoFiles.activeEntry?.id}
@@ -106,6 +109,29 @@ export function MainWorkspace({
             setFilterOpen(true)
           }}
         />
+      ) : null}
+
+      {sidebarVisible ? (
+        <box
+          position="absolute"
+          left={sidebarWidth - 1}
+          top={0}
+          width={1}
+          height="100%"
+          zIndex={5}
+          flexDirection="column"
+          justifyContent="center"
+          onMouseOver={() => setResizeHover(true)}
+          onMouseOut={() => setResizeHover(false)}
+          onMouseDown={(event) => {
+            event.stopPropagation()
+            onSidebarResizeStart()
+          }}
+        >
+          <text fg={pickers.theme.primary}>
+            <b>{resizeHover ? "⇔" : ""}</b>
+          </text>
+        </box>
       ) : null}
 
       <DiffPane
