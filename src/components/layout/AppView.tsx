@@ -5,6 +5,7 @@ import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
+import type { SidebarResizeApi } from "../../hooks/useSidebarResize"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
 import { computePatchStats } from "../../tree/text"
@@ -26,7 +27,7 @@ export interface AppViewProps {
   canSplit: boolean
   wrapMode: "none" | "char"
   sidebarVisible: boolean
-  sidebarWidth: number
+  sidebarResize: SidebarResizeApi
   selectedRowId: string | undefined
   filterOpen: boolean
   filterQuery: string
@@ -62,7 +63,7 @@ export function AppView({
   canSplit,
   wrapMode,
   sidebarVisible,
-  sidebarWidth,
+  sidebarResize,
   selectedRowId,
   filterOpen,
   filterQuery,
@@ -85,6 +86,7 @@ export function AppView({
   onExit,
 }: AppViewProps) {
   const stats = computePatchStats(repoFiles.files)
+  const sidebarWidth = sidebarResize.width
 
   return (
     <box
@@ -97,6 +99,10 @@ export function AppView({
           blurInputs()
         }
       }}
+      onMouseDrag={(event) => sidebarResize.resizeTo(event.x)}
+      onMouseMove={(event) => sidebarResize.resizeTo(event.x)}
+      onMouseUp={sidebarResize.endResize}
+      onMouseDragEnd={sidebarResize.endResize}
     >
       <TopBar
         theme={pickers.theme}
@@ -117,6 +123,7 @@ export function AppView({
       <MainWorkspace
         sidebarVisible={sidebarVisible}
         sidebarWidth={sidebarWidth}
+        onSidebarResizeStart={sidebarResize.startResize}
         selectedRowId={selectedRowId}
         filterOpen={filterOpen}
         filterQuery={filterQuery}

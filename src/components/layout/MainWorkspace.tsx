@@ -12,6 +12,7 @@ import { Sidebar } from "../sidebar/Sidebar"
 export interface MainWorkspaceProps {
   sidebarVisible: boolean
   sidebarWidth: number
+  onSidebarResizeStart: () => void
   selectedRowId: string | undefined
   filterOpen: boolean
   filterQuery: string
@@ -41,6 +42,7 @@ export interface MainWorkspaceProps {
 export function MainWorkspace({
   sidebarVisible,
   sidebarWidth,
+  onSidebarResizeStart,
   selectedRowId,
   filterOpen,
   filterQuery,
@@ -71,6 +73,7 @@ export function MainWorkspace({
       {sidebarVisible ? (
         <Sidebar
           width={sidebarWidth}
+          onResizeStart={onSidebarResizeStart}
           rows={nav.rows}
           selectedRowId={selectedRowId}
           activeFileId={repoFiles.activeEntry?.id}

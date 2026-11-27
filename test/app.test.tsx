@@ -1,11 +1,11 @@
 import { MouseButtons } from "@opentui/core/testing"
 import { testRender } from "@opentui/react/test-utils"
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdtempSync } from "node:fs"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
-import { execGit } from "../src/git/exec"
+import { execGit, resolveRepo } from "../src/git/exec"
 import { cleanupTestHarness, createSampleRepo, tempDirs, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
@@ -168,6 +168,42 @@ describe("App TUI integration", () => {
 
       const logRes = await execGit(repo.root, ["log", "-1", "--pretty=%s"])
       expect(logRes.stdout.trim()).toBe("feat: ship alpha")
+    } finally {
+      await setup.dispose()
+    }
+  })
+
+  test("resizes the sidebar by dragging the divider and shows only the basename in the diff header", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "gitty-ui-test-"))
+    tempDirs.push(dir)
+    await execGit(dir, ["init", "-b", "main"], { readonly: false })
+    await execGit(dir, ["config", "user.email", "test@example.com"], { readonly: false })
+    await execGit(dir, ["config", "user.name", "Gitty UI Test"], { readonly: false })
+    writeFileSync(join(dir, "keep.txt"), "keep\n")
+    await execGit(dir, ["add", "."], { readonly: false })
+    await execGit(dir, ["commit", "-m", "initial"], { readonly: false })
+    mkdirSync(join(dir, "src", "deep"), { recursive: true })
+    writeFileSync(join(dir, "src", "deep", "widget.ts"), "export const widget = 1\n")
+
+    const repo = await resolveRepo(dir)
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 32 })
+
+    try {
+      const frame = await waitForUi(setup, (f) => f.includes("[UNTRACKED]") && f.includes("widget.ts"))
+      // Diff header shows the basename only, not the repo-relative directory
+      const header = frame.split("\n").find((l) => l.includes("[UNTRACKED]")) ?? ""
+      expect(header).toContain("widget.ts")
+      expect(header).not.toContain("src/deep")
+
+      // Dragging the sidebar divider widens the panel
+      const borderX = (f: string) =>
+        (f.split("\n").find((l) => l.includes("SOURCE CONTROL")) ?? "").indexOf("│")
+      const before = borderX(frame)
+      await setup.mockMouse.drag(before, 6, before + 10, 6, MouseButtons.LEFT)
+      await setup.renderOnce()
+      const after = borderX(setup.captureCharFrame())
+      expect(after).toBeGreaterThan(before)
+      expect(setup.captureCharFrame()).toContain("widget.ts")
     } finally {
       await setup.dispose()
     }

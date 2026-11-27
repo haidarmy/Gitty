@@ -39,7 +39,7 @@ export function FileRow({
   const fileIcon = getFileIcon(row.entry.path, nerdIcons)
   const prefixCols = 1 + rails.length + (fileIcon.glyph ? 2 : 0)
   const statusCols = 2
-  const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - 1)
+  const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - 2)
   const display = truncateMiddle(row.displayName, maxNameCols)
   const remCols = Math.max(0, maxNameCols - display.length - 1)
   const dirSuffix =
@@ -54,6 +54,7 @@ export function FileRow({
       flexShrink={0}
       flexDirection="row"
       justifyContent="space-between"
+      gap={1}
       paddingRight={1}
       backgroundColor={rowBg}
       onMouseDown={(event) => {

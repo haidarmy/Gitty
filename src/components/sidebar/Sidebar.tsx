@@ -34,6 +34,7 @@ export interface SidebarProps {
   onFocusCommit?: () => void
   onBlurCommit?: () => void
   onFocusFilter?: () => void
+  onResizeStart?: () => void
 }
 
 export function Sidebar({
@@ -62,6 +63,7 @@ export function Sidebar({
   onFocusCommit,
   onBlurCommit,
   onFocusFilter,
+  onResizeStart,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const commitInputRef = useRef<InputRenderable | null>(null)
@@ -95,6 +97,11 @@ export function Sidebar({
       border={["right"]}
       borderStyle="single"
       borderColor={focused ? theme.borderActive : theme.borderSubtle}
+      onMouseDown={(event) => {
+        if (!onResizeStart || event.x < width - 1) return
+        event.stopPropagation()
+        onResizeStart()
+      }}
     >
       <box
         height={1}

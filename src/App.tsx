@@ -9,6 +9,7 @@ import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
 import { useSidebarNav } from "./hooks/useSidebarNav"
 import { useWorkspaceRepos } from "./hooks/useWorkspaceRepos"
+import { useSidebarResize } from "./hooks/useSidebarResize"
 import { useWorkingActions } from "./hooks/useWorkingActions"
 import type { OverlayState } from "./hooks/types"
 import { buildKeyboardContext } from "./keyboard/context"
@@ -56,9 +57,8 @@ export function App({
   const selectedRowIdRef = useRef<string | undefined>(undefined)
 
   const sidebarVisible = sidebarOverride ?? termWidth >= AUTO_HIDE_SIDEBAR_WIDTH
-  const sidebarWidth = sidebarVisible
-    ? Math.min(42, Math.max(26, Math.floor(termWidth * 0.28)))
-    : 0
+  const sidebarResize = useSidebarResize({ termWidth, visible: sidebarVisible })
+  const sidebarWidth = sidebarResize.width
   const diffPaneWidth = Math.max(20, termWidth - sidebarWidth)
   const canSplit = diffPaneWidth >= MIN_SPLIT_WIDTH
 
@@ -279,7 +279,7 @@ export function App({
     <AppView
       repoFiles={repoFiles} nav={nav} working={working} pickers={pickers} workspace={workspace}
       repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
-      wrapMode={wrapMode} sidebarVisible={sidebarVisible} sidebarWidth={sidebarWidth}
+      wrapMode={wrapMode} sidebarVisible={sidebarVisible} sidebarResize={sidebarResize}
       selectedRowId={selectedRowId} filterOpen={filterOpen} filterQuery={filterQuery}
       focusPane={focusPane} overlay={overlay} setOverlay={setOverlay}
       termWidth={termWidth} termHeight={termHeight}
