@@ -77,19 +77,25 @@ export function RepoPickerModal({
         const badge = item.kind === "root" ? "ROOT" : "SUB"
         const fg = selected ? theme.backgroundPanel : theme.text
         const muted = selected ? theme.backgroundPanel : theme.textMuted
+        const branch = truncateMiddle(`⎇ ${item.repo.branch}`, 16).padEnd(16)
+        const status = truncateMiddle(
+          item.changedCount > 0 ? `● ${item.changedCount} changed` : "clean",
+          12,
+        ).padStart(12)
+        const labelWidth = Math.max(8, width - 7 - 28 - (isActive ? 9 : 0))
         return (
           <>
             <text>
               <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>
-                [{badge}]{" "}
+                {`[${badge.padEnd(4)}] `}
               </span>
-              <b fg={fg}>{truncateMiddle(item.label, Math.floor(width * 0.42))}</b>
+              <b fg={fg}>{truncateMiddle(item.label, labelWidth)}</b>
               {isActive ? <span fg={muted}> (active)</span> : null}
             </text>
             <text>
-              <span fg={muted}>⎇ {item.repo.branch} </span>
+              <span fg={muted}>{branch}</span>
               <span fg={item.changedCount > 0 ? (selected ? theme.backgroundPanel : theme.warning) : muted}>
-                {item.changedCount > 0 ? `● ${item.changedCount} changed` : "clean"}
+                {status}
               </span>
             </text>
           </>

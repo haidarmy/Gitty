@@ -87,16 +87,19 @@ export function RefPickerModal({
       emptyText={loading ? "Loading branches and commits…" : "No matching refs"}
       renderRow={(opt, selected, width) => {
         const badge = opt.kind === "working" ? "WORK" : opt.kind === "branch" ? "BR" : "SHA"
+        const detailWidth = Math.max(10, Math.floor(width * 0.34))
         return (
           <>
             <text>
-              <span fg={selected ? theme.backgroundPanel : theme.textMuted}>[{badge}] </span>
+              <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
+                {`[${badge.padEnd(4)}] `}
+              </span>
               <span fg={selected ? theme.backgroundPanel : theme.text}>
                 {truncateMiddle(opt.label, Math.floor(width * 0.52))}
               </span>
             </text>
             <text fg={selected ? theme.backgroundPanel : theme.textMuted}>
-              {truncateMiddle(opt.detail, Math.floor(width * 0.34))}
+              {truncateMiddle(opt.detail, detailWidth).padStart(detailWidth)}
             </text>
           </>
         )
