@@ -27,6 +27,13 @@ describe("App TUI integration", () => {
           f.includes("Source Control") &&
           f.includes("Move selection or scroll down"),
       )
+      // Overlay scrollbar: thin theme-tinted column, no full-block native bar
+      await Bun.sleep(150)
+      await setup.renderOnce()
+      const scrolled = setup.captureCharFrame()
+      expect(scrolled).toContain("▐")
+      expect(scrolled).not.toContain("█")
+
       const paletteLines = paletteFrame.split("\n")
       const searchIdx = paletteLines.findIndex((line) => line.includes("Search"))
       const navIdx = paletteLines.findIndex((line) => line.includes("Navigation"))

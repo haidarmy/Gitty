@@ -10,6 +10,7 @@ import { MAX_PATCH_LINES } from "../../git/patch"
 import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
 import type { Theme } from "../../theme"
 import { SECTION_META } from "../../tree/rows"
+import { ScrollIndicator } from "../ui/ScrollIndicator"
 import { FileHeader } from "./FileHeader"
 import { ImageDiffPanel } from "./ImageDiffPanel"
 
@@ -190,12 +191,15 @@ export function DiffPane({
           ) : null}
         </box>
       ) : (
-        <scrollbox
+        <box flexGrow={1} minHeight={0} position="relative">
+          <scrollbox
           ref={scrollRef}
           flexGrow={1}
           minHeight={0}
           scrollY
           scrollX={wrapMode === "none"}
+          verticalScrollbarOptions={{ visible: false }}
+          horizontalScrollbarOptions={{ visible: false }}
           backgroundColor={theme.diffContextBg}
           onMouseDown={(event) => {
             if (
@@ -262,7 +266,9 @@ export function DiffPane({
               gutter={{ paddingLeft: 1, paddingRight: 1 }}
             />
           )}
-        </scrollbox>
+          </scrollbox>
+          <ScrollIndicator scrollRef={scrollRef} theme={theme} active={focused} />
+        </box>
       )}
     </box>
   )

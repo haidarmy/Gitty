@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { Theme } from "../../theme"
+import { ScrollIndicator } from "../ui/ScrollIndicator"
 
 export interface PickerGroup<T> {
   title?: string
@@ -222,7 +223,8 @@ export function PickerModal<T>({
           </>
         ) : null}
 
-        <scrollbox ref={scrollRef} focusable={false} flexGrow={1} minHeight={0} scrollY>
+        <box flexGrow={1} minHeight={0} position="relative">
+        <scrollbox ref={scrollRef} focusable={false} flexGrow={1} minHeight={0} scrollY verticalScrollbarOptions={{ visible: false }}>
           {flat.length === 0 ? (
             <box paddingLeft={paddingX} paddingRight={paddingX}>
               <text fg={theme.textMuted}>{emptyText}</text>
@@ -277,6 +279,8 @@ export function PickerModal<T>({
             ))
           )}
         </scrollbox>
+        <ScrollIndicator scrollRef={scrollRef} theme={theme} />
+        </box>
       </box>
     </>
   )

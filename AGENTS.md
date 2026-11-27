@@ -29,6 +29,7 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 | `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `text`, `types`) — no renderer imports |
 | `src/theme.ts` | `Theme` tokens, `THEME_FILES`, `getTheme`, `createSyntaxStyle` |
 | `src/themes/*.json` | 34 bundled theme palettes (`opencode` is the default) |
+| `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere) |
 | `src/components/layout/*` | `AppView`, `TopBar`, `MainWorkspace`, `OverlayStack`, `Footer`, `StatusHints` |
 | `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `FileRow`, `SectionRow`, `colors` |
 | `src/components/diff/*` | `DiffPane` shell + `FileHeader`, `ImageDiffPanel`, `format` |
@@ -40,6 +41,7 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 - **One `useKeyboard` call, in `src/hooks/useKeyboardRouting.ts`.** Components render; they never install `useKeyboard`. Per-mode branches live in `src/keyboard/{normal,overlays}.ts`; overlay precedence is decided in that single route — add new modal cases there, not in the component.
 - **New popups compose `PickerModal`.** `src/components/overlays/PickerModal.tsx` owns the command-picker surface (frame, header, search row, list, hover/scroll arbitration) and is used by the palette, repo/ref/theme pickers and both context menus. Pass a `renderRow` for content; never hand-roll another absolute `box` + `scrollbox` list, and never re-add bare `onMouseOver` hover — the coordinate guard lives in `PickerModal`.
 - **Sidebar width comes from `useSidebarResize`.** Drag starts on the sidebar's right border column (`event.x >= width - 1`) and is tracked by handlers on the `AppView` root, because the pointer leaves the sidebar during the drag. `MainWorkspace` overlays a 1-column strip on that border: it shows `⇔` and tints the border on hover, then starts the drag. Never hardcode a width.
+- **Scrolling surfaces use `ScrollIndicator`.** Pass the same `scrollRef` to `<scrollbox verticalScrollbarOptions={{ visible: false }}>…` and the indicator; never re-enable a native bar. Thumb color comes from `theme.borderSubtle` / `theme.borderActive`, so it follows the theme.
 - **No truthiness guards on `clearTimeout`/`clearInterval`.** Call them directly.
 - **Preserve scroll + hunk state across refreshes.** `refreshFiles` runs in silent mode on watcher events; `loadedPatchKeyRef` decides whether to reset scroll/hunk index. Resetting on a same-file refresh is a bug.
 - **Pure helpers go in `src/tree/*`.** Anything derivable from state without a renderer belongs there and gets a unit test.

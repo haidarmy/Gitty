@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
 import type { SidebarRow, SidebarViewMode } from "../../tree/types"
+import { ScrollIndicator } from "../ui/ScrollIndicator"
 import { CommitBox } from "./CommitBox"
 import { FileRow } from "./FileRow"
 import { FilterBar } from "./FilterBar"
@@ -146,7 +147,8 @@ export function Sidebar({
         />
       )}
 
-      <scrollbox ref={scrollRef} flexGrow={1} minHeight={0} scrollY>
+      <box flexGrow={1} minHeight={0} position="relative">
+        <scrollbox ref={scrollRef} flexGrow={1} minHeight={0} scrollY verticalScrollbarOptions={{ visible: false }}>
         {rows.length === 0 ? (
           <box padding={1}>
             <text fg={theme.textMuted}>
@@ -206,7 +208,9 @@ export function Sidebar({
             )
           })
         )}
-      </scrollbox>
+        </scrollbox>
+        <ScrollIndicator scrollRef={scrollRef} theme={theme} active={focused} />
+      </box>
     </box>
   )
 }
