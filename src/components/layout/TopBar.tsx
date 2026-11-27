@@ -10,11 +10,9 @@ export interface TopBarProps {
   stats: { files: number; additions: number; deletions: number }
   workspaceRepoCount: number
   isSubmodule: boolean
-  effectiveDiffView: "split" | "unified"
   themeName: string
   themeMode: ThemeMode
   onOpenRepoPicker: () => void
-  onToggleDiffView: () => void
   onOpenThemePicker: () => void
   onToggleThemeMode: () => void
 }
@@ -28,11 +26,9 @@ export function TopBar({
   stats,
   workspaceRepoCount,
   isSubmodule,
-  effectiveDiffView,
   themeName,
   themeMode,
   onOpenRepoPicker,
-  onToggleDiffView,
   onOpenThemePicker,
   onToggleThemeMode,
 }: TopBarProps) {
@@ -71,9 +67,6 @@ export function TopBar({
       </box>
 
       <box flexDirection="row" gap={1}>
-        <text fg={theme.textMuted} onMouseDown={onToggleDiffView}>
-          [{effectiveDiffView}]
-        </text>
         <text fg={theme.primary} onMouseDown={onOpenThemePicker}>
           [{themeName}]
         </text>

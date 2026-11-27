@@ -85,7 +85,6 @@ export function AppView({
   onExit,
 }: AppViewProps) {
   const stats = computePatchStats(repoFiles.files)
-  const effectiveDiffView = diffView === "split" && canSplit ? "split" : "unified"
 
   return (
     <box
@@ -108,11 +107,9 @@ export function AppView({
         stats={stats}
         workspaceRepoCount={workspace.displayWorkspaceRepos.length}
         isSubmodule={workspace.activeWorkspaceRepo?.kind === "submodule"}
-        effectiveDiffView={effectiveDiffView}
         themeName={pickers.themeName}
         themeMode={pickers.themeMode}
         onOpenRepoPicker={() => void pickers.openRepoPicker()}
-        onToggleDiffView={toggleDiffView}
         onOpenThemePicker={pickers.openThemePicker}
         onToggleThemeMode={pickers.toggleThemeMode}
       />
