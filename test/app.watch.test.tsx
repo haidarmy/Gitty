@@ -66,15 +66,18 @@ describe("App TUI integration", () => {
       )
       expect(rootFrame).not.toContain("sub-widget.ts")
 
-      // Open Repo Picker with Shift+r ('R'), select submodule packages/sub-ui
+      // Open Repo Picker with Shift+r ('R'), hover the submodule row and Enter to switch
       setup.mockInput.pressKey("R")
-      await waitForUi(
+      const pickerFrame = await waitForUi(
         setup,
         (f) =>
           f.includes("Switch Repository / Submodule (2)") &&
           f.includes("[SUB] packages/sub-ui"),
       )
-      setup.mockInput.pressArrow("down")
+      const pickerLines = pickerFrame.split("\n")
+      const subY = pickerLines.findIndex((line) => line.includes("[SUB] packages/sub-ui"))
+      const subX = pickerLines[subY]!.indexOf("[SUB] packages/sub-ui") + 2
+      await setup.mockMouse.moveTo(subX, subY)
       await setup.renderOnce()
       setup.mockInput.pressEnter()
 

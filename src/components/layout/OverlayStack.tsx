@@ -103,6 +103,7 @@ export function OverlayStack({
           theme={theme}
           onQueryChange={pickers.setRefQuery}
           onSelectOption={pickers.handleSelectRefOption}
+          onHoverIndex={pickers.setRefSelectedIndex}
         />
       ) : null}
 
@@ -118,6 +119,7 @@ export function OverlayStack({
           theme={theme}
           onQueryChange={pickers.setRepoQuery}
           onSelectRepo={workspace.handleSelectRepo}
+          onHoverIndex={pickers.setRepoSelectedIndex}
         />
       ) : null}
 
@@ -133,6 +135,7 @@ export function OverlayStack({
           theme={theme}
           onQueryChange={pickers.handleThemeQueryChange}
           onSelectTheme={pickers.handleSelectTheme}
+          onHoverIndex={pickers.setThemeSelectedIndex}
         />
       ) : null}
 

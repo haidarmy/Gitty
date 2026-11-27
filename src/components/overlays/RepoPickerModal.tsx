@@ -28,6 +28,7 @@ export interface RepoPickerModalProps {
   theme: Theme
   onQueryChange: (q: string) => void
   onSelectRepo: (item: WorkspaceRepo) => void
+  onHoverIndex: (index: number) => void
 }
 
 export function RepoPickerModal({
@@ -41,6 +42,7 @@ export function RepoPickerModal({
   theme,
   onQueryChange,
   onSelectRepo,
+  onHoverIndex,
 }: RepoPickerModalProps) {
   return (
     <PickerModal
@@ -66,6 +68,7 @@ export function RepoPickerModal({
       idOf={(item) => item.repo.root}
       rowIdPrefix="repo:"
       selectedIndex={selectedIndex}
+      onHoverIndex={onHoverIndex}
       onSelect={onSelectRepo}
       onClose={() => {}}
       emptyText={loading ? "Discovering submodules…" : "No matching repositories"}

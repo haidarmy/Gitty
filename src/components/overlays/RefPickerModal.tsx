@@ -48,6 +48,7 @@ export interface RefPickerModalProps {
   theme: Theme
   onQueryChange: (q: string) => void
   onSelectOption: (option: RefPickerOption) => void
+  onHoverIndex: (index: number) => void
 }
 
 export function RefPickerModal({
@@ -60,6 +61,7 @@ export function RefPickerModal({
   theme,
   onQueryChange,
   onSelectOption,
+  onHoverIndex,
 }: RefPickerModalProps) {
   return (
     <PickerModal
@@ -80,6 +82,7 @@ export function RefPickerModal({
       idOf={(opt) => opt.id}
       rowIdPrefix="ref:"
       selectedIndex={selectedIndex}
+      onHoverIndex={onHoverIndex}
       onSelect={onSelectOption}
       emptyText={loading ? "Loading branches and commits…" : "No matching refs"}
       renderRow={(opt, selected, width) => {
