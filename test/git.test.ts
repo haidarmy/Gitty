@@ -2,26 +2,24 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { NotAGitRepoError } from "../src/git/types"
+import { execGit, resolveRepo } from "../src/git/exec"
+import { loadRefFiles, loadWorkingFiles } from "../src/git/status"
+import { loadFilePatch } from "../src/git/patch"
+import { loadRefs } from "../src/git/refs"
 import {
-  NotAGitRepoError,
   discardFile,
-  execGit,
-  loadFilePatch,
-  loadRefFiles,
-  loadRefs,
-  loadWorkingFiles,
-  loadWorkspaceRepos,
-  resolveRepo,
   revertChunk,
-  shouldHandleWatchEvent,
   stageAll,
   stageChunk,
   stageFile,
   unstageAll,
   unstageChunk,
   unstageFile,
-} from "../src/git"
-import { computeDiffChunks } from "../src/tree"
+} from "../src/git/actions"
+import { loadWorkspaceRepos } from "../src/git/workspace"
+import { shouldHandleWatchEvent } from "../src/git/watch"
+import { computeDiffChunks } from "../src/tree/chunks"
 
 const tempDirs: string[] = []
 

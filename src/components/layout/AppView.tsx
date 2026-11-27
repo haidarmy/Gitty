@@ -1,0 +1,171 @@
+import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
+import type { RefObject } from "react"
+import type { DiffSource, RepoContext } from "../../git/types"
+import type { OverlayState, SetOverlay } from "../../hooks/types"
+import type { PickersApi } from "../../hooks/usePickers"
+import type { RepoFilesApi } from "../../hooks/useRepoFiles"
+import type { SidebarNavApi } from "../../hooks/useSidebarNav"
+import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
+import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
+import { computePatchStats } from "../../tree/text"
+import { Footer } from "./Footer"
+import { MainWorkspace } from "./MainWorkspace"
+import { OverlayStack } from "./OverlayStack"
+import { TopBar } from "./TopBar"
+
+export interface AppViewProps {
+  repoFiles: RepoFilesApi
+  nav: SidebarNavApi
+  working: WorkingActionsApi
+  pickers: PickersApi
+  workspace: WorkspaceReposApi
+  repo: RepoContext
+  source: DiffSource
+  toast: { text: string; kind: "info" | "error" } | null
+  diffView: "split" | "unified"
+  canSplit: boolean
+  wrapMode: "none" | "char"
+  sidebarVisible: boolean
+  sidebarWidth: number
+  selectedRowId: string | undefined
+  filterOpen: boolean
+  filterQuery: string
+  focusPane: "sidebar" | "diff"
+  overlay: OverlayState
+  setOverlay: SetOverlay
+  termWidth: number
+  termHeight: number
+  commitMessage: string
+  commitFocused: boolean
+  diffScrollRef: RefObject<ScrollBoxRenderable | null>
+  diffRef: RefObject<DiffRenderable | null>
+  setFilterQuery: (query: string) => void
+  setCommitMessage: (message: string) => void
+  setFocusPane: (pane: "sidebar" | "diff") => void
+  setCommitFocused: (focused: boolean) => void
+  setFilterOpen: (open: boolean) => void
+  blurInputs: () => void
+  toggleDiffView: () => void
+  onExit: () => void
+}
+
+export function AppView({
+  repoFiles,
+  nav,
+  working,
+  pickers,
+  workspace,
+  repo,
+  source,
+  toast,
+  diffView,
+  canSplit,
+  wrapMode,
+  sidebarVisible,
+  sidebarWidth,
+  selectedRowId,
+  filterOpen,
+  filterQuery,
+  focusPane,
+  overlay,
+  setOverlay,
+  termWidth,
+  termHeight,
+  commitMessage,
+  commitFocused,
+  diffScrollRef,
+  diffRef,
+  setFilterQuery,
+  setCommitMessage,
+  setFocusPane,
+  setCommitFocused,
+  setFilterOpen,
+  blurInputs,
+  toggleDiffView,
+  onExit,
+}: AppViewProps) {
+  const stats = computePatchStats(repoFiles.files)
+  const effectiveDiffView = diffView === "split" && canSplit ? "split" : "unified"
+
+  return (
+    <box
+      width="100%"
+      height="100%"
+      flexDirection="column"
+      backgroundColor={pickers.theme.background}
+      onMouseDown={() => {
+        if (!overlay) {
+          blurInputs()
+        }
+      }}
+    >
+      <TopBar
+        theme={pickers.theme}
+        repoName={workspace.repoName}
+        branch={repo.branch}
+        source={source}
+        loadingFiles={repoFiles.loadingFiles}
+        stats={stats}
+        workspaceRepoCount={workspace.displayWorkspaceRepos.length}
+        isSubmodule={workspace.activeWorkspaceRepo?.kind === "submodule"}
+        effectiveDiffView={effectiveDiffView}
+        themeName={pickers.themeName}
+        themeMode={pickers.themeMode}
+        onOpenRepoPicker={() => void pickers.openRepoPicker()}
+        onToggleDiffView={toggleDiffView}
+        onOpenThemePicker={pickers.openThemePicker}
+        onToggleThemeMode={pickers.toggleThemeMode}
+      />
+
+      <MainWorkspace
+        sidebarVisible={sidebarVisible}
+        sidebarWidth={sidebarWidth}
+        selectedRowId={selectedRowId}
+        filterOpen={filterOpen}
+        filterQuery={filterQuery}
+        focusPane={focusPane}
+        overlay={overlay}
+        diffView={diffView}
+        canSplit={canSplit}
+        wrapMode={wrapMode}
+        source={source}
+        commitMessage={commitMessage}
+        commitFocused={commitFocused}
+        repoFiles={repoFiles}
+        nav={nav}
+        working={working}
+        pickers={pickers}
+        diffScrollRef={diffScrollRef}
+        diffRef={diffRef}
+        setFilterQuery={setFilterQuery}
+        setCommitMessage={setCommitMessage}
+        setFocusPane={setFocusPane}
+        setCommitFocused={setCommitFocused}
+        setFilterOpen={setFilterOpen}
+        blurInputs={blurInputs}
+        toggleDiffView={toggleDiffView}
+      />
+
+      <Footer
+        theme={pickers.theme}
+        toast={toast}
+        focusPane={focusPane}
+        onOpenCommandPalette={pickers.openCommandPalette}
+        onExit={onExit}
+      />
+
+      <OverlayStack
+        overlay={overlay}
+        setOverlay={setOverlay}
+        theme={pickers.theme}
+        termWidth={termWidth}
+        termHeight={termHeight}
+        hunkCount={repoFiles.hunkCount}
+        repoRoot={repo.root}
+        pickers={pickers}
+        working={working}
+        workspace={workspace}
+      />
+    </box>
+  )
+}

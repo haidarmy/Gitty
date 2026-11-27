@@ -1,0 +1,91 @@
+import { MouseButtons } from "@opentui/core/testing"
+import { testRender } from "@opentui/react/test-utils"
+import { afterEach, describe, expect, test } from "bun:test"
+import { App } from "../src/App"
+import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
+
+afterEach(cleanupTestHarness)
+
+describe("App TUI integration", () => {
+  test("command palette searches commands, shows section separators, and runs clicked or submitted command", async () => {
+    const repo = await createSampleRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+
+    try {
+      await waitForUi(setup, (f) => f.includes("[?] command") && f.includes("[split]"))
+
+      // Click '[?] command' in bottom navbar to open command palette
+      await setup.mockMouse.click(4, 31, MouseButtons.LEFT)
+      const paletteFrame = await waitForUi(
+        setup,
+        (f) =>
+          f.includes("Commands") &&
+          f.includes("Navigation") &&
+          f.includes("Source Control") &&
+          f.includes("Move selection or scroll down"),
+      )
+      const paletteLines = paletteFrame.split("\n")
+      const searchIdx = paletteLines.findIndex((line) => line.includes("Search"))
+      const navIdx = paletteLines.findIndex((line) => line.includes("Navigation"))
+      const sourceIdx = paletteLines.findIndex((line) => line.includes("Source Control"))
+      expect(navIdx - searchIdx).toBe(2)
+      expect(paletteLines[sourceIdx - 1]).not.toContain("────")
+      const sectionLine = paletteLines[navIdx]!
+      const rowLine = paletteLines.find((line) => line.includes("Move selection or scroll down"))!
+      expect(sectionLine.indexOf("Navigation")).toBe(
+        rowLine.indexOf("Move selection or scroll down"),
+      )
+      expect(rowLine.indexOf("Move selection or scroll down")).toBeLessThan(
+        rowLine.indexOf("j / Down"),
+      )
+
+      // Stationary or horizontally jittering pointer over row 0 must not stick/reset arrow navigation
+      const r0y = paletteLines.findIndex((line) => line.includes("Move selection or scroll down"))
+      const r0x = paletteLines[r0y]!.indexOf("Move selection or scroll down") + 2
+      await setup.mockMouse.moveTo(r0x, r0y)
+      await setup.renderOnce()
+      for (let step = 0; step < 20; step++) {
+        setup.mockInput.pressArrow("down")
+      }
+      await waitForUi(
+        setup,
+        (f) => f.includes("Refresh git status and patch") && !f.includes("Move selection or scroll down"),
+      )
+      await setup.mockMouse.moveTo(r0x + 2, r0y)
+      await setup.renderOnce()
+      const afterJitter = setup.captureCharFrame()
+      expect(afterJitter).toContain("Refresh git status and patch")
+      expect(afterJitter).not.toContain("Move selection or scroll down")
+      for (let step = 0; step < 20; step++) {
+        setup.mockInput.pressArrow("up")
+      }
+      await waitForUi(
+        setup,
+        (f) => f.includes("Navigation") && f.includes("Move selection or scroll down"),
+      )
+      await setup.mockInput.typeText("split / unified")
+      const filteredFrame = await waitForUi(
+        setup,
+        (f) =>
+          f.includes("Toggle split / unified diff view") &&
+          !f.includes("Move selection or scroll down"),
+      )
+      const lines = filteredFrame.split("\n")
+      const cmdY = lines.findIndex((line) => line.includes("Toggle split / unified diff view"))
+      const cmdX = lines[cmdY]!.indexOf("Toggle split / unified diff view")
+      await setup.mockMouse.click(cmdX + 2, cmdY, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("Toggle split / unified diff view") && f.includes("[unified]"))
+
+      setup.mockInput.pressKey("?")
+      await waitForUi(setup, (f) => f.includes("Commands") && f.includes("Navigation"))
+      await setup.mockInput.typeText("quit")
+      await waitForUi(setup, (f) => f.includes("Quit Gitty") && !f.includes("Move selection"))
+      setup.mockInput.pressEnter()
+    } finally {
+      await setup.dispose()
+    }
+  })
+})

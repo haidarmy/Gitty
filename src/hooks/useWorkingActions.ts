@@ -1,0 +1,363 @@
+import { useCallback, useMemo } from "react"
+import {
+  commitChanges,
+  discardFile,
+  revertChunk,
+  stageAll,
+  stageChunk,
+  stageFile,
+  unstageAll,
+  unstageChunk,
+  unstageFile,
+} from "../git/actions"
+import type { DiffSource, GitFileEntry, PatchResult } from "../git/types"
+import { findChunkAtRow } from "../tree/chunks"
+import type { DiffChunk } from "../tree/types"
+import type { ChunkUndoRecord } from "./useChunkUndo"
+import type { RefreshFiles } from "./useRepoFiles"
+import type { OverlayState, SetOverlay, ShowToast } from "./types"
+
+export interface UseWorkingActionsOptions {
+  repoRoot: string
+  source: DiffSource
+  files: readonly GitFileEntry[]
+  activeEntry: GitFileEntry | undefined
+  patch: PatchResult | undefined
+  loadingPatch: boolean
+  diffChunks: readonly DiffChunk[]
+  hunkIndex: number
+  setHunkIndex: (index: number) => void
+  hasCommits: boolean
+  setHasCommits: (hasCommits: boolean) => void
+  sidebarVisible: boolean
+  sidebarWidth: number
+  termWidth: number
+  overlay: OverlayState
+  setOverlay: SetOverlay
+  commitMessage: string
+  setCommitMessage: (message: string) => void
+  commitFocused: boolean
+  setCommitFocused: (focused: boolean) => void
+  setSidebarOverride: (value: boolean | null) => void
+  setFilterOpen: (open: boolean) => void
+  setFocusPane: (pane: "sidebar" | "diff") => void
+  blurInputs: () => void
+  showToast: ShowToast
+  refreshFiles: RefreshFiles
+  reloadPatch: () => void
+  recordChunkAction: (record: ChunkUndoRecord) => void
+  clearChunkUndo: () => void
+}
+
+export interface WorkingActionsApi {
+  stagedCount: number
+  focusCommit: () => void
+  handleCommit: () => Promise<void>
+  handleToggleStage: (entry: GitFileEntry) => Promise<void>
+  handleStageAll: () => Promise<void>
+  handleUnstageAll: () => Promise<void>
+  handleRefresh: () => Promise<void>
+  handleConfirmDiscard: () => Promise<void>
+  handleOpenContextMenu: (entry: GitFileEntry, x: number, y: number) => void
+  handleContextMenuAction: (entry: GitFileEntry, action: "stage" | "unstage" | "discard") => void
+  handleOpenChunkMenu: (x: number, y: number, targetChunk?: DiffChunk) => void
+  handleChunkContextMenu: (diffRow: number, x: number, y: number) => void
+  handleChunkMenuAction: (
+    entry: GitFileEntry,
+    chunk: DiffChunk,
+    action: "stage" | "unstage" | "discard",
+  ) => Promise<void>
+}
+
+export function useWorkingActions({
+  repoRoot,
+  source,
+  files,
+  activeEntry,
+  patch,
+  loadingPatch,
+  diffChunks,
+  hunkIndex,
+  setHunkIndex,
+  hasCommits,
+  setHasCommits,
+  sidebarVisible,
+  sidebarWidth,
+  termWidth,
+  overlay,
+  setOverlay,
+  commitMessage,
+  setCommitMessage,
+  setCommitFocused,
+  setSidebarOverride,
+  setFilterOpen,
+  setFocusPane,
+  blurInputs,
+  showToast,
+  refreshFiles,
+  reloadPatch,
+  recordChunkAction,
+  clearChunkUndo,
+}: UseWorkingActionsOptions): WorkingActionsApi {
+  const stagedCount = useMemo(
+    () => files.filter((f) => f.section === "staged").length,
+    [files],
+  )
+
+  const focusCommit = useCallback(() => {
+    if (!sidebarVisible) setSidebarOverride(true)
+    setFilterOpen(false)
+    setFocusPane("sidebar")
+    setCommitFocused(true)
+  }, [setFilterOpen, setFocusPane, setSidebarOverride, sidebarVisible])
+
+  const handleToggleStage = useCallback(
+    async (entry: GitFileEntry) => {
+      blurInputs()
+      if (source.mode !== "working") {
+        showToast("Staging only available in Working Tree mode", "error")
+        return
+      }
+      try {
+        if (entry.section === "staged") {
+          await unstageFile(repoRoot, entry.path, hasCommits)
+          showToast(`Unstaged ${entry.path}`)
+        } else {
+          await stageFile(repoRoot, entry.path)
+          showToast(`Staged ${entry.path}`)
+        }
+        await refreshFiles(true)
+        reloadPatch()
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : String(err), "error")
+      }
+    },
+    [blurInputs, hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode],
+  )
+
+  const handleStageAll = useCallback(async () => {
+    if (source.mode !== "working") {
+      showToast("Staging only available in Working Tree mode", "error")
+      return
+    }
+    try {
+      await stageAll(repoRoot)
+      await refreshFiles(true)
+      reloadPatch()
+      showToast("Staged all changes")
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
+
+  const handleUnstageAll = useCallback(async () => {
+    if (source.mode !== "working") {
+      showToast("Unstaging only available in Working Tree mode", "error")
+      return
+    }
+    try {
+      await unstageAll(repoRoot, hasCommits)
+      await refreshFiles(true)
+      reloadPatch()
+      showToast("Unstaged all changes")
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
+
+  const handleRefresh = useCallback(async () => {
+    await refreshFiles(true)
+    reloadPatch()
+    showToast("Refreshed git status")
+  }, [refreshFiles, reloadPatch, showToast])
+
+  const handleConfirmDiscard = useCallback(async () => {
+    if (overlay?.kind !== "discard") return
+    const target = overlay.entry
+    const chunk = overlay.chunk
+    setOverlay(null)
+    try {
+      if (chunk) {
+        await revertChunk(repoRoot, target, chunk.patch)
+        showToast(
+          target.section === "untracked"
+            ? `Deleted ${target.path}`
+            : `Reverted chunk ${chunk.index + 1} in ${target.path}`,
+        )
+      } else {
+        await discardFile(repoRoot, target)
+        showToast(
+          target.section === "untracked"
+            ? `Deleted ${target.path}`
+            : `Discarded changes in ${target.path}`,
+        )
+      }
+      await refreshFiles(true)
+      reloadPatch()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [overlay, refreshFiles, reloadPatch, repoRoot, setOverlay, showToast])
+
+  const handleOpenContextMenu = useCallback(
+    (entry: GitFileEntry, x: number, y: number) => {
+      blurInputs()
+      if (source.mode !== "working") return
+      setOverlay({ kind: "context-menu", entry, x, y, selectedIndex: 0 })
+    },
+    [blurInputs, setOverlay, source.mode],
+  )
+
+  const handleContextMenuAction = useCallback(
+    (entry: GitFileEntry, action: "stage" | "unstage" | "discard") => {
+      if (action === "discard") {
+        setOverlay({ kind: "discard", entry })
+        return
+      }
+      setOverlay(null)
+      void handleToggleStage(entry)
+    },
+    [handleToggleStage, setOverlay],
+  )
+
+  const handleOpenChunkMenu = useCallback(
+    (x: number, y: number, targetChunk?: DiffChunk) => {
+      blurInputs()
+      if (source.mode !== "working" || !activeEntry || loadingPatch || !patch || patch.truncated) {
+        return
+      }
+      const chunk =
+        targetChunk ?? diffChunks[Math.min(hunkIndex, Math.max(0, diffChunks.length - 1))]
+      if (!chunk) return
+      setHunkIndex(chunk.index)
+      setOverlay({ kind: "chunk-menu", entry: activeEntry, chunk, x, y, selectedIndex: 0 })
+    },
+    [
+      activeEntry,
+      blurInputs,
+      diffChunks,
+      hunkIndex,
+      loadingPatch,
+      patch,
+      setHunkIndex,
+      setOverlay,
+      source.mode,
+    ],
+  )
+
+  const handleChunkContextMenu = useCallback(
+    (diffRow: number, x: number, y: number) => {
+      const chunk = findChunkAtRow(diffChunks, diffRow)
+      if (!chunk) return
+      setFocusPane("diff")
+      handleOpenChunkMenu(x, y, chunk)
+    },
+    [diffChunks, handleOpenChunkMenu, setFocusPane],
+  )
+
+  const handleChunkMenuAction = useCallback(
+    async (entry: GitFileEntry, chunk: DiffChunk, action: "stage" | "unstage" | "discard") => {
+      if (action === "discard") {
+        setOverlay({ kind: "discard", entry, chunk })
+        return
+      }
+      setOverlay(null)
+      if (source.mode !== "working") {
+        showToast("Chunk staging only available in Working Tree mode", "error")
+        return
+      }
+      try {
+        if (action === "unstage") {
+          await unstageChunk(repoRoot, entry, chunk.patch, hasCommits)
+          recordChunkAction({
+            action: "unstage",
+            entry,
+            chunkIndex: chunk.index,
+            patch: chunk.patch,
+          })
+          showToast(`Unstaged chunk ${chunk.index + 1} in ${entry.path}`)
+        } else {
+          await stageChunk(repoRoot, entry, chunk.patch)
+          recordChunkAction({
+            action: "stage",
+            entry,
+            chunkIndex: chunk.index,
+            patch: chunk.patch,
+          })
+          showToast(`Staged chunk ${chunk.index + 1} in ${entry.path}`)
+        }
+        await refreshFiles(true)
+        reloadPatch()
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : String(err), "error")
+      }
+    },
+    [
+      hasCommits,
+      recordChunkAction,
+      refreshFiles,
+      reloadPatch,
+      repoRoot,
+      setOverlay,
+      showToast,
+      source.mode,
+    ],
+  )
+
+  const handleCommit = useCallback(async () => {
+    if (source.mode !== "working") {
+      showToast("Commit only available in Working Tree mode", "error")
+      return
+    }
+    const msg = commitMessage.trim()
+    if (!msg) {
+      focusCommit()
+      showToast("Enter a commit message", "error")
+      return
+    }
+    if (stagedCount === 0) {
+      showToast("No staged changes to commit", "error")
+      return
+    }
+    try {
+      await commitChanges(repoRoot, msg)
+      setHasCommits(true)
+      setCommitMessage("")
+      setCommitFocused(false)
+      clearChunkUndo()
+      await refreshFiles(false)
+      reloadPatch()
+      showToast(`Committed: ${msg}`)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error")
+    }
+  }, [
+    clearChunkUndo,
+    commitMessage,
+    focusCommit,
+    refreshFiles,
+    reloadPatch,
+    repoRoot,
+    setHasCommits,
+    setCommitMessage,
+    showToast,
+    source.mode,
+    stagedCount,
+  ])
+
+  return {
+    stagedCount,
+    focusCommit,
+    handleCommit,
+    handleToggleStage,
+    handleStageAll,
+    handleUnstageAll,
+    handleRefresh,
+    handleConfirmDiscard,
+    handleOpenContextMenu,
+    handleContextMenuAction,
+    handleOpenChunkMenu,
+    handleChunkContextMenu,
+    handleChunkMenuAction,
+  }
+}

@@ -1,15 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import type { GitFileEntry } from "../src/git"
+import type { GitFileEntry } from "../src/git/types"
+import { buildSidebarRows, findNextSelectableIndex } from "../src/tree/rows"
+import { computePatchStats, truncateMiddle } from "../src/tree/text"
 import {
-  buildSidebarRows,
   computeDiffChunks,
   computeHunkOffsets,
-  computePatchStats,
   countHunks,
   findChunkAtRow,
-  findNextSelectableIndex,
-  truncateMiddle,
-} from "../src/tree"
+} from "../src/tree/chunks"
 
 const SAMPLE_FILES: GitFileEntry[] = [
   {

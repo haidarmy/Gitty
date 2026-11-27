@@ -6,16 +6,12 @@ import {
   type SyntaxStyle,
 } from "@opentui/core"
 import { useEffect, useState, type RefObject } from "react"
-import {
-  MAX_PATCH_LINES,
-  type BinaryImageSide,
-  type DiffSource,
-  type GitFileEntry,
-  type PatchResult,
-} from "../git"
-import { getFileIcon } from "../icons"
-import type { Theme } from "../theme"
-import { SECTION_META } from "../tree"
+import { MAX_PATCH_LINES } from "../../git/patch"
+import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
+import type { Theme } from "../../theme"
+import { SECTION_META } from "../../tree/rows"
+import { FileHeader } from "./FileHeader"
+import { ImageDiffPanel } from "./ImageDiffPanel"
 
 export interface DiffPaneProps {
   entry: GitFileEntry | undefined
@@ -42,94 +38,29 @@ export interface DiffPaneProps {
   onFocusDiff?: () => void
 }
 
-function splitDirBase(p: string): { dir: string; base: string } {
-  const idx = p.lastIndexOf("/")
-  if (idx === -1) return { dir: "", base: p }
-  return { dir: p.slice(0, idx + 1), base: p.slice(idx + 1) }
+export interface DiffHeaderInfo {
+  entry: GitFileEntry | undefined
+  patch: PatchResult | undefined
+  source: DiffSource
+  badge: string
+  view: "split" | "unified"
+  canSplit: boolean
+  effectiveView: "split" | "unified"
+  focused: boolean
+  nerdIcons: boolean
+  hunkIndex: number
+  hunkCount: number
+  hasImageDiff: boolean
+  imageProtocol: ImageRenderProtocol
+  cycleImageProtocol: () => void
+  onToggleView: () => void
+  onOpenRefPicker: () => void
+  onJumpHunk: (delta: 1 | -1) => void
+  onOpenChunkMenu: (x: number, y: number) => void
 }
 
 const IMAGE_PROTOCOLS: readonly ImageRenderProtocol[] = ["auto", "blocks", "kitty", "sixel"]
 
-function formatByteSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
-function formatImageMeta(side: BinaryImageSide, deltaBytes?: number): string {
-  const dims = side.info ? `${side.info.width}×${side.info.height} · ${side.info.format.toUpperCase()} · ` : ""
-  const size = formatByteSize(side.byteSize)
-  if (deltaBytes === undefined || deltaBytes === 0) return `${dims}${size}`
-  const sign = deltaBytes > 0 ? "+" : "-"
-  return `${dims}${size} (${sign}${formatByteSize(Math.abs(deltaBytes))})`
-}
-
-function ImageDiffPanel({
-  label,
-  side,
-  deltaBytes,
-  accentColor,
-  protocol,
-  theme,
-  renderError,
-  onRenderError,
-}: {
-  label: string
-  side: BinaryImageSide
-  deltaBytes?: number
-  accentColor: string
-  protocol: ImageRenderProtocol
-  theme: Theme
-  renderError: string | undefined
-  onRenderError: (message: string) => void
-}) {
-  const errText = side.error ?? renderError
-  return (
-    <box
-      flexGrow={1}
-      flexBasis={0}
-      minWidth={0}
-      minHeight={0}
-      flexDirection="column"
-      border={true}
-      borderStyle="rounded"
-      borderColor={accentColor}
-      backgroundColor={theme.backgroundPanel}
-    >
-      <box
-        height={1}
-        flexShrink={0}
-        paddingLeft={1}
-        paddingRight={1}
-        flexDirection="row"
-        justifyContent="space-between"
-        backgroundColor={theme.backgroundElement}
-      >
-        <text fg={accentColor}>
-          <b>{label}</b>
-        </text>
-        <text fg={theme.textMuted}>{formatImageMeta(side, deltaBytes)}</text>
-      </box>
-      <box flexGrow={1} minHeight={0} padding={1} justifyContent="center" alignItems="center">
-        {errText ? (
-          <text fg={theme.error}>{errText}</text>
-        ) : side.bytes ? (
-          <image
-            source={side.bytes}
-            fit="fit"
-            protocol={protocol}
-            width="100%"
-            height="100%"
-            onError={(err) =>
-              onRenderError(err instanceof Error ? err.message : "Failed to decode image")
-            }
-          />
-        ) : null}
-      </box>
-    </box>
-  )
-
-}
 export function DiffPane({
   entry,
   patch,
@@ -156,23 +87,9 @@ export function DiffPane({
 }: DiffPaneProps) {
   const effectiveView = view === "split" && canSplit ? "split" : "unified"
   const badge =
-    source.mode === "ref"
-      ? "REF"
-      : entry
-        ? SECTION_META[entry.section].badge
-        : "WORKING"
-  const badgeColor =
-    source.mode === "ref"
-      ? theme.accent
-      : entry?.section === "staged"
-        ? theme.success
-        : entry?.section === "untracked"
-          ? theme.info
-          : theme.primary
+    source.mode === "ref" ? "REF" : entry ? SECTION_META[entry.section].badge : "WORKING"
 
-  const parsedPath = entry ? splitDirBase(entry.path) : { dir: "", base: "" }
   const filetype = entry ? pathToFiletype(entry.path) : undefined
-  const fileIcon = entry ? getFileIcon(entry.path, nerdIcons) : undefined
 
   const [imageProtocol, setImageProtocol] = useState<ImageRenderProtocol>("auto")
   const [imageErrors, setImageErrors] = useState<{ before?: string; after?: string }>({})
@@ -188,6 +105,7 @@ export function DiffPane({
       return IMAGE_PROTOCOLS[(idx + 1) % IMAGE_PROTOCOLS.length]!
     })
   }
+
   return (
     <box
       flexGrow={1}
@@ -196,91 +114,29 @@ export function DiffPane({
       backgroundColor={theme.background}
       onMouseDown={() => onFocusDiff?.()}
     >
-      <box
-        height={1}
-        flexShrink={0}
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingLeft={1}
-        paddingRight={1}
-        backgroundColor={theme.backgroundElement}
-      >
-        <box flexDirection="row" gap={1}>
-          <text fg={badgeColor}>
-            <b>[{badge}]</b>
-          </text>
-          {entry ? (
-            <text>
-              {fileIcon?.glyph ? (
-                <span fg={fileIcon.color}>{fileIcon.glyph} </span>
-              ) : null}
-              {entry.oldPath ? (
-                <span fg={theme.textMuted}>{entry.oldPath} → </span>
-              ) : null}
-              {parsedPath.dir ? <span fg={theme.textMuted}>{parsedPath.dir}</span> : null}
-              <b fg={focused ? theme.primary : theme.text}>{parsedPath.base}</b>
-            </text>
-          ) : (
-            <text fg={theme.textMuted}>No file selected</text>
-          )}
-          {entry && !entry.binary ? (
-            <text>
-              <span fg={theme.diffAdded}>+{entry.additions}</span>{" "}
-              <span fg={theme.diffRemoved}>-{entry.deletions}</span>
-            </text>
-          ) : null}
-        </box>
-
-        <box flexDirection="row" gap={1}>
-          {hunkCount > 0 ? (
-            <box flexDirection="row" gap={1}>
-              <box flexDirection="row">
-                <text fg={theme.primary} onMouseDown={() => onJumpHunk(-1)}>
-                  <b>[↑]</b>
-                </text>
-                <text fg={theme.info}>
-                  {" "}
-                  {Math.min(hunkCount, hunkIndex + 1)}/{hunkCount}{" "}
-                </text>
-                <text fg={theme.primary} onMouseDown={() => onJumpHunk(1)}>
-                  <b>[↓]</b>
-                </text>
-              </box>
-              {source.mode === "working" && !patch?.truncated ? (
-                <text
-                  fg={theme.primary}
-                  onMouseDown={(event) => {
-                    event.stopPropagation()
-                    onOpenChunkMenu(event.x, event.y + 1)
-                  }}
-                >
-                  <b>[chunk ▾]</b>
-                </text>
-              ) : null}
-            </box>
-          ) : null}
-          {source.mode === "ref" ? (
-            <text fg={theme.accent} onMouseDown={onOpenRefPicker}>
-              [{source.label}]
-            </text>
-          ) : null}
-          {imageDiff ? (
-            <text
-              fg={theme.info}
-              onMouseDown={(event) => {
-                event.stopPropagation()
-                cycleImageProtocol()
-              }}
-            >
-              [img:{imageProtocol}]
-            </text>
-          ) : null}
-          <text fg={theme.secondary} onMouseDown={onToggleView}>
-            [{effectiveView}
-            {view === "split" && !canSplit ? ":auto" : ""}]
-          </text>
-        </box>
-      </box>
+      <FileHeader
+        theme={theme}
+        info={{
+          entry,
+          patch,
+          source,
+          badge,
+          view,
+          canSplit,
+          effectiveView,
+          focused,
+          nerdIcons,
+          hunkIndex,
+          hunkCount,
+          hasImageDiff: Boolean(imageDiff),
+          imageProtocol,
+          cycleImageProtocol,
+          onToggleView,
+          onOpenRefPicker,
+          onJumpHunk,
+          onOpenChunkMenu,
+        }}
+      />
 
       {patch?.truncated ? (
         <box
@@ -362,7 +218,9 @@ export function DiffPane({
         >
           {!entry ? (
             <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.textMuted}>No changes to display (press c to compare a branch or commit)</text>
+              <text fg={theme.textMuted}>
+                No changes to display (press c to compare a branch or commit)
+              </text>
             </box>
           ) : loading && !patch ? (
             <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>

@@ -1,0 +1,71 @@
+import type { ImageInfo } from "@opentui/core"
+
+export class NotAGitRepoError extends Error {
+  constructor(cwd: string) {
+    super(`${cwd} is not inside a git repository.`)
+    this.name = "NotAGitRepoError"
+  }
+}
+
+export type FileSection = "staged" | "changes" | "untracked"
+export type FileStatus = "M" | "A" | "D" | "R" | "C" | "U" | "?"
+
+export type DiffSource =
+  | { mode: "working" }
+  | { mode: "ref"; ref: string; range: string; label: string; kind: "branch" | "commit" }
+
+export interface GitFileEntry {
+  id: string
+  path: string
+  oldPath?: string
+  section: FileSection
+  status: FileStatus
+  additions: number
+  deletions: number
+  binary: boolean
+}
+
+export interface RepoContext {
+  root: string
+  branch: string
+  headSha: string
+  isDetached: boolean
+  hasCommits: boolean
+}
+
+export interface WorkspaceRepo {
+  repo: RepoContext
+  label: string
+  kind: "root" | "submodule"
+  changedCount: number
+}
+
+export interface GitRefItem {
+  ref: string
+  range: string
+  label: string
+  kind: "branch" | "commit"
+  detail: string
+}
+
+export interface BinaryImageSide {
+  bytes?: Uint8Array
+  byteSize: number
+  tooLarge: boolean
+  info?: Pick<ImageInfo, "width" | "height" | "format" | "hasAlpha">
+  error?: string
+}
+
+export interface BinaryImageDiff {
+  before?: BinaryImageSide
+  after?: BinaryImageSide
+}
+
+export interface PatchResult {
+  patch: string
+  binary: boolean
+  truncated: boolean
+  empty: boolean
+  totalLines: number
+  imageDiff?: BinaryImageDiff
+}

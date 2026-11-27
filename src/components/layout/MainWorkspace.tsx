@@ -1,0 +1,137 @@
+import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
+import type { RefObject } from "react"
+import type { DiffSource } from "../../git/types"
+import type { OverlayState } from "../../hooks/types"
+import type { PickersApi } from "../../hooks/usePickers"
+import type { RepoFilesApi } from "../../hooks/useRepoFiles"
+import type { SidebarNavApi } from "../../hooks/useSidebarNav"
+import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
+import { DiffPane } from "../diff/DiffPane"
+import { Sidebar } from "../sidebar/Sidebar"
+
+export interface MainWorkspaceProps {
+  sidebarVisible: boolean
+  sidebarWidth: number
+  selectedRowId: string | undefined
+  filterOpen: boolean
+  filterQuery: string
+  focusPane: "sidebar" | "diff"
+  overlay: OverlayState
+  diffView: "split" | "unified"
+  canSplit: boolean
+  wrapMode: "none" | "char"
+  source: DiffSource
+  commitMessage: string
+  commitFocused: boolean
+  repoFiles: RepoFilesApi
+  nav: SidebarNavApi
+  working: WorkingActionsApi
+  pickers: PickersApi
+  diffScrollRef: RefObject<ScrollBoxRenderable | null>
+  diffRef: RefObject<DiffRenderable | null>
+  setFilterQuery: (query: string) => void
+  setCommitMessage: (message: string) => void
+  setFocusPane: (pane: "sidebar" | "diff") => void
+  setCommitFocused: (focused: boolean) => void
+  setFilterOpen: (open: boolean) => void
+  blurInputs: () => void
+  toggleDiffView: () => void
+}
+
+export function MainWorkspace({
+  sidebarVisible,
+  sidebarWidth,
+  selectedRowId,
+  filterOpen,
+  filterQuery,
+  focusPane,
+  overlay,
+  diffView,
+  canSplit,
+  wrapMode,
+  source,
+  commitMessage,
+  commitFocused,
+  repoFiles,
+  nav,
+  working,
+  pickers,
+  diffScrollRef,
+  diffRef,
+  setFilterQuery,
+  setCommitMessage,
+  setFocusPane,
+  setCommitFocused,
+  setFilterOpen,
+  blurInputs,
+  toggleDiffView,
+}: MainWorkspaceProps) {
+  return (
+    <box flexGrow={1} minHeight={0} flexDirection="row">
+      {sidebarVisible ? (
+        <Sidebar
+          width={sidebarWidth}
+          rows={nav.rows}
+          selectedRowId={selectedRowId}
+          activeFileId={repoFiles.activeEntry?.id}
+          focused={focusPane === "sidebar" && !overlay}
+          filterOpen={filterOpen}
+          filterQuery={filterQuery}
+          viewMode={nav.viewMode}
+          nerdIcons={pickers.nerdIcons}
+          theme={pickers.theme}
+          onFilterChange={setFilterQuery}
+          onFilterSubmit={() => {
+            blurInputs()
+            setFocusPane("sidebar")
+          }}
+          onSelectRow={nav.handleSelectRow}
+          onToggleStage={(entry) => void working.handleToggleStage(entry)}
+          onContextMenu={working.handleOpenContextMenu}
+          onToggleViewMode={nav.toggleViewMode}
+          showCommitBox={source.mode === "working"}
+          commitMessage={commitMessage}
+          commitFocused={commitFocused && !overlay && !filterOpen}
+          stagedCount={working.stagedCount}
+          onCommitMessageChange={setCommitMessage}
+          onCommitSubmit={() => void working.handleCommit()}
+          onFocusCommit={working.focusCommit}
+          onBlurCommit={() => setCommitFocused(false)}
+          onFocusFilter={() => {
+            setCommitFocused(false)
+            setFocusPane("sidebar")
+            setFilterOpen(true)
+          }}
+        />
+      ) : null}
+
+      <DiffPane
+        entry={repoFiles.activeEntry}
+        patch={repoFiles.patch}
+        loading={repoFiles.loadingPatch}
+        error={repoFiles.patchError}
+        view={diffView}
+        canSplit={canSplit}
+        wrapMode={wrapMode}
+        source={source}
+        nerdIcons={pickers.nerdIcons}
+        theme={pickers.theme}
+        syntaxStyle={pickers.syntaxStyle}
+        focused={focusPane === "diff" && !overlay}
+        hunkIndex={repoFiles.hunkIndex}
+        hunkCount={repoFiles.hunkCount}
+        scrollRef={diffScrollRef}
+        diffRef={diffRef}
+        onToggleView={toggleDiffView}
+        onOpenRefPicker={() => void pickers.openRefPicker()}
+        onJumpHunk={repoFiles.jumpHunk}
+        onOpenChunkMenu={(x, y) => working.handleOpenChunkMenu(x, y)}
+        onChunkContextMenu={working.handleChunkContextMenu}
+        onFocusDiff={() => {
+          blurInputs()
+          setFocusPane("diff")
+        }}
+      />
+    </box>
+  )
+}
