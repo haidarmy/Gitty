@@ -55,7 +55,7 @@ bun run dev [path] [--ref <ref>]
 | `R` (`Shift+r`) | Global | Switch active repository / submodule |
 | `v` | Global | Toggle `split` / `unified` diff view |
 | `w` | Global | Toggle diff line wrapping (`none` / `char`) |
-| `T` (`Shift+t`) | Global | Toggle sidebar `tree` / `list` view |
+| `T` (`Shift+t`) | Global | Toggle sidebar `list` / `tree` view (list is default) |
 | `b` | Global | Toggle sidebar visibility |
 | `t` | Global | Toggle OpenCode `dark` / `light` theme |
 | `r` | Global | Refresh git status and active diff |

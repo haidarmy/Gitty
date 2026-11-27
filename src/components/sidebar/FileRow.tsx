@@ -7,9 +7,6 @@ import { statusColor } from "./colors"
 
 type FileRowData = Extract<SidebarRow, { kind: "file" }>
 
-/** Blank columns between the file name and its status glyph. */
-const STATUS_GAP = 2
-
 export interface FileRowProps {
   row: FileRowData
   rowBg: string
@@ -41,10 +38,14 @@ export function FileRow({
   const rails = viewMode === "tree" ? "│ ".repeat(row.depth) : ""
   const fileIcon = getFileIcon(row.entry.path, nerdIcons)
   const prefixCols = 1 + rails.length + (fileIcon.glyph ? 2 : 0)
-  const statusCols = 1
-  const gapCols = STATUS_GAP
-  const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - gapCols - 1)
+  const statusCols = 2
+  const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - 2)
   const display = truncateMiddle(row.displayName, maxNameCols)
+  const remCols = Math.max(0, maxNameCols - display.length - 1)
+  const dirSuffix =
+    viewMode === "list" && row.dirLabel && remCols >= 3
+      ? ` ${truncateMiddle(row.dirLabel, remCols)}`
+      : ""
 
   return (
     <box
@@ -53,7 +54,7 @@ export function FileRow({
       flexShrink={0}
       flexDirection="row"
       justifyContent="space-between"
-      gap={STATUS_GAP}
+      gap={1}
       paddingRight={1}
       backgroundColor={rowBg}
       onMouseDown={(event) => {
@@ -69,6 +70,7 @@ export function FileRow({
         <span fg={theme.borderSubtle}>{rails}</span>
         {fileIcon.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
         {active ? <b fg={theme.text}>{display}</b> : <span fg={theme.text}>{display}</span>}
+        {dirSuffix ? <span fg={theme.textMuted}>{dirSuffix}</span> : null}
       </text>
       <text
         fg={statusColor(row.entry.status, theme)}

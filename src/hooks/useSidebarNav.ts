@@ -37,7 +37,7 @@ export function useSidebarNav({
   setFocusPane,
   blurInputs,
 }: UseSidebarNavOptions): SidebarNavApi {
-  const [viewMode, setViewMode] = useState<SidebarViewMode>("tree")
+  const [viewMode, setViewMode] = useState<SidebarViewMode>("list")
   const [collapsedSections, setCollapsedSections] = useState<Set<FileSection>>(() => new Set())
   const [collapsedDirs, setCollapsedDirs] = useState<Set<string>>(() => new Set())
 

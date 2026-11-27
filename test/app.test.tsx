@@ -173,7 +173,7 @@ describe("App TUI integration", () => {
     }
   })
 
-  test("resizes the sidebar by dragging the divider and keeps paths out of the sidebar", async () => {
+  test("resizes the sidebar by dragging the divider and lists paths in list mode", async () => {
     const dir = mkdtempSync(join(tmpdir(), "gitty-ui-test-"))
     tempDirs.push(dir)
     await execGit(dir, ["init", "-b", "main"], { readonly: false })
@@ -195,15 +195,11 @@ describe("App TUI integration", () => {
       expect(header).toContain("src/deep/widget.ts")
       expect(header).toContain("widget.ts")
 
-      // Sidebar list mode shows bare file names, never the directory path
-      setup.mockInput.pressKey("T")
-      await setup.renderOnce()
-      const listFrame = setup.captureCharFrame()
-      const sidebarRow = listFrame
+      // Sidebar defaults to list mode, where rows carry the directory suffix
+      const sidebarRow = frame
         .split("\n")
         .find((l) => l.split("│")[0]?.includes("widget.ts")) ?? ""
-      expect(sidebarRow.length).toBeGreaterThan(0)
-      expect(sidebarRow.split("│")[0]).not.toContain("deep")
+      expect(sidebarRow.split("│")[0]).toContain("deep")
 
       // Dragging the sidebar divider widens the panel
       const borderX = (f: string) =>
