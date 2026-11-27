@@ -40,6 +40,7 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
           <text>
             {fileIcon?.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
             {entry.oldPath ? <span fg={theme.textMuted}>{entry.oldPath} → </span> : null}
+            {parsedPath.dir ? <span fg={theme.textMuted}>{parsedPath.dir}</span> : null}
             <b fg={focused ? theme.primary : theme.text}>{parsedPath.base}</b>
           </text>
         ) : (

@@ -173,7 +173,7 @@ describe("App TUI integration", () => {
     }
   })
 
-  test("resizes the sidebar by dragging the divider and shows only the basename in the diff header", async () => {
+  test("resizes the sidebar by dragging the divider and keeps paths out of the sidebar", async () => {
     const dir = mkdtempSync(join(tmpdir(), "gitty-ui-test-"))
     tempDirs.push(dir)
     await execGit(dir, ["init", "-b", "main"], { readonly: false })
@@ -190,10 +190,20 @@ describe("App TUI integration", () => {
 
     try {
       const frame = await waitForUi(setup, (f) => f.includes("[UNTRACKED]") && f.includes("widget.ts"))
-      // Diff header shows the basename only, not the repo-relative directory
+      // Sidebar file rows show the bare name; the diff header keeps the full path
       const header = frame.split("\n").find((l) => l.includes("[UNTRACKED]")) ?? ""
+      expect(header).toContain("src/deep/widget.ts")
       expect(header).toContain("widget.ts")
-      expect(header).not.toContain("src/deep")
+
+      // Sidebar list mode shows bare file names, never the directory path
+      setup.mockInput.pressKey("T")
+      await setup.renderOnce()
+      const listFrame = setup.captureCharFrame()
+      const sidebarRow = listFrame
+        .split("\n")
+        .find((l) => l.split("│")[0]?.includes("widget.ts")) ?? ""
+      expect(sidebarRow.length).toBeGreaterThan(0)
+      expect(sidebarRow.split("│")[0]).not.toContain("deep")
 
       // Dragging the sidebar divider widens the panel
       const borderX = (f: string) =>
