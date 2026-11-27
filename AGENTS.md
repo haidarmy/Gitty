@@ -32,15 +32,16 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 | `src/components/layout/*` | `AppView`, `TopBar`, `MainWorkspace`, `OverlayStack`, `Footer`, `StatusHints` |
 | `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `FileRow`, `SectionRow`, `colors` |
 | `src/components/diff/*` | `DiffPane` shell + `FileHeader`, `ImageDiffPanel`, `format` |
-| `src/components/overlays/*` | `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `ContextMenu` |
+| `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `ContextMenu` |
 | `test/*.test.ts(x)` | Unit, real-git integration (temp repos), and `testRender` TUI frames; shared harness in `test/helpers.ts` |
 
 ## Conventions
 
 - **One `useKeyboard` call, in `src/hooks/useKeyboardRouting.ts`.** Components render; they never install `useKeyboard`. Per-mode branches live in `src/keyboard/{normal,overlays}.ts`; overlay precedence is decided in that single route — add new modal cases there, not in the component.
+- **New popups compose `PickerModal`.** `src/components/overlays/PickerModal.tsx` owns the command-picker surface (frame, header, search row, list, hover/scroll arbitration) and is used by the palette, repo/ref/theme pickers and both context menus. Pass a `renderRow` for content; never hand-roll another absolute `box` + `scrollbox` list, and never re-add bare `onMouseOver` hover — the coordinate guard lives in `PickerModal`.
 - **No truthiness guards on `clearTimeout`/`clearInterval`.** Call them directly.
 - **Preserve scroll + hunk state across refreshes.** `refreshFiles` runs in silent mode on watcher events; `loadedPatchKeyRef` decides whether to reset scroll/hunk index. Resetting on a same-file refresh is a bug.
-- **Pure helpers go in `src/tree.ts`.** Anything derivable from state without a renderer belongs there and gets a unit test.
+- **Pure helpers go in `src/tree/*`.** Anything derivable from state without a renderer belongs there and gets a unit test.
 - **Git access is argv-only** via `execGit` — never shell interpolation. Read-only paths pass `GIT_OPTIONAL_LOCKS=0`.
 - **Theme everything through `theme.*` tokens.** No hardcoded hex in components, no third-party editor branding.
 
@@ -49,7 +50,7 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 1. **Green before done.** `bun run typecheck && bun test` passes. No `any`, no `@ts-ignore`, no `as unknown as` to silence the compiler.
 2. **No new dependencies.** Bun stdlib, `node:*`, React, and OpenTUI only. Ask before adding anything to `package.json`.
 3. **Git is argv-only.** Always `execGit(cwd, args, opts)` — never a shell string, and never inline `git add`/`git restore` in a UI handler.
-4. **Never mutate the working tree from render code.** Staging, discarding, committing live in `src/git.ts` functions called from `App.tsx` handlers, followed by `refreshFiles()`.
+4. **Never mutate the working tree from render code.** Staging, discarding, committing live in `src/git/*` functions called from `App.tsx` handlers, followed by `refreshFiles()`.
 5. **Destructive actions require the confirm modal.** `discardFile` stays unreachable except through `DiscardConfirmModal`, and a `staged` entry still errors with `Unstage file before discarding`.
 6. **Filesystem deletes stay inside the repo.** `discardFile` keeps its `resolved.startsWith(root + sep)` guard. Never drop it during a refactor.
 7. **Cancel stale async work.** Every load checks its `filesReqIdRef` / `patchReqIdRef` counter before `setState`; the newest request wins. Skipping this makes patches flicker when arrowing fast.
@@ -64,7 +65,7 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 
 - **Smallest working diff.** Reuse existing helpers (`execGit`, `buildSidebarRows`, `truncateMiddle`, `shouldHandleWatchEvent`) before writing new ones. Delete what your change makes obsolete.
 - **Derive, don't duplicate state.** If a value follows from `files`/`source`/`patch`, compute it. A second stored copy desyncs.
-- **Keep pure logic in `src/tree.ts`** (or a sibling pure module) with unit tests; leave `App.tsx` for wiring and keyboard routing.
+- **Keep pure logic in `src/tree/*`** (or a sibling pure module) with unit tests; leave `App.tsx` for wiring and keyboard routing.
 - **One concern per commit**, conventional subject (`feat:`, `fix:`, `chore:`, `docs:`), body bullets for anything non-obvious.
 - **Verify at the real surface.** TUI change → run `bun run dev` in a PTY and look at it. Report only what you observed; label guesses as unverified.
 - **Regression test only for real bugs.** A live report earns one; tests that restate implementation don't.
@@ -85,7 +86,7 @@ Nothing is currently over cap. Keep it that way: if a change would push a file p
 Rules that make the caps stick:
 
 - **Grandfathered files may not grow.** Over-cap files must shrink or stay flat — extract before you add. A diff that pushes an over-cap file further over needs a split first.
-- **One responsibility per file.** `Overlays.tsx` holding five modals is the anti-pattern, not the model.
+- **One responsibility per file.** A single module holding five modals is the anti-pattern, not the model.
 - **One component per file**, named export, `Props` interface exported alongside it. No barrel `index.ts` re-export files.
 - **Extract any JSX block over ~40 lines** into a subcomponent — same file if it's private and used once, own file if reused or over ~80 lines.
 - **Hooks out of components.** State + effects that exceed ~80 lines or serve one concern move to `src/hooks/*.ts` returning a typed object.

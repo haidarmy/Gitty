@@ -3,6 +3,7 @@ import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import type { DiffChunk } from "../../tree/types"
+import { PickerModal } from "./PickerModal"
 
 export type FileContextMenuActionId = "stage" | "unstage" | "discard"
 
@@ -80,81 +81,37 @@ function ContextMenuBox({
   onSelectAction,
   onClose,
 }: ContextMenuBoxProps) {
-  const menuWidth = Math.min(36, Math.max(26, termWidth - 2))
-  const menuHeight = items.length + 4
-  const left = Math.max(0, Math.min(x, termWidth - menuWidth))
-  const top = Math.max(0, Math.min(y, termHeight - menuHeight))
-  const clippedTitle = truncateMiddle(title, menuWidth - 4)
-
   return (
-    <>
-      <box
-        position="absolute"
-        left={0}
-        top={0}
-        width={termWidth}
-        height={termHeight}
-        zIndex={19}
-        onMouseDown={onClose}
-      />
-      <box
-        position="absolute"
-        left={left}
-        top={top}
-        width={menuWidth}
-        height={menuHeight}
-        zIndex={20}
-        border={true}
-        borderStyle="rounded"
-        borderColor={theme.borderSubtle}
-        backgroundColor={theme.backgroundPanel}
-        flexDirection="column"
-      >
-        <box
-          height={1}
-          flexShrink={0}
-          paddingLeft={1}
-          paddingRight={1}
-          backgroundColor={theme.backgroundElement}
-        >
-          <text fg={theme.textMuted}>
-            <b>{clippedTitle}</b>
+    <PickerModal
+      title={<span fg={theme.textMuted}>{truncateMiddle(title, 32)}</span>}
+      theme={theme}
+      termWidth={termWidth}
+      termHeight={termHeight}
+      minWidth={26}
+      maxWidth={36}
+      paddingX={1}
+      anchor={{ x, y }}
+      backdrop={true}
+      groups={[{ items }]}
+      idOf={(item) => item.id}
+      rowIdPrefix="ctx:"
+      selectedIndex={selectedIndex}
+      onHoverIndex={onHoverIndex}
+      onSelect={(item) => onSelectAction(item.id)}
+      onClose={onClose}
+      emptyText="No actions"
+      selectedBg="active"
+      renderRow={(item, selected) => (
+        <>
+          <text
+            fg={item.danger ? theme.error : selected ? theme.primary : theme.text}
+          >
+            {selected ? `▸ ${item.label}` : `  ${item.label}`}
           </text>
-        </box>
-        <box height={1} flexShrink={0} backgroundColor={theme.backgroundPanel} />
-        <box flexDirection="column" gap={0}>
-          {items.map((item, idx) => {
-            const selected = idx === selectedIndex
-            const fg = item.danger ? theme.error : selected ? theme.primary : theme.text
-            return (
-              <box
-                key={item.id}
-                height={1}
-                flexShrink={0}
-                paddingLeft={1}
-                paddingRight={1}
-                flexDirection="row"
-                justifyContent="space-between"
-                backgroundColor={selected ? theme.backgroundActive : theme.backgroundPanel}
-                onMouseOver={() => {
-                  if (selectedIndex !== idx) onHoverIndex(idx)
-                }}
-                onMouseMove={() => {
-                  if (selectedIndex !== idx) onHoverIndex(idx)
-                }}
-                onMouseDown={(event) => {
-                  event.stopPropagation()
-                  onSelectAction(item.id)
-                }}
-              >
-                <text fg={fg}>{selected ? `▸ ${item.label}` : `  ${item.label}`}</text>
-                <text fg={theme.textMuted}>[{item.shortcut}]</text>
-              </box>
-            )
-          })}
-        </box>
-      </box>
-    </>
+          <text fg={theme.textMuted}>[{item.shortcut}]</text>
+        </>
+      )}
+    />
   )
 }
 
@@ -203,11 +160,5 @@ export function ChunkContextMenu({
   ...rest
 }: ChunkContextMenuProps) {
   const title = `Chunk ${chunk.index + 1}/${totalChunks} (+${chunk.additions} -${chunk.deletions})`
-  return (
-    <ContextMenuBox
-      title={title}
-      items={getChunkContextMenuItems(entry)}
-      {...rest}
-    />
-  )
+  return <ContextMenuBox title={title} items={getChunkContextMenuItems(entry)} {...rest} />
 }
