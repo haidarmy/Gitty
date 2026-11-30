@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { filterCommands } from "../src/components/overlays/CommandPalette"
 import { detectNerdFontSupport, resolveNerdIcons } from "../src/icons"
+import { getTheme } from "../src/theme"
 import type { GitFileEntry } from "../src/git/types"
 import { buildSidebarRows, findNextSelectableIndex } from "../src/tree/rows"
 import { computePatchStats, truncateMiddle } from "../src/tree/text"
@@ -246,5 +247,11 @@ describe("tree utilities", () => {
     } finally {
       rmSync(fakeHome, { recursive: true, force: true })
     }
+  })
+
+  test("getTheme ensures readable diffLineNumber contrast against diffContextBg", () => {
+    const tokyoDark = getTheme("tokyonight", "dark")
+    expect(tokyoDark.diffLineNumber).not.toBe("#222436")
+    expect(tokyoDark.diffLineNumber).toBe(tokyoDark.textMuted)
   })
 })

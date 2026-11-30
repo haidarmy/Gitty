@@ -1,7 +1,9 @@
+import { RGBA } from "@opentui/core"
 import { MouseButtons } from "@opentui/core/testing"
 import { testRender } from "@opentui/react/test-utils"
 import { afterEach, describe, expect, test } from "bun:test"
 import { App } from "../src/App"
+import { getTheme } from "../src/theme"
 import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
@@ -27,14 +29,28 @@ describe("App TUI integration", () => {
           f.includes("Source Control") &&
           f.includes("Move selection or scroll down"),
       )
-      // Overlay scrollbar: thin theme-tinted column, no full-block native bar, vertically draggable without text selection
+      // Overlay scrollbar: solid theme-tinted column, no glyphs, draggable without text selection
       await Bun.sleep(150)
       await setup.renderOnce()
       const scrolled = setup.captureCharFrame()
-      expect(scrolled).toContain("▐")
       expect(scrolled).not.toContain("█")
-      const thumbY = scrolled.split("\n").findIndex((l) => l.includes("▐"))
-      const thumbX = scrolled.split("\n")[thumbY]!.indexOf("▐")
+      const spansFrame = setup.captureSpans()
+      const charLines = scrolled.split("\n")
+      const contentY = charLines.findIndex((l) => l.includes("Move selection or scroll down"))
+      const rightBorderX = charLines[contentY]!.lastIndexOf("│")
+      expect(rightBorderX).toBeGreaterThan(0)
+      const thumbX = rightBorderX - 1
+      const cellBg = (y: number, x: number) => {
+        let offset = 0
+        for (const span of spansFrame.lines[y]!.spans) {
+          if (x >= offset && x < offset + span.width) return span.bg
+          offset += span.width
+        }
+        return undefined
+      }
+      const thumbBg = RGBA.fromHex(getTheme("opencode", "dark").backgroundActive)
+      const thumbY = spansFrame.lines.findIndex((_, y) => cellBg(y, thumbX)?.equals(thumbBg) === true)
+      expect(thumbY).toBeGreaterThan(0)
       await setup.mockMouse.drag(thumbX, thumbY, thumbX - 8, thumbY + 11, MouseButtons.LEFT)
       await setup.renderOnce()
       expect(setup.renderer.getSelection()).toBeNull()

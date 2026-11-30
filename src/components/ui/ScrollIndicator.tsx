@@ -2,9 +2,6 @@ import type { BoxRenderable, MouseEvent, ScrollBoxRenderable } from "@opentui/co
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { Theme } from "../../theme"
 
-/** Right-half block: hugs the right edge and reads thinner than a full █. */
-const DEFAULT_THUMB = "▐"
-
 export interface ScrollThumb {
   top: number
   size: number
@@ -58,18 +55,13 @@ export interface ScrollIndicatorProps {
   theme: Theme
   /** Focused pane: one step brighter, still theme-derived. */
   active?: boolean
-  thumbChar?: string
 }
 
-/**
- * Overlay scrollbar shared by every scrolling surface. Non-selectable so
- * horizontal drags never trigger text selection, and vertically draggable.
- */
+/** Overlay scrollbar shared by every scrolling surface: a solid bar that is vertically draggable. */
 export function ScrollIndicator({
   scrollRef,
   theme,
   active = false,
-  thumbChar = DEFAULT_THUMB,
 }: ScrollIndicatorProps) {
   const { thumb, sync } = useScrollThumb(scrollRef)
   const trackRef = useRef<BoxRenderable | null>(null)
@@ -139,9 +131,8 @@ export function ScrollIndicator({
       onMouseUp={endDrag}
       onMouseDragEnd={endDrag}
     >
-      <text selectable={false} fg={fg}>
-        {"\n".repeat(thumb.top) + thumbChar.repeat(thumb.size)}
-      </text>
+      <box height={thumb.top} flexShrink={0} />
+      <box height={thumb.size} flexShrink={0} backgroundColor={fg} />
     </box>
   )
 }

@@ -58,7 +58,7 @@ export function ConflictBlock({
     <box flexDirection="column" onMouseDown={onSelect}>
       <box height={1} flexDirection="row" backgroundColor={theme.backgroundPanel}>
         <text selectable={false} fg={isActive ? theme.primary : theme.borderSubtle}>
-          {isActive ? "▎" : " "}
+          {isActive ? "┃" : " "}
         </text>
         <text selectable={false} fg={isActive ? theme.warning : theme.textMuted}>
           <b>

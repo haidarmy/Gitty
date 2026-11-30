@@ -8,6 +8,13 @@ import { execGit, resolveRepo } from "./git/exec"
 import { loadUserConfig } from "./icons"
 import { DEFAULT_THEME_NAME, getTheme } from "./theme"
 
+/** Rex paints a background box on the terminal's final column one cell wider, so keep the panes
+ * (and their overlay scrollbars) off that column there. Other terminals use the full width. */
+function rightEdgeGutter(): number {
+  const program = process.env.TERM_PROGRAM?.trim().toLowerCase()
+  return program === "rex" || process.env.REX_SESSION ? 1 : 0
+}
+
 function printHelp(): void {
   process.stdout.write(
     [
@@ -143,6 +150,7 @@ async function main(): Promise<void> {
       initialThemeName={savedConfig.themeName}
       initialTheme={savedConfig.themeMode}
       onExit={() => void shutdown()}
+      rightGutter={rightEdgeGutter()}
     />,
   )
 }

@@ -152,6 +152,25 @@ function resolveHex(
   return resolveHex(themeJson, value[mode] ?? value.dark ?? value.light, mode, fallback, depth + 1)
 }
 
+function relativeLuminance(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16)
+  const chan = (shift: number) => {
+    const c = ((n >> shift) & 255) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * chan(16) + 0.7152 * chan(8) + 0.0722 * chan(0)
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a)
+  const lb = relativeLuminance(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+function ensureLineNumberContrast(lineNum: string, textMuted: string, bg: string): string {
+  return contrastRatio(lineNum, bg) >= 2.5 ? lineNum : textMuted
+}
+
 export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
   const json = loadThemeJson(name)
   const t = json.theme
@@ -167,6 +186,15 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
     mode,
     borderSubtle,
   )
+  const text = resolveHex(json, t.text, mode, fb.text)
+  const textMuted = resolveHex(json, t.textMuted, mode, fb.textMuted)
+  const diffContextBg = resolveHex(
+    json,
+    t.diffContextBg ?? t.backgroundPanel,
+    mode,
+    backgroundPanel,
+  )
+  const rawLineNumber = resolveHex(json, t.diffLineNumber ?? t.textMuted, mode, fb.diffLineNumber)
 
   return {
     background,
@@ -176,8 +204,8 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
     border: resolveHex(json, t.border, mode, fb.border),
     borderActive: resolveHex(json, t.borderActive, mode, fb.borderActive),
     borderSubtle,
-    text: resolveHex(json, t.text, mode, fb.text),
-    textMuted: resolveHex(json, t.textMuted, mode, fb.textMuted),
+    text,
+    textMuted,
     primary: resolveHex(json, t.primary ?? t.syntaxFunction, mode, fb.primary),
     secondary: resolveHex(json, t.secondary ?? t.syntaxKeyword, mode, fb.secondary),
     accent: resolveHex(json, t.accent ?? t.syntaxType, mode, fb.accent),
@@ -203,8 +231,8 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
     ),
     diffAddedBg: resolveHex(json, t.diffAddedBg, mode, fb.diffAddedBg),
     diffRemovedBg: resolveHex(json, t.diffRemovedBg, mode, fb.diffRemovedBg),
-    diffContextBg: resolveHex(json, t.diffContextBg ?? t.backgroundPanel, mode, backgroundPanel),
-    diffLineNumber: resolveHex(json, t.diffLineNumber ?? t.textMuted, mode, fb.diffLineNumber),
+    diffContextBg,
+    diffLineNumber: ensureLineNumberContrast(rawLineNumber, textMuted, diffContextBg),
     diffAddedLineNumberBg: resolveHex(
       json,
       t.diffAddedLineNumberBg ?? t.diffAddedBg,

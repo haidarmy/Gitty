@@ -50,6 +50,8 @@ export interface AppViewProps {
   blurInputs: () => void
   toggleDiffView: () => void
   onExit: () => void
+  /** Terminal columns kept clear on the right edge. */
+  rightGutter?: number
 }
 
 export function AppView({
@@ -87,6 +89,7 @@ export function AppView({
   blurInputs,
   toggleDiffView,
   onExit,
+  rightGutter = 0,
 }: AppViewProps) {
   const stats = computePatchStats(repoFiles.files)
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
@@ -135,6 +138,7 @@ export function AppView({
       />
 
       <MainWorkspace
+        rightGutter={rightGutter}
         sidebarVisible={sidebarVisible}
         sidebarWidth={sidebarWidth}
         sidebarResizing={sidebarResize.resizing}

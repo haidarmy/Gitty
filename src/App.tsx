@@ -27,6 +27,8 @@ export interface AppProps {
   initialTheme?: ThemeMode
   initialThemeName?: string
   onExit: () => void
+  /** Terminal columns kept clear on the right edge. */
+  rightGutter?: number
 }
 
 export function App({
@@ -35,6 +37,7 @@ export function App({
   initialTheme,
   initialThemeName,
   onExit,
+  rightGutter = 0,
 }: AppProps) {
   const renderer = useRenderer()
   const { width: termWidth, height: termHeight } = useTerminalDimensions()
@@ -277,6 +280,7 @@ export function App({
       setFocusPane={setFocusPane} setCommitFocused={setCommitFocused}
       setFilterOpen={setFilterOpen} blurInputs={blurInputs}
       toggleDiffView={toggleDiffView} onExit={onExit}
+      rightGutter={rightGutter}
     />
   )
 }

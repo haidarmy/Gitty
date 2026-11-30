@@ -34,7 +34,7 @@ export function FileRow({
   onToggleStage,
   onContextMenu,
 }: FileRowProps) {
-  const indicator = selected ? "▎" : " "
+  const indicator = selected ? "┃" : " "
   const rails = viewMode === "tree" ? "│ ".repeat(row.depth) : ""
   const fileIcon = getFileIcon(row.entry.path, nerdIcons)
   const prefixCols = 1 + rails.length + (fileIcon.glyph ? 2 : 0)

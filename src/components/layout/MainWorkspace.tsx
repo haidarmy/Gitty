@@ -11,6 +11,8 @@ import { DiffPane } from "../diff/DiffPane"
 import { Sidebar } from "../sidebar/Sidebar"
 
 export interface MainWorkspaceProps {
+  /** Terminal columns kept clear on the right edge (Rex widens a background box there). */
+  rightGutter: number
   sidebarVisible: boolean
   sidebarWidth: number
   sidebarResizing: boolean
@@ -44,6 +46,7 @@ export interface MainWorkspaceProps {
 }
 
 export function MainWorkspace({
+  rightGutter,
   sidebarVisible,
   sidebarWidth,
   sidebarResizing,
@@ -78,7 +81,7 @@ export function MainWorkspace({
   const [resizeHover, setResizeHover] = useState(false)
 
   return (
-    <box flexGrow={1} minHeight={0} flexDirection="row">
+    <box flexGrow={1} minHeight={0} flexDirection="row" paddingRight={rightGutter}>
       {sidebarVisible ? (
         <Sidebar
           width={sidebarWidth}
