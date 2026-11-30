@@ -8,7 +8,13 @@ import { filterWorkspaceRepos } from "../components/overlays/RepoPickerModal"
 import { loadRefs } from "../git/refs"
 import type { DiffSource, GitFileEntry, GitRefItem, WorkspaceRepo } from "../git/types"
 import type { DiffChunk } from "../tree/types"
-import { detectNerdFontSupport, loadUserConfig, saveUserConfig } from "../icons"
+import {
+  detectNerdFontSupport,
+  getTerminalKey,
+  loadUserConfig,
+  resolveNerdIcons,
+  saveUserConfig,
+} from "../icons"
 import {
   DEFAULT_THEME_NAME,
   THEME_NAMES,
@@ -157,9 +163,8 @@ export function usePickers({
   const [themeMode, setThemeMode] = useState<ThemeMode>(
     initialTheme ?? savedConfig.themeMode ?? "dark",
   )
-  const [nerdIcons, setNerdIcons] = useState<boolean>(
-    () => savedConfig.nerdIcons ?? detectNerdFontSupport(),
-  )
+  const supportsNerdFonts = useMemo(() => detectNerdFontSupport(), [])
+  const [nerdIcons, setNerdIcons] = useState<boolean>(() => resolveNerdIcons(savedConfig))
   const [themeQuery, setThemeQuery] = useState<string>("")
   const [themeSelectedIndex, setThemeSelectedIndex] = useState<number>(0)
   const [commandQuery, setCommandQuery] = useState<string>("")
@@ -284,15 +289,22 @@ export function usePickers({
   }, [])
 
   const toggleNerdIcons = useCallback(() => {
+    if (!supportsNerdFonts) return
     setNerdIcons((prev) => {
       const next = !prev
-      saveUserConfig({ nerdIcons: next })
+      const current = loadUserConfig()
+      saveUserConfig({
+        nerdIconsByTerm: { ...current.nerdIconsByTerm, [getTerminalKey()]: next },
+      })
       showToast(next ? "Icons: Nerd Font enabled" : "Icons: Unicode fallback enabled")
       return next
     })
-  }, [showToast])
+  }, [showToast, supportsNerdFonts])
 
-  const filteredCommands = useMemo(() => filterCommands(commandQuery), [commandQuery])
+  const filteredCommands = useMemo(
+    () => filterCommands(commandQuery, supportsNerdFonts),
+    [commandQuery, supportsNerdFonts],
+  )
 
   useEffect(() => {
     if (commandSelectedIndex >= filteredCommands.length) {

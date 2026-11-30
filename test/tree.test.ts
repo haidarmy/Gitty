@@ -1,4 +1,9 @@
 import { describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { filterCommands } from "../src/components/overlays/CommandPalette"
+import { detectNerdFontSupport, resolveNerdIcons } from "../src/icons"
 import type { GitFileEntry } from "../src/git/types"
 import { buildSidebarRows, findNextSelectableIndex } from "../src/tree/rows"
 import { computePatchStats, truncateMiddle } from "../src/tree/text"
@@ -207,5 +212,39 @@ describe("tree utilities", () => {
     const unifiedChunks = computeDiffChunks(fullPatch, "unified")
     expect(unifiedChunks[1]!.startRow).toBe(7)
     expect(unifiedChunks[1]!.endRow).toBe(9)
+  })
+
+  test("detectNerdFontSupport and resolveNerdIcons isolate terminal support on macOS", () => {
+    const fakeHome = mkdtempSync(join(tmpdir(), "gitty-icons-test-"))
+    try {
+      const fontsDir = join(fakeHome, "Library", "Fonts")
+      const prefsDir = join(fakeHome, "Library", "Preferences")
+      mkdirSync(fontsDir, { recursive: true })
+      mkdirSync(prefsDir, { recursive: true })
+      // Even with a Nerd Font installed in ~/Library/Fonts, Apple_Terminal using SFMono must be false
+      writeFileSync(join(fontsDir, "JetBrainsMonoNerdFont-Regular.ttf"), "")
+      writeFileSync(join(prefsDir, "com.apple.Terminal.plist"), "bplist00...SFMono-Regular...")
+
+      const newTermEnv = { TERM_PROGRAM: "brand-new-term", TERM: "xterm-256color" }
+      const appleTermEnv = { TERM_PROGRAM: "Apple_Terminal", TERM: "xterm-256color" }
+
+      expect(detectNerdFontSupport(newTermEnv, "darwin", fakeHome)).toBe(true)
+      expect(detectNerdFontSupport(appleTermEnv, "darwin", fakeHome)).toBe(false)
+
+      // Unsupported terminal always resolves false even if config saved true, and hides toggle-icons
+      const config = { nerdIconsByTerm: { apple_terminal: true, "brand-new-term": false } }
+      expect(resolveNerdIcons(config, appleTermEnv, "darwin", fakeHome)).toBe(false)
+      expect(resolveNerdIcons(config, newTermEnv, "darwin", fakeHome)).toBe(false)
+      expect(filterCommands("", false).some((c) => c.id === "toggle-icons")).toBe(false)
+      expect(filterCommands("", true).some((c) => c.id === "toggle-icons")).toBe(true)
+      // Configuring a Nerd Font in Apple_Terminal preferences enables it
+      writeFileSync(
+        join(prefsDir, "com.apple.Terminal.plist"),
+        "bplist00...JetBrainsMonoNF-Regular...",
+      )
+      expect(detectNerdFontSupport(appleTermEnv, "darwin", fakeHome)).toBe(true)
+    } finally {
+      rmSync(fakeHome, { recursive: true, force: true })
+    }
   })
 })

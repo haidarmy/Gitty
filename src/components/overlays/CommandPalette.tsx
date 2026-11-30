@@ -88,10 +88,13 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "quit", section: "View & Theme", label: "Quit Gitty", shortcut: "q" },
 ]
 
-export function filterCommands(query: string): CommandItem[] {
+export function filterCommands(query: string, supportsNerdFonts = true): CommandItem[] {
+  const available = supportsNerdFonts
+    ? COMMAND_ITEMS
+    : COMMAND_ITEMS.filter((item) => item.id !== "toggle-icons")
   const q = query.trim().toLowerCase()
-  if (!q) return [...COMMAND_ITEMS]
-  return COMMAND_ITEMS.filter(
+  if (!q) return [...available]
+  return available.filter(
     (item) =>
       item.label.toLowerCase().includes(q) ||
       item.shortcut.toLowerCase().includes(q) ||

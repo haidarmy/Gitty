@@ -155,42 +155,83 @@ export function getFolderIcon(collapsed: boolean, folderName: string, nerdIcons 
   }
 }
 
-const BUILTIN_NERD_TERMS = ["ghostty", "kitty", "wezterm", "rio", "warp"]
 const NERD_FONT_FILE_RE = /nerd|NFM|NF-|SymbolsNerdFont/i
 
-export function detectNerdFontSupport(): boolean {
-  if (process.env.GITTY_ICONS === "0" || process.env.NERD_FONT === "0") return false
-  if (process.env.GITTY_ICONS === "1" || process.env.NERD_FONT === "1") return true
+export function getTerminalKey(env: NodeJS.ProcessEnv = process.env): string {
+  return (env.TERM_PROGRAM || env.TERM || "unknown").trim().toLowerCase()
+}
 
-  const term = `${process.env.TERM_PROGRAM ?? ""} ${process.env.TERM ?? ""}`.toLowerCase()
-  if (BUILTIN_NERD_TERMS.some((t) => term.includes(t))) {
-    return true
+function fileContainsNerdFont(filePath: string): boolean {
+  try {
+    return NERD_FONT_FILE_RE.test(readFileSync(filePath, "latin1"))
+  } catch {
+    return false
+  }
+}
+
+export function detectNerdFontSupport(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  home: string = homedir(),
+): boolean {
+  if (env.GITTY_ICONS === "0" || env.NERD_FONT === "0") return false
+  if (env.GITTY_ICONS === "1" || env.NERD_FONT === "1") return true
+
+  const termProgram = (env.TERM_PROGRAM ?? "").trim().toLowerCase()
+  if (platform === "darwin") {
+    if (termProgram === "apple_terminal") {
+      return fileContainsNerdFont(join(home, "Library", "Preferences", "com.apple.Terminal.plist"))
+    }
+    if (termProgram === "iterm.app") {
+      return fileContainsNerdFont(
+        join(home, "Library", "Preferences", "com.googlecode.iterm2.plist"),
+      )
+    }
+    if (termProgram === "vscode") {
+      return (
+        fileContainsNerdFont(
+          join(home, "Library", "Application Support", "Code", "User", "settings.json"),
+        ) ||
+        fileContainsNerdFont(
+          join(home, "Library", "Application Support", "Cursor", "User", "settings.json"),
+        )
+      )
+    }
   }
 
-  const fontDirs = [
-    join(homedir(), "Library", "Fonts"),
-    "/Library/Fonts",
-    join(homedir(), ".local", "share", "fonts"),
-    join(homedir(), ".fonts"),
-  ]
+  const termName = (env.TERM ?? "").trim().toLowerCase()
+  if (!termProgram && (!termName || termName === "dumb" || termName === "linux")) return false
+
+  const fontDirs =
+    platform === "darwin"
+      ? [join(home, "Library", "Fonts"), "/Library/Fonts"]
+      : [join(home, ".local", "share", "fonts"), join(home, ".fonts")]
   for (const dir of fontDirs) {
     try {
-      const entries = readdirSync(dir)
-      if (entries.some((f) => NERD_FONT_FILE_RE.test(f))) {
-        return true
-      }
+      if (readdirSync(dir).some((f) => NERD_FONT_FILE_RE.test(f))) return true
     } catch {
       // ignore missing font directory
     }
   }
-
   return false
 }
 
 export interface GittyUserConfig {
   themeName?: string
   themeMode?: ThemeMode
-  nerdIcons?: boolean
+  nerdIconsByTerm?: Record<string, boolean>
+}
+
+export function resolveNerdIcons(
+  config: GittyUserConfig,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  home: string = homedir(),
+): boolean {
+  if (!detectNerdFontSupport(env, platform, home)) return false
+  const saved = config.nerdIconsByTerm?.[getTerminalKey(env)]
+  if (typeof saved === "boolean") return saved
+  return true
 }
 
 const CONFIG_DIR = join(homedir(), ".config", "gitty")
