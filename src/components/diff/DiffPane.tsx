@@ -14,7 +14,12 @@ import { SECTION_META } from "../../tree/rows"
 import { ConflictPane } from "../conflict/ConflictPane"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 import { FileHeader } from "./FileHeader"
-import { ImageDiffPanel } from "./ImageDiffPanel"
+import { ImageDiffPair } from "./ImageDiffPair"
+import {
+  getInlineTreeSitterClient,
+  PLAINTEXT_FILETYPE,
+  useInlineWordHighlights,
+} from "./inlineWords"
 
 export interface DiffPaneProps {
   entry: GitFileEntry | undefined
@@ -105,11 +110,27 @@ export function DiffPane({
           : "WORKING"
 
   const filetype = entry ? pathToFiletype(entry.path) : undefined
+  const inlineTreeSitterClient = getInlineTreeSitterClient()
 
   const [imageProtocol, setImageProtocol] = useState<ImageRenderProtocol>("auto")
   const [imageErrors, setImageErrors] = useState<{ before?: string; after?: string }>({})
   const isConflict = source.mode === "working" && entry?.section === "conflicts"
   const imageDiff = isConflict ? conflict?.conflictFile?.stages.imageDiff : patch?.imageDiff
+  const showingDiff =
+    !isConflict &&
+    !(imageDiff && (imageDiff.before || imageDiff.after)) &&
+    Boolean(entry && patch && !patch.empty && !entry.binary && !patch.binary)
+  useInlineWordHighlights({
+    diffRef,
+    patchText: patch?.patch,
+    showingDiff,
+    view: effectiveView,
+    wrapMode,
+    filetype,
+    addedWordBg: theme.diffAddedWordBg,
+    removedWordBg: theme.diffRemovedWordBg,
+  })
+
   useEffect(() => {
     setImageErrors({})
   }, [imageDiff])
@@ -183,42 +204,14 @@ export function DiffPane({
       ) : null}
 
       {imageDiff && (imageDiff.before || imageDiff.after) ? (
-        <box
-          flexGrow={1}
-          minHeight={0}
-          flexDirection={
-            imageDiff.before && imageDiff.after && effectiveView === "split" ? "row" : "column"
-          }
-          padding={1}
-          gap={1}
-          backgroundColor={theme.diffContextBg}
-        >
-          {imageDiff.before ? (
-            <ImageDiffPanel
-              label={imageDiff.after ? "- BEFORE" : "- DELETED"}
-              side={imageDiff.before}
-              accentColor={theme.diffRemoved}
-              protocol={imageProtocol}
-              theme={theme}
-              renderError={imageErrors.before}
-              onRenderError={(msg) => setImageErrors((prev) => ({ ...prev, before: msg }))}
-            />
-          ) : null}
-          {imageDiff.after ? (
-            <ImageDiffPanel
-              label={imageDiff.before ? "+ AFTER" : "+ ADDED"}
-              side={imageDiff.after}
-              deltaBytes={
-                imageDiff.before ? imageDiff.after.byteSize - imageDiff.before.byteSize : undefined
-              }
-              accentColor={theme.diffAdded}
-              protocol={imageProtocol}
-              theme={theme}
-              renderError={imageErrors.after}
-              onRenderError={(msg) => setImageErrors((prev) => ({ ...prev, after: msg }))}
-            />
-          ) : null}
-        </box>
+        <ImageDiffPair
+          imageDiff={imageDiff}
+          effectiveView={effectiveView}
+          imageProtocol={imageProtocol}
+          theme={theme}
+          imageErrors={imageErrors}
+          onImageError={(side, msg) => setImageErrors((prev) => ({ ...prev, [side]: msg }))}
+        />
       ) : (
         <box flexGrow={1} minHeight={0} position="relative">
           <scrollbox
@@ -277,7 +270,8 @@ export function DiffPane({
               diff={patch.patch}
               view={effectiveView}
               syncScroll={true}
-              filetype={filetype}
+              filetype={filetype ?? PLAINTEXT_FILETYPE}
+              treeSitterClient={inlineTreeSitterClient}
               syntaxStyle={syntaxStyle}
               showLineNumbers={true}
               wrapMode={wrapMode}

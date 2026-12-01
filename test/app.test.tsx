@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
+import { getTheme } from "../src/theme"
 import { cleanupTestHarness, createSampleRepo, tempDirs, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
@@ -222,6 +223,84 @@ describe("App TUI integration", () => {
       const after = borderX(setup.captureCharFrame())
       expect(after).toBeGreaterThan(before)
       expect(setup.captureCharFrame()).toContain("widget.ts")
+    } finally {
+      await setup.dispose()
+    }
+  })
+
+  test("renders exact word-level diff background emphasis on changed words in split and unified views", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "gitty-worddiff-"))
+    tempDirs.push(dir)
+    await execGit(dir, ["init", "-b", "main"], { readonly: false })
+    await execGit(dir, ["config", "user.email", "test@example.com"], { readonly: false })
+    await execGit(dir, ["config", "user.name", "Gitty UI Test"], { readonly: false })
+    writeFileSync(join(dir, "Button.tsx"), "export const view = () => <Button>Simpan</Button>\n")
+    writeFileSync(join(dir, "notes.txt"), "Label: Simpan\n")
+    await execGit(dir, ["add", "."], { readonly: false })
+    await execGit(dir, ["commit", "-m", "initial"], { readonly: false })
+    writeFileSync(join(dir, "Button.tsx"), "export const view = () => <Button>Save</Button>\n")
+    writeFileSync(join(dir, "notes.txt"), "Label: Save\n")
+
+    const theme = getTheme("opencode", "dark")
+    const toHex = (rgba: { toInts: () => [number, number, number, number] }) => {
+      const [r, g, b] = rgba.toInts()
+      return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`
+    }
+    const findWordBg = (setup: Awaited<ReturnType<typeof testRender>>, word: string) => {
+      for (const line of setup.captureSpans().lines) {
+        const span = line.spans.find((s) => s.text.includes(word))
+        if (span && span.text === word) return toHex(span.bg)
+      }
+      return undefined
+    }
+
+    const repo = await resolveRepo(dir)
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 24 })
+    try {
+      await waitForUi(setup, (f) => f.includes("Button.tsx") && f.includes("Simpan") && f.includes("Save"))
+      const deadline = Date.now() + 3000
+      while (Date.now() < deadline) {
+        await setup.renderOnce()
+        if (findWordBg(setup, "Simpan") === theme.diffRemovedWordBg && findWordBg(setup, "Save") === theme.diffAddedWordBg) {
+          break
+        }
+        await Bun.sleep(15)
+      }
+      expect(findWordBg(setup, "Simpan")).toBe(theme.diffRemovedWordBg)
+      expect(findWordBg(setup, "Save")).toBe(theme.diffAddedWordBg)
+
+      // Unchanged JSX wrapper stays on subtle line background, not word background
+      const buttonLine = setup.captureSpans().lines.find((l) => l.spans.some((s) => s.text === "Simpan"))
+      const closingSpan = buttonLine?.spans.find((s) => s.text.includes("</"))
+      expect(closingSpan ? toHex(closingSpan.bg) : undefined).toBe(theme.diffRemovedBg)
+
+      // Switch to unified view and verify word emphasis remains exact
+      setup.mockInput.pressKey("v")
+      await waitForUi(setup, (f) => f.includes("[unified]"))
+      const unifiedDeadline = Date.now() + 3000
+      while (Date.now() < unifiedDeadline) {
+        await setup.renderOnce()
+        if (findWordBg(setup, "Simpan") === theme.diffRemovedWordBg && findWordBg(setup, "Save") === theme.diffAddedWordBg) {
+          break
+        }
+        await Bun.sleep(15)
+      }
+      expect(findWordBg(setup, "Simpan")).toBe(theme.diffRemovedWordBg)
+      expect(findWordBg(setup, "Save")).toBe(theme.diffAddedWordBg)
+
+      // Switch to plain-text file (notes.txt) and verify word emphasis works without tree-sitter parser
+      setup.mockInput.pressKey("j")
+      await waitForUi(setup, (f) => f.includes("Label: Save"))
+      const txtDeadline = Date.now() + 3000
+      while (Date.now() < txtDeadline) {
+        await setup.renderOnce()
+        if (findWordBg(setup, "Simpan") === theme.diffRemovedWordBg && findWordBg(setup, "Save") === theme.diffAddedWordBg) {
+          break
+        }
+        await Bun.sleep(15)
+      }
+      expect(findWordBg(setup, "Simpan")).toBe(theme.diffRemovedWordBg)
+      expect(findWordBg(setup, "Save")).toBe(theme.diffAddedWordBg)
     } finally {
       await setup.dispose()
     }

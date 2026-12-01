@@ -2,6 +2,7 @@ import { RGBA, SyntaxStyle, type CliRenderer } from "@opentui/core"
 import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { deriveWordDiffBg, ensureLineNumberContrast } from "./themeColor"
 import opencodeJson from "./themes/opencode.json"
 
 export type ThemeMode = "dark" | "light"
@@ -49,6 +50,8 @@ export interface Theme {
   diffHighlightRemoved: string
   diffAddedBg: string
   diffRemovedBg: string
+  diffAddedWordBg: string
+  diffRemovedWordBg: string
   diffContextBg: string
   diffLineNumber: string
   diffAddedLineNumberBg: string
@@ -152,25 +155,6 @@ function resolveHex(
   return resolveHex(themeJson, value[mode] ?? value.dark ?? value.light, mode, fallback, depth + 1)
 }
 
-function relativeLuminance(hex: string): number {
-  const n = Number.parseInt(hex.slice(1), 16)
-  const chan = (shift: number) => {
-    const c = ((n >> shift) & 255) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * chan(16) + 0.7152 * chan(8) + 0.0722 * chan(0)
-}
-
-function contrastRatio(a: string, b: string): number {
-  const la = relativeLuminance(a)
-  const lb = relativeLuminance(b)
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
-}
-
-function ensureLineNumberContrast(lineNum: string, textMuted: string, bg: string): string {
-  return contrastRatio(lineNum, bg) >= 2.5 ? lineNum : textMuted
-}
-
 export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
   const json = loadThemeJson(name)
   const t = json.theme
@@ -195,6 +179,10 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
     backgroundPanel,
   )
   const rawLineNumber = resolveHex(json, t.diffLineNumber ?? t.textMuted, mode, fb.diffLineNumber)
+  const diffAdded = resolveHex(json, t.diffAdded ?? t.success, mode, fb.diffAdded)
+  const diffRemoved = resolveHex(json, t.diffRemoved ?? t.error, mode, fb.diffRemoved)
+  const diffAddedBg = resolveHex(json, t.diffAddedBg, mode, fb.diffAddedBg)
+  const diffRemovedBg = resolveHex(json, t.diffRemovedBg, mode, fb.diffRemovedBg)
 
   return {
     background,
@@ -213,8 +201,8 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
     warning: resolveHex(json, t.warning, mode, fb.warning),
     success: resolveHex(json, t.success, mode, fb.success),
     info: resolveHex(json, t.info, mode, fb.info),
-    diffAdded: resolveHex(json, t.diffAdded ?? t.success, mode, fb.diffAdded),
-    diffRemoved: resolveHex(json, t.diffRemoved ?? t.error, mode, fb.diffRemoved),
+    diffAdded,
+    diffRemoved,
     diffContext: resolveHex(json, t.diffContext ?? t.textMuted, mode, fb.diffContext),
     diffHunkHeader: resolveHex(json, t.diffHunkHeader ?? t.textMuted, mode, fb.diffHunkHeader),
     diffHighlightAdded: resolveHex(
@@ -229,8 +217,20 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
       mode,
       fb.diffHighlightRemoved,
     ),
-    diffAddedBg: resolveHex(json, t.diffAddedBg, mode, fb.diffAddedBg),
-    diffRemovedBg: resolveHex(json, t.diffRemovedBg, mode, fb.diffRemovedBg),
+    diffAddedBg,
+    diffRemovedBg,
+    diffAddedWordBg: resolveHex(
+      json,
+      t.diffAddedWordBg,
+      mode,
+      deriveWordDiffBg(diffAddedBg, diffAdded, text, diffContextBg),
+    ),
+    diffRemovedWordBg: resolveHex(
+      json,
+      t.diffRemovedWordBg,
+      mode,
+      deriveWordDiffBg(diffRemovedBg, diffRemoved, text, diffContextBg),
+    ),
     diffContextBg,
     diffLineNumber: ensureLineNumberContrast(rawLineNumber, textMuted, diffContextBg),
     diffAddedLineNumberBg: resolveHex(
@@ -282,6 +282,8 @@ const DEFAULT_DARK: Theme = {
   diffHighlightRemoved: "#e26a75",
   diffAddedBg: "#20303b",
   diffRemovedBg: "#37222c",
+  diffAddedWordBg: "#347672",
+  diffRemovedWordBg: "#732d3c",
   diffContextBg: "#141414",
   diffLineNumber: "#8f8f8f",
   diffAddedLineNumberBg: "#1b2b34",
@@ -322,6 +324,8 @@ const DEFAULT_LIGHT: Theme = {
   diffHighlightRemoved: "#f52a65",
   diffAddedBg: "#d5e5d5",
   diffRemovedBg: "#f7d8db",
+  diffAddedWordBg: "#88b5a2",
+  diffRemovedWordBg: "#e296a2",
   diffContextBg: "#fafafa",
   diffLineNumber: "#595959",
   diffAddedLineNumberBg: "#c5d5c5",
