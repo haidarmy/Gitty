@@ -53,6 +53,7 @@ export interface UseWorkingActionsOptions {
   onResolveAllConflicts?: (choice: "current" | "incoming", entry: GitFileEntry) => Promise<void>
   onOpenEditor?: (entry: GitFileEntry) => void
   onRevealFile?: (entry: GitFileEntry) => void
+  onCopyRelativePath?: (entry: GitFileEntry) => void
 }
 
 export interface WorkingActionsApi {
@@ -81,7 +82,7 @@ export function useWorkingActions({
   overlay, setOverlay, commitMessage, setCommitMessage, commitFocused, setCommitFocused,
   setSidebarOverride, setFilterOpen, setFocusPane, blurInputs, showToast, refreshFiles,
   reloadPatch, recordChunkAction, clearChunkUndo, onResolveAllConflicts,
-  onOpenEditor, onRevealFile,
+  onOpenEditor, onRevealFile, onCopyRelativePath,
 }: UseWorkingActionsOptions): WorkingActionsApi {
   const stagedCount = useMemo(
     () => files.filter((f) => f.section === "staged").length,
@@ -218,11 +219,12 @@ export function useWorkingActions({
       setOverlay(null)
       if (action === "open-editor") { onOpenEditor?.(entry); return }
       if (action === "reveal") { onRevealFile?.(entry); return }
+      if (action === "copy-relative-path") { onCopyRelativePath?.(entry); return }
       if (action === "accept-current") { void onResolveAllConflicts?.("current", entry); return }
       if (action === "accept-incoming") { void onResolveAllConflicts?.("incoming", entry); return }
       void handleToggleStage(entry)
     },
-    [handleToggleStage, onOpenEditor, onResolveAllConflicts, onRevealFile, setOverlay],
+    [handleToggleStage, onCopyRelativePath, onOpenEditor, onResolveAllConflicts, onRevealFile, setOverlay],
   )
   const handleOpenChunkMenu = useCallback(
     (x: number, y: number, targetChunk?: DiffChunk) => {

@@ -6,7 +6,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { getRevealLabel } from "../src/components/overlays/ContextMenu"
 import { loadStashes } from "../src/git/stash"
 import { cleanupTestHarness, tempDirs, waitForUi } from "./helpers"
 
@@ -152,12 +151,16 @@ describe("App stash workflow", () => {
         const alphaColumn = line.indexOf("alpha.ts")
         return alphaColumn >= 0 && alphaColumn < 30
       })
-      console.log(`PTY sidebar alpha row: ${alphaRow}`)
       expect(alphaRow).toBeGreaterThanOrEqual(0)
       await setup.mockMouse.click(4, alphaRow, MouseButtons.RIGHT)
       const menu = await waitForUi(setup, (f) => f.includes("Apply File Changes"))
-      expect(menu).toContain("Open in Editor")
-      expect(menu).toContain(getRevealLabel())
+      expect(menu).toContain("Copy Relative Path")
+      expect(menu).not.toContain("Open in Editor")
+      expect(menu).not.toContain("Reveal in")
+      setup.mockInput.pressKey("c")
+      await waitForUi(setup, (f) => f.includes("Copied alpha.ts"))
+      await setup.mockMouse.click(4, alphaRow, MouseButtons.RIGHT)
+      await waitForUi(setup, (f) => f.includes("Apply File Changes"))
       setup.mockInput.pressEnter()
 
       const working = await waitForUi(

@@ -26,6 +26,7 @@ describe("App TUI integration", () => {
       const stagedMenu = await waitForUi(setup, (f) => f.includes("Unstage Changes"))
       expect(stagedMenu).toContain("Open in Editor")
       expect(stagedMenu).toContain(getRevealLabel())
+      expect(stagedMenu).toContain("Copy Relative Path")
       expect(stagedMenu).not.toContain("Discard Changes")
       setup.mockInput.pressEscape()
       await waitForUi(setup, (f) => !f.includes("Unstage Changes"))
@@ -40,6 +41,7 @@ describe("App TUI integration", () => {
       expect(unstagedMenu).toContain("▸ Stage Changes")
       expect(unstagedMenu).toContain("Open in Editor")
       expect(unstagedMenu).toContain(getRevealLabel())
+      expect(unstagedMenu).toContain("Copy Relative Path")
       // Hovering over the second menu item (row 16) moves the highlight to Discard Changes...
       await setup.mockMouse.moveTo(8, 16)
       const hoveredMenu = await waitForUi(setup, (f) => f.includes("▸ Discard Changes..."))
@@ -48,6 +50,12 @@ describe("App TUI integration", () => {
       // Trigger discard from menu -> opens DiscardConfirmModal
       setup.mockInput.pressEnter()
       await waitForUi(setup, (f) => f.includes("Discard unstaged changes?"))
+      setup.mockInput.pressEscape()
+      await waitForUi(setup, (f) => !f.includes("Discard unstaged changes?"))
+      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      await waitForUi(setup, (f) => f.includes("Copy Relative Path"))
+      setup.mockInput.pressKey("c")
+      await waitForUi(setup, (f) => f.includes("Copied beta.ts"))
     } finally {
       await setup.dispose()
     }

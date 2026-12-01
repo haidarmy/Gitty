@@ -14,6 +14,7 @@ import { useSidebarNav } from "./hooks/useSidebarNav"
 import { useWorkspaceRepos } from "./hooks/useWorkspaceRepos"
 import { useStashes } from "./hooks/useStashes"
 import { useSidebarResize } from "./hooks/useSidebarResize"
+import { useCopyRelativePath } from "./hooks/useCopyRelativePath"
 import { useWorkingActions } from "./hooks/useWorkingActions"
 import type { OverlayState } from "./hooks/types"
 import { buildKeyboardContext } from "./keyboard/context"
@@ -64,6 +65,7 @@ export function App({
   const selectedRowIdRef = useRef<string | undefined>(undefined)
   const handleOpenEditorRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
   const handleRevealFileRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
+  const handleCopyRelativePathRef = useRef<(entry: GitFileEntry) => void>(() => {})
 
   const sidebarVisible = sidebarOverride ?? termWidth >= AUTO_HIDE_SIDEBAR_WIDTH
   const sidebarResize = useSidebarResize({ termWidth, visible: sidebarVisible })
@@ -166,6 +168,7 @@ export function App({
     clearChunkUndo: chunkUndo.clearChunkUndo,
     onOpenEditor: (entry) => void handleOpenEditorRef.current(entry),
     onRevealFile: (entry) => void handleRevealFileRef.current(entry),
+    onCopyRelativePath: (entry) => handleCopyRelativePathRef.current(entry),
     onResolveAllConflicts: (choice, entry) => conflict.resolveAllConflicts(choice, entry),
   })
 
@@ -228,6 +231,7 @@ export function App({
   }, [repo.root, showToast])
   handleOpenEditorRef.current = handleOpenEditor
   handleRevealFileRef.current = handleRevealFile
+  handleCopyRelativePathRef.current = useCopyRelativePath(renderer, showToast)
 
   const stashes = useStashes({
     repoRoot: repo.root, source, setSource, overlay, setOverlay, blurInputs,

@@ -9,13 +9,13 @@ export type FileContextMenuActionId =
   | "stage"
   | "unstage"
   | "discard"
+  | "copy-relative-path"
   | "open-editor"
   | "reveal"
   | "accept-current"
   | "accept-incoming"
-
 export type ChunkContextMenuActionId = "stage" | "unstage" | "discard" | "open-editor" | "reveal"
-export type StashFileContextMenuActionId = "apply-file" | "open-editor" | "reveal"
+export type StashFileContextMenuActionId = "apply-file" | "copy-relative-path"
 export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
   id: T
   label: string
@@ -32,8 +32,7 @@ export function getRevealLabel(platform: NodeJS.Platform = process.platform): st
 export function getStashFileContextMenuItems(): ContextMenuItem<StashFileContextMenuActionId>[] {
   return [
     { id: "apply-file", label: "Apply File Changes", shortcut: "a", danger: false },
-    { id: "open-editor", label: "Open in Editor", shortcut: "e", danger: false },
-    { id: "reveal", label: getRevealLabel(), shortcut: "f", danger: false },
+    { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
   ]
 }
 
@@ -52,12 +51,14 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
       { id: "accept-incoming", label: "Accept All Incoming", shortcut: "2", danger: false },
       { id: "stage", label: "Mark Resolved (Stage)", shortcut: "s", danger: false },
       { id: "discard", label: "Reset Conflict Markers...", shortcut: "x", danger: true },
+      { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
       ...commonFileActions(),
     ]
   }
   if (entry.section === "staged") {
     return [
       { id: "unstage", label: "Unstage Changes", shortcut: "s", danger: false },
+      { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
       ...commonFileActions(),
     ]
   }
@@ -74,6 +75,7 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
       shortcut: "x",
       danger: true,
     },
+    { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
     ...commonFileActions(),
   ]
 }

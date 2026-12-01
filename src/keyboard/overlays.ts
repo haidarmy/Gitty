@@ -35,8 +35,8 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
       void ctx.stashes.applyStashFileChanges(overlay.entry)
       return true
     }
-    if (key.name === "e" || key.name === "f") {
-      ctx.handleContextMenuAction(overlay.entry, key.name === "e" ? "open-editor" : "reveal")
+    if (key.name === "c") {
+      ctx.handleContextMenuAction(overlay.entry, "copy-relative-path")
       return true
     }
     return true
@@ -91,6 +91,10 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     if (key.name === "e" || key.name === "f") {
       const target = items.find((i) => i.id === (key.name === "e" ? "open-editor" : "reveal"))
       if (target) ctx.handleContextMenuAction(overlay.entry, target.id)
+      return true
+    }
+    if (key.name === "c") {
+      ctx.handleContextMenuAction(overlay.entry, "copy-relative-path")
       return true
     }
     return true
