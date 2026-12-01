@@ -2,6 +2,7 @@ import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { loadMergeState } from "../git/conflicts"
 import { loadFilePatch } from "../git/patch"
+import { loadStashFiles } from "../git/stash"
 import { loadRefFiles, loadWorkingFiles } from "../git/status"
 import type { DiffSource, GitFileEntry, MergeState, PatchResult, RepoContext } from "../git/types"
 import { computeDiffChunks, computeHunkOffsets } from "../tree/chunks"
@@ -41,6 +42,7 @@ export interface RepoFilesApi {
   reloadPatch: () => void
   resetPatch: () => void
   refreshFiles: RefreshFiles
+  setNextPreferredId: (id: string | undefined) => void
   diffChunks: DiffChunk[]
   hunkOffsets: number[]
   hunkCount: number
@@ -74,7 +76,7 @@ export function useRepoFiles({
   const filesReqIdRef = useRef<number>(0)
   const patchReqIdRef = useRef<number>(0)
   const loadedPatchKeyRef = useRef<string | undefined>(undefined)
-
+  const nextPreferredIdRef = useRef<string | undefined>(undefined)
   const refreshFiles = useCallback(
     async (
       preserveSelection = true,
@@ -90,7 +92,9 @@ export function useRepoFiles({
         const [loaded, nextMergeState] =
           targetSource.mode === "working"
             ? await Promise.all([loadWorkingFiles(repo.root), loadMergeState(repo.root)])
-            : [await loadRefFiles(repo.root, targetSource), undefined]
+            : targetSource.mode === "stash"
+              ? [await loadStashFiles(repo.root, targetSource), undefined]
+              : [await loadRefFiles(repo.root, targetSource), undefined]
         if (reqId !== filesReqIdRef.current) return
         setFiles(loaded)
         setMergeState(nextMergeState)
@@ -134,10 +138,15 @@ export function useRepoFiles({
     [repo.root, showToast, source, activeEntryRef, selectedRowIdRef, setSelectedRowId],
   )
 
-  useEffect(() => {
-    void refreshFiles(false, source)
-  }, [source, refreshFiles])
+  const setNextPreferredId = useCallback((id: string | undefined) => {
+    nextPreferredIdRef.current = id
+  }, [])
 
+  useEffect(() => {
+    const preferredId = nextPreferredIdRef.current
+    nextPreferredIdRef.current = undefined
+    void refreshFiles(false, source, false, preferredId)
+  }, [source, refreshFiles])
   const reloadPatch = useCallback(() => {
     setPatchReloadTick((t) => t + 1)
   }, [])
@@ -161,7 +170,12 @@ export function useRepoFiles({
       return
     }
 
-    const sourceKey = source.mode === "working" ? "working" : source.range
+    const sourceKey =
+      source.mode === "working"
+        ? "working"
+        : source.mode === "stash"
+          ? `stash:${source.oid}`
+          : source.range
     const nextKey = `${sourceKey}:${activeEntry.id}`
     const isNewTarget = loadedPatchKeyRef.current !== nextKey
     if (isNewTarget) {
@@ -239,6 +253,7 @@ export function useRepoFiles({
     reloadPatch,
     resetPatch,
     refreshFiles,
+    setNextPreferredId,
     diffChunks,
     hunkOffsets,
     hunkCount,

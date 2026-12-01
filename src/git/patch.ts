@@ -50,6 +50,45 @@ export async function loadFilePatch(
       )
       rawPatch = res.stdout
     }
+  } else if (source.mode === "stash") {
+    if (entry.section === "untracked") {
+      const res = await execGit(root, [
+        "diff-tree",
+        "-p",
+        "--root",
+        "--no-commit-id",
+        "--no-color",
+        "--no-ext-diff",
+        "-U999999",
+        `${source.oid}^3`,
+        "--",
+        entry.path,
+      ])
+      rawPatch = res.stdout
+    } else {
+      const res = await execGit(
+        root,
+        ["diff", "--no-color", "--no-ext-diff", "-U999999", `${source.oid}^1`, source.oid, "--", entry.path],
+        { allowExitCodes: [0, 128] },
+      )
+      if (res.exitCode !== 0) {
+        const fallback = await execGit(root, [
+          "diff-tree",
+          "-p",
+          "--root",
+          "--no-commit-id",
+          "--no-color",
+          "--no-ext-diff",
+          "-U999999",
+          source.oid,
+          "--",
+          entry.path,
+        ])
+        rawPatch = fallback.stdout
+      } else {
+        rawPatch = res.stdout
+      }
+    }
   } else {
     const res = await execGit(
       root,

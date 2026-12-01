@@ -13,6 +13,7 @@ export type FileStatus = "M" | "A" | "D" | "R" | "C" | "U" | "?"
 export type DiffSource =
   | { mode: "working" }
   | { mode: "ref"; ref: string; range: string; label: string; kind: "branch" | "commit" }
+  | { mode: "stash"; ref: string; oid: string; label: string }
 
 export interface GitFileEntry {
   id: string
@@ -53,6 +54,14 @@ export interface GitRefItem {
   label: string
   kind: "branch" | "commit"
   detail: string
+}
+
+export interface GitStashItem {
+  index: number
+  ref: string
+  oid: string
+  message: string
+  relTime: string
 }
 
 export interface BinaryImageSide {

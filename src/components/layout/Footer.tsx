@@ -1,15 +1,28 @@
+import type { DiffSource } from "../../git/types"
 import type { Theme } from "../../theme"
 import { StatusHints } from "./StatusHints"
 
 export interface FooterProps {
   theme: Theme
+  sourceMode: DiffSource["mode"]
   toast: { text: string; kind: "info" | "error" } | null
   focusPane: "sidebar" | "diff"
   onOpenCommandPalette: () => void
+  onOpenStashPicker: () => void
+  onQuitStashMode: () => void
   onExit: () => void
 }
 
-export function Footer({ theme, toast, focusPane, onOpenCommandPalette, onExit }: FooterProps) {
+export function Footer({
+  theme,
+  sourceMode,
+  toast,
+  focusPane,
+  onOpenCommandPalette,
+  onOpenStashPicker,
+  onQuitStashMode,
+  onExit,
+}: FooterProps) {
   return (
     <box
       height={1}
@@ -27,7 +40,10 @@ export function Footer({ theme, toast, focusPane, onOpenCommandPalette, onExit }
       ) : (
         <StatusHints
           theme={theme}
+          sourceMode={sourceMode}
           onOpenCommandPalette={onOpenCommandPalette}
+          onOpenStashPicker={onOpenStashPicker}
+          onQuitStashMode={onQuitStashMode}
           onExit={onExit}
         />
       )}

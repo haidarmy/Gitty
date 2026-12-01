@@ -1,5 +1,5 @@
-import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
-import type { SidebarRow, SidebarViewMode } from "./types"
+import type { DiffSource, FileSection, GitFileEntry, GitStashItem } from "../git/types"
+import type { FileTreeNode, SidebarRow, SidebarViewMode, StashPickerRow } from "./types"
 
 export const SECTION_META: Record<FileSection, { label: string; badge: string }> = {
   conflicts: { label: "MERGE CHANGES", badge: "CONFLICT" },
@@ -24,11 +24,10 @@ function splitPath(p: string): { dir: string; base: string; parts: string[] } {
   return { dir, base, parts }
 }
 
-function buildSectionTreeRows(
-  section: FileSection,
+function buildFileTreeNodes(
   entries: readonly GitFileEntry[],
-  collapsedDirs: ReadonlySet<string>,
-): SidebarRow[] {
+  isCollapsedDir: (dirPath: string) => boolean,
+): FileTreeNode[] {
   const root: DirNode = { name: "", path: "", dirs: new Map(), files: [] }
 
   for (const entry of entries) {
@@ -47,7 +46,7 @@ function buildSectionTreeRows(
     curr.files.push(entry)
   }
 
-  const rows: SidebarRow[] = []
+  const nodes: FileTreeNode[] = []
 
   function compactDir(node: DirNode): DirNode {
     while (node.dirs.size === 1 && node.files.length === 0) {
@@ -62,41 +61,170 @@ function buildSectionTreeRows(
     return node
   }
 
-  function walk(node: DirNode, depth: number): void {
+  function walk(node: DirNode, depth: number, parentDirPath?: string): void {
     const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name))
     for (const rawDir of sortedDirs) {
       const dir = compactDir(rawDir)
-      const dirId = `dir:${section}:${dir.path}`
-      const isCollapsed = collapsedDirs.has(`${section}:${dir.path}`) || collapsedDirs.has(dirId)
-      rows.push({
+      const collapsed = isCollapsedDir(dir.path)
+      nodes.push({
         kind: "dir",
-        id: dirId,
-        section,
         dirPath: dir.path,
         name: dir.name,
         depth,
-        collapsed: isCollapsed,
+        collapsed,
+        parentDirPath,
       })
-      if (!isCollapsed) {
-        walk(dir, depth + 1)
+      if (!collapsed) {
+        walk(dir, depth + 1, dir.path)
       }
     }
 
     const sortedFiles = [...node.files].sort((a, b) => a.path.localeCompare(b.path))
     for (const entry of sortedFiles) {
       const { dir, base } = splitPath(entry.path)
-      rows.push({
+      nodes.push({
         kind: "file",
-        id: entry.id,
         entry,
         depth,
         displayName: base,
         dirLabel: dir,
+        parentDirPath,
       })
     }
   }
 
   walk(root, 0)
+  return nodes
+}
+
+function buildSectionTreeRows(
+  section: FileSection,
+  entries: readonly GitFileEntry[],
+  collapsedDirs: ReadonlySet<string>,
+): SidebarRow[] {
+  return buildFileTreeNodes(
+    entries,
+    (dirPath) => collapsedDirs.has(`${section}:${dirPath}`) || collapsedDirs.has(`dir:${section}:${dirPath}`),
+  ).map((node) =>
+    node.kind === "dir"
+      ? {
+          kind: "dir",
+          id: `dir:${section}:${node.dirPath}`,
+          section,
+          dirPath: node.dirPath,
+          name: node.name,
+          depth: node.depth,
+          collapsed: node.collapsed,
+        }
+      : {
+          kind: "file",
+          id: node.entry.id,
+          entry: node.entry,
+          depth: node.depth,
+          displayName: node.displayName,
+          dirLabel: node.dirLabel,
+        },
+  )
+}
+
+export function buildStashPickerRows(
+  stashes: readonly GitStashItem[],
+  opts: {
+    query: string
+    expandedStashes: ReadonlySet<string>
+    stashFilesByOid: Readonly<Record<string, readonly GitFileEntry[]>>
+    loadingStashOids: ReadonlySet<string>
+    collapsedDirs: ReadonlySet<string>
+  },
+): StashPickerRow[] {
+  const q = opts.query.trim().toLowerCase()
+  const rows: StashPickerRow[] = []
+
+  for (const stash of stashes) {
+    const stashId = `stash:${stash.oid}:${stash.ref}`
+    const cached = opts.stashFilesByOid[stash.oid]
+    const loading = opts.loadingStashOids.has(stash.oid)
+    const expanded = opts.expandedStashes.has(stash.oid)
+    const stashMatches =
+      !q ||
+      stash.ref.toLowerCase().includes(q) ||
+      stash.message.toLowerCase().includes(q) ||
+      stash.relTime.toLowerCase().includes(q)
+    const matchingFiles =
+      q && cached
+        ? cached.filter(
+            (f) => f.path.toLowerCase().includes(q) || (f.oldPath ? f.oldPath.toLowerCase().includes(q) : false),
+          )
+        : undefined
+
+    let visibleEntries: readonly GitFileEntry[] | undefined
+    if (q) {
+      if (!stashMatches && (!expanded || !matchingFiles || matchingFiles.length === 0)) continue
+      visibleEntries = matchingFiles && matchingFiles.length > 0 ? matchingFiles : stashMatches ? cached : undefined
+    } else {
+      visibleEntries = cached
+    }
+
+    rows.push({
+      kind: "stash",
+      id: stashId,
+      stash,
+      expanded,
+      loading,
+      fileCount: cached?.length,
+    })
+
+    if (!expanded) continue
+
+    if (loading && !cached) {
+      rows.push({
+        kind: "status",
+        id: `stash-status:${stash.oid}`,
+        stash,
+        text: "Loading files…",
+        parentId: stashId,
+      })
+    } else if (visibleEntries && visibleEntries.length === 0) {
+      rows.push({
+        kind: "status",
+        id: `stash-status:${stash.oid}`,
+        stash,
+        text: "No changed files",
+        parentId: stashId,
+      })
+    } else if (visibleEntries) {
+      const nodes = buildFileTreeNodes(visibleEntries, (dirPath) =>
+        opts.collapsedDirs.has(`${stash.oid}:${dirPath}`),
+      )
+      for (const node of nodes) {
+        const parentId = node.parentDirPath ? `stash-dir:${stash.oid}:${node.parentDirPath}` : stashId
+        if (node.kind === "dir") {
+          rows.push({
+            kind: "dir",
+            id: `stash-dir:${stash.oid}:${node.dirPath}`,
+            stash,
+            dirPath: node.dirPath,
+            name: node.name,
+            depth: node.depth + 1,
+            collapsed: node.collapsed,
+            parentId,
+          })
+        } else {
+          rows.push({
+            kind: "file",
+            id: `stash-file:${stash.oid}:${node.entry.id}`,
+            stash,
+            entry: node.entry,
+            depth: node.depth + 1,
+            displayName: node.displayName,
+            dirLabel: node.dirLabel,
+            parentId,
+          })
+        }
+      }
+    }
+  }
+
   return rows
 }
 
@@ -118,16 +246,15 @@ export function buildSidebarRows(
     : files
 
   const rows: SidebarRow[] = []
-  const sections: readonly FileSection[] = opts.mode === "ref" ? ["changes"] : SECTION_ORDER
+  const isNonWorking = opts.mode !== "working"
+  const sections: readonly FileSection[] = isNonWorking ? ["changes"] : SECTION_ORDER
 
   for (const section of sections) {
-    const sectionFiles =
-      opts.mode === "ref" ? filtered : filtered.filter((f) => f.section === section)
+    const sectionFiles = isNonWorking ? filtered : filtered.filter((f) => f.section === section)
     if (sectionFiles.length === 0) continue
 
     const collapsed = opts.collapsedSections.has(section)
-    const label = opts.mode === "ref" ? "CHANGED FILES" : SECTION_META[section].label
-
+    const label = isNonWorking ? "CHANGED FILES" : SECTION_META[section].label
     rows.push({
       kind: "section",
       id: `section:${section}`,

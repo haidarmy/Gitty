@@ -1,7 +1,7 @@
 import { join } from "node:path"
 import { execGit } from "./exec"
 import { isImagePath } from "./binary"
-import type { DiffSource, FileStatus, GitFileEntry } from "./types"
+import type { DiffSource, FileSection, FileStatus, GitFileEntry } from "./types"
 
 const CONFLICT_CODES: Record<string, true> = {
   DD: true,
@@ -13,13 +13,13 @@ const CONFLICT_CODES: Record<string, true> = {
   UU: true,
 }
 
-interface NumstatInfo {
+export interface NumstatInfo {
   additions: number
   deletions: number
   binary: boolean
 }
 
-function parseNumstatZ(raw: string): Map<string, NumstatInfo> {
+export function parseNumstatZ(raw: string): Map<string, NumstatInfo> {
   const map = new Map<string, NumstatInfo>()
   if (!raw) return map
   const parts = raw.split("\0")
@@ -68,6 +68,59 @@ function normalizeStatusChar(c: string): FileStatus {
   }
   if (c === "T") return "M"
   return "M"
+}
+
+export function parseNameStatusZ(
+  raw: string,
+  stats: Map<string, NumstatInfo>,
+  section: FileSection,
+  statusOverride?: FileStatus,
+): GitFileEntry[] {
+  const tokens = raw.split("\0")
+  const entries: GitFileEntry[] = []
+  let i = 0
+  while (i < tokens.length) {
+    const rawStatus = tokens[i]
+    if (!rawStatus) {
+      i++
+      continue
+    }
+    const statusChar = rawStatus[0]!
+    if (statusChar === "R" || statusChar === "C") {
+      const oldPath = tokens[i + 1] ?? ""
+      const path = tokens[i + 2] ?? ""
+      if (path) {
+        const stat = stats.get(path)
+        entries.push({
+          id: `${section}:${path}`,
+          path,
+          oldPath: oldPath || undefined,
+          section,
+          status: statusOverride ?? normalizeStatusChar(statusChar),
+          additions: stat?.additions ?? 0,
+          deletions: stat?.deletions ?? 0,
+          binary: stat?.binary ?? false,
+        })
+      }
+      i += 3
+    } else {
+      const path = tokens[i + 1] ?? ""
+      if (path) {
+        const stat = stats.get(path)
+        entries.push({
+          id: `${section}:${path}`,
+          path,
+          section,
+          status: statusOverride ?? normalizeStatusChar(statusChar),
+          additions: stat?.additions ?? 0,
+          deletions: stat?.deletions ?? 0,
+          binary: stat?.binary ?? false,
+        })
+      }
+      i += 2
+    }
+  }
+  return entries
 }
 
 async function inspectUntrackedFile(root: string, relPath: string): Promise<NumstatInfo> {
@@ -217,49 +270,5 @@ export async function loadRefFiles(
   }
 
   const stats = parseNumstatZ(numstatRes.stdout)
-  const tokens = nameStatusRes.stdout.split("\0")
-  const entries: GitFileEntry[] = []
-  let i = 0
-  while (i < tokens.length) {
-    const rawStatus = tokens[i]
-    if (!rawStatus) {
-      i++
-      continue
-    }
-    const statusChar = rawStatus[0]!
-    if (statusChar === "R" || statusChar === "C") {
-      const oldPath = tokens[i + 1] ?? ""
-      const path = tokens[i + 2] ?? ""
-      if (path) {
-        const stat = stats.get(path)
-        entries.push({
-          id: `changes:${path}`,
-          path,
-          oldPath: oldPath || undefined,
-          section: "changes",
-          status: normalizeStatusChar(statusChar),
-          additions: stat?.additions ?? 0,
-          deletions: stat?.deletions ?? 0,
-          binary: stat?.binary ?? false,
-        })
-      }
-      i += 3
-    } else {
-      const path = tokens[i + 1] ?? ""
-      if (path) {
-        const stat = stats.get(path)
-        entries.push({
-          id: `changes:${path}`,
-          path,
-          section: "changes",
-          status: normalizeStatusChar(statusChar),
-          additions: stat?.additions ?? 0,
-          deletions: stat?.deletions ?? 0,
-          binary: stat?.binary ?? false,
-        })
-      }
-      i += 2
-    }
-  }
-  return entries
+  return parseNameStatusZ(nameStatusRes.stdout, stats, "changes")
 }

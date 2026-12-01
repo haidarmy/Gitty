@@ -124,6 +124,14 @@ export async function loadBinaryImageDiff(
     }
     if (entry.status !== "A") before = await readGitBlob(root, `${oldRev}:${oldPath}`)
     if (entry.status !== "D") after = await readGitBlob(root, `${right}:${path}`)
+  } else if (source.mode === "stash") {
+    if (entry.section === "untracked") {
+      before = undefined
+      after = await readGitBlob(root, `${source.oid}^3:${path}`)
+    } else {
+      if (entry.status !== "A") before = await readGitBlob(root, `${source.oid}^1:${oldPath}`)
+      if (entry.status !== "D") after = await readGitBlob(root, `${source.oid}:${path}`)
+    }
   } else if (entry.section === "staged") {
     if (entry.status !== "A") before = await readGitBlob(root, `HEAD:${oldPath}`)
     if (entry.status !== "D") after = await readGitBlob(root, `:${path}`)

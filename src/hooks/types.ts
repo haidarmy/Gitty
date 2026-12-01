@@ -1,4 +1,4 @@
-import type { GitFileEntry } from "../git/types"
+import type { GitFileEntry, GitStashItem } from "../git/types"
 import type { DiffChunk } from "../tree/types"
 
 export type OverlayState =
@@ -7,6 +7,10 @@ export type OverlayState =
   | { kind: "ref-picker" }
   | { kind: "repo-picker" }
   | { kind: "theme-picker"; previousTheme: string }
+  | { kind: "stash-picker" }
+  | { kind: "stash-actions"; stash: GitStashItem }
+  | { kind: "stash-rename"; stash: GitStashItem }
+  | { kind: "stash-drop"; stash: GitStashItem }
   | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk }
   | { kind: "context-menu"; entry: GitFileEntry; x: number; y: number; selectedIndex: number }
   | {

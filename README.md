@@ -29,6 +29,7 @@ bun run dev [path] [--ref <ref>]
 - **Working Tree Staging & Discarding**: Stage/unstage individual files (`s` / `Space`), stage all (`S`), unstage all (`U`), or discard unstaged/untracked changes (`x` / `d`) with safety confirmation.
 - **VSCode-Style Merge Conflict Resolution**: Dedicated `MERGE CHANGES` section for all unmerged git states (`UU`, `AA`, `DD`, `DU`, `UD`, `AU`, `UA`), inline CodeLens actions (`Accept Current`, `Accept Incoming`, `Accept Both`, `Accept Base` / `Swap Both`, plus bulk `All Current` / `All Incoming` / `All Both`), `v` toggle to a 3-way Merge Editor (`Incoming | Current` over live `Result`), `Cmd+z`/`Ctrl+z` undo, and manual `[Stage Resolved]` (`s`) confirmation.
 - **Ref Comparison Picker**: Press `c` to switch between live Working Tree, branches (`<branch>...HEAD`), and recent commits (`<sha>~1..<sha>`).
+- **Stash Management**: Press `z` to search stashes and open their changes, apply, pop, rename, or drop entries. Click nested files to preview their diffs without closing the picker; press `q` from stash mode to return to Working Tree.
 - **Submodule Repository Switcher**: Switch cleanly between the root repository and initialized submodules via `R` (`Shift+r`) or the `[repo] ▾` selector without mixing submodule files into the root panel.
 - **OpenCode Theme Palette**: Instant toggle (`t`) between OpenCode Dark and Light themes.
 
@@ -56,6 +57,7 @@ bun run dev [path] [--ref <ref>]
 | `C` (`Shift+c`) | Working mode | Focus commit message box (`Enter` or click `✓ Commit`) |
 | `/` | Global | Open live file filter input |
 | `c` | Global | Open branch / commit ref comparison picker |
+| `z` | Global | Open stashes list (open, apply, pop, rename, drop) |
 | `R` (`Shift+r`) | Global | Switch active repository / submodule |
 | `v` | Global | Toggle `split` / `unified` diff view (or `inline` / `3-way` merge conflict view) |
 | `w` | Global | Toggle diff line wrapping (`none` / `char`) |
@@ -64,6 +66,7 @@ bun run dev [path] [--ref <ref>]
 | `t` | Global | Toggle OpenCode `dark` / `light` theme |
 | `r` | Global | Refresh git status and active diff |
 | `?` | Global | Open searchable command palette |
+| `q` | Stash mode | Return to Working Tree |
 | `q` / `Ctrl+c` | Global | Quit Gitty |
 
 ## Known Issues

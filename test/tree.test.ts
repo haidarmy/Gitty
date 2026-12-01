@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { filterCommands } from "../src/components/overlays/CommandPalette"
 import { detectNerdFontSupport, resolveNerdIcons } from "../src/icons"
 import { getTheme } from "../src/theme"
-import type { GitFileEntry } from "../src/git/types"
-import { buildSidebarRows, findNextSelectableIndex } from "../src/tree/rows"
+import type { GitFileEntry, GitStashItem } from "../src/git/types"
+import { buildSidebarRows, buildStashPickerRows, findNextSelectableIndex } from "../src/tree/rows"
 import { computePatchStats, truncateMiddle } from "../src/tree/text"
 import {
   computeDiffChunks,
@@ -118,6 +118,127 @@ describe("buildSidebarRows", () => {
     const deepRow = rows.find((r) => r.id === "changes:src/a/b/deep.ts")
     expect(deepRow?.kind === "file" && deepRow.displayName).toBe("deep.ts")
     expect(deepRow?.kind === "file" && deepRow.dirLabel).toBe("src/a/b")
+  })
+})
+
+const SAMPLE_STASH: GitStashItem = {
+  index: 0,
+  ref: "stash@{0}",
+  oid: "abc123",
+  message: "nested fixture",
+  relTime: "2 hours ago",
+}
+
+const STASH_FILES: GitFileEntry[] = [
+  {
+    id: "changes:src/assets/icons/logo.svg",
+    path: "src/assets/icons/logo.svg",
+    section: "changes",
+    status: "M",
+    additions: 1,
+    deletions: 0,
+    binary: false,
+  },
+  {
+    id: "changes:src/nested/deep.ts",
+    path: "src/nested/deep.ts",
+    section: "changes",
+    status: "M",
+    additions: 2,
+    deletions: 0,
+    binary: false,
+  },
+  {
+    id: "changes:README.md",
+    path: "README.md",
+    section: "changes",
+    status: "?",
+    additions: 3,
+    deletions: 0,
+    binary: false,
+  },
+]
+
+describe("buildStashPickerRows", () => {
+  test("keeps stashes collapsed until expanded", () => {
+    const rows = buildStashPickerRows([SAMPLE_STASH], {
+      query: "",
+      expandedStashes: new Set(),
+      stashFilesByOid: { [SAMPLE_STASH.oid]: STASH_FILES },
+      loadingStashOids: new Set(),
+      collapsedDirs: new Set(),
+    })
+    expect(rows.map((row) => row.kind)).toEqual(["stash"])
+    expect(rows[0]?.kind === "stash" && rows[0].expanded).toBe(false)
+  })
+
+  test("renders loading and empty status rows", () => {
+    const loadingRows = buildStashPickerRows([SAMPLE_STASH], {
+      query: "",
+      expandedStashes: new Set([SAMPLE_STASH.oid]),
+      stashFilesByOid: {},
+      loadingStashOids: new Set([SAMPLE_STASH.oid]),
+      collapsedDirs: new Set(),
+    })
+    expect(loadingRows[1]).toMatchObject({ kind: "status", text: "Loading files…" })
+
+    const emptyRows = buildStashPickerRows([SAMPLE_STASH], {
+      query: "",
+      expandedStashes: new Set([SAMPLE_STASH.oid]),
+      stashFilesByOid: { [SAMPLE_STASH.oid]: [] },
+      loadingStashOids: new Set(),
+      collapsedDirs: new Set(),
+    })
+    expect(emptyRows[1]).toMatchObject({ kind: "status", text: "No changed files" })
+  })
+
+  test("compacts nested directories and records tree parents and depths", () => {
+    const rows = buildStashPickerRows([SAMPLE_STASH], {
+      query: "",
+      expandedStashes: new Set([SAMPLE_STASH.oid]),
+      stashFilesByOid: { [SAMPLE_STASH.oid]: STASH_FILES },
+      loadingStashOids: new Set(),
+      collapsedDirs: new Set(),
+    })
+    expect(rows.map((row) => row.id)).toEqual([
+      `stash:${SAMPLE_STASH.oid}:${SAMPLE_STASH.ref}`,
+      `stash-dir:${SAMPLE_STASH.oid}:src`,
+      `stash-dir:${SAMPLE_STASH.oid}:src/assets/icons`,
+      `stash-file:${SAMPLE_STASH.oid}:changes:src/assets/icons/logo.svg`,
+      `stash-dir:${SAMPLE_STASH.oid}:src/nested`,
+      `stash-file:${SAMPLE_STASH.oid}:changes:src/nested/deep.ts`,
+      `stash-file:${SAMPLE_STASH.oid}:changes:README.md`,
+    ])
+    expect(rows[1]).toMatchObject({ kind: "dir", name: "src", depth: 1, parentId: `stash:${SAMPLE_STASH.oid}:${SAMPLE_STASH.ref}` })
+    expect(rows[2]).toMatchObject({ kind: "dir", name: "assets/icons", depth: 2, parentId: `stash-dir:${SAMPLE_STASH.oid}:src` })
+    expect(rows[3]).toMatchObject({ kind: "file", displayName: "logo.svg", depth: 3, parentId: `stash-dir:${SAMPLE_STASH.oid}:src/assets/icons` })
+    expect(rows[4]).toMatchObject({ kind: "dir", name: "nested", depth: 2, parentId: `stash-dir:${SAMPLE_STASH.oid}:src` })
+    expect(rows[5]).toMatchObject({ kind: "file", displayName: "deep.ts", depth: 3, parentId: `stash-dir:${SAMPLE_STASH.oid}:src/nested` })
+    expect(rows[6]).toMatchObject({ kind: "file", displayName: "README.md", depth: 1, parentId: `stash:${SAMPLE_STASH.oid}:${SAMPLE_STASH.ref}` })
+
+    const collapsedRows = buildStashPickerRows([SAMPLE_STASH], {
+      query: "",
+      expandedStashes: new Set([SAMPLE_STASH.oid]),
+      stashFilesByOid: { [SAMPLE_STASH.oid]: STASH_FILES },
+      loadingStashOids: new Set(),
+      collapsedDirs: new Set([`${SAMPLE_STASH.oid}:src/assets/icons`]),
+    })
+    expect(collapsedRows.some((row) => row.kind === "file" && row.entry.path.endsWith("logo.svg"))).toBe(false)
+  })
+
+  test("filters stash messages and cached nested file paths", () => {
+    const opts = {
+      expandedStashes: new Set([SAMPLE_STASH.oid]),
+      stashFilesByOid: { [SAMPLE_STASH.oid]: STASH_FILES },
+      loadingStashOids: new Set<string>(),
+      collapsedDirs: new Set<string>(),
+    }
+    const byPath = buildStashPickerRows([SAMPLE_STASH], { ...opts, query: "deep.ts" })
+    expect(byPath.map((row) => row.kind)).toEqual(["stash", "dir", "file"])
+    expect(byPath[2]?.kind === "file" && byPath[2].entry.path).toBe("src/nested/deep.ts")
+
+    const byMessage = buildStashPickerRows([SAMPLE_STASH], { ...opts, query: "nested fixture" })
+    expect(byMessage.some((row) => row.kind === "file" && row.entry.path === "README.md")).toBe(true)
   })
 })
 

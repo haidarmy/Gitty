@@ -15,7 +15,7 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
   const fileIcon = entry ? getFileIcon(entry.path, info.nerdIcons) : undefined
   const isConflict = info.source.mode === "working" && entry?.section === "conflicts"
   const badgeColor =
-    info.source.mode === "ref"
+    info.source.mode !== "working"
       ? theme.accent
       : entry?.section === "conflicts"
         ? theme.error
@@ -131,6 +131,10 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
         {source.mode === "ref" ? (
           <text selectable={false} fg={theme.accent} onMouseDown={info.onOpenRefPicker}>
             [{source.label}]
+          </text>
+        ) : source.mode === "stash" ? (
+          <text selectable={false} fg={theme.accent} onMouseDown={info.onOpenStashPicker}>
+            [{source.ref}]
           </text>
         ) : null}
         {info.hasImageDiff ? (

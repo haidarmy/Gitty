@@ -5,11 +5,16 @@ import { DiscardConfirmModal } from "../overlays/DiscardConfirmModal"
 import { RefPickerModal } from "../overlays/RefPickerModal"
 import { RepoPickerModal } from "../overlays/RepoPickerModal"
 import { ThemePickerModal } from "../overlays/ThemePickerModal"
+import { StashActionModal } from "../overlays/StashActionModal"
+import { StashDropConfirmModal } from "../overlays/StashDropConfirmModal"
+import { StashPickerModal } from "../overlays/StashPickerModal"
+import { StashRenameModal } from "../overlays/StashRenameModal"
 import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
 import type { Theme } from "../../theme"
+import type { StashesApi } from "../../hooks/useStashes"
 
 export interface OverlayStackProps {
   overlay: OverlayState
@@ -22,6 +27,7 @@ export interface OverlayStackProps {
   pickers: PickersApi
   working: WorkingActionsApi
   workspace: WorkspaceReposApi
+  stashes: StashesApi
 }
 
 export function OverlayStack({
@@ -35,6 +41,7 @@ export function OverlayStack({
   pickers,
   working,
   workspace,
+  stashes,
 }: OverlayStackProps) {
   return (
     <>
@@ -136,6 +143,72 @@ export function OverlayStack({
           onQueryChange={pickers.handleThemeQueryChange}
           onSelectTheme={pickers.handleSelectTheme}
           onHoverIndex={pickers.setThemeSelectedIndex}
+        />
+      ) : null}
+
+      {overlay?.kind === "stash-picker" ? (
+        <StashPickerModal
+          rows={stashes.stashRows}
+          selectedIndex={stashes.stashSelectedIndex}
+          query={stashes.stashQuery}
+          loading={stashes.loadingStashes}
+          nerdIcons={pickers.nerdIcons}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onQueryChange={(query) => {
+            stashes.setStashQuery(query)
+            stashes.setStashSelectedIndex(0)
+          }}
+          onSelectStash={stashes.openStashActions}
+          onToggleStash={(stash) => void stashes.toggleStashExpanded(stash)}
+          onToggleDir={stashes.toggleStashDir}
+          onOpenFile={(stash, entry) => stashes.openStashFile(stash, entry, true)}
+          onHoverIndex={stashes.setStashSelectedIndex}
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
+
+      {overlay?.kind === "stash-actions" ? (
+        <StashActionModal
+          stash={overlay.stash}
+          actions={stashes.filteredActions}
+          selectedIndex={stashes.actionSelectedIndex}
+          query={stashes.actionQuery}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onQueryChange={(query) => {
+            stashes.setActionQuery(query)
+            stashes.setActionSelectedIndex(0)
+          }}
+          onSelectAction={(id) => void stashes.runStashAction(overlay.stash, id)}
+          onHoverIndex={stashes.setActionSelectedIndex}
+          onClose={() => setOverlay({ kind: "stash-picker" })}
+        />
+      ) : null}
+
+      {overlay?.kind === "stash-rename" ? (
+        <StashRenameModal
+          stash={overlay.stash}
+          value={stashes.renameValue}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onChange={stashes.setRenameValue}
+          onSubmit={() => void stashes.submitRename()}
+          onCancel={() => setOverlay({ kind: "stash-actions", stash: overlay.stash })}
+        />
+      ) : null}
+
+      {overlay?.kind === "stash-drop" ? (
+        <StashDropConfirmModal
+          stash={overlay.stash}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onConfirm={() => void stashes.confirmDrop()}
+          onCancel={() => setOverlay({ kind: "stash-actions", stash: overlay.stash })}
         />
       ) : null}
 

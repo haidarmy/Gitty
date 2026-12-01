@@ -32,6 +32,8 @@ export interface ExecuteCommandContext {
   handleUndoChunk: () => Promise<void>
   focusCommit: () => void
   openRefPicker: () => Promise<void>
+  openStashPicker: () => Promise<void>
+  quitStashMode: () => void
   openRepoPicker: () => Promise<void>
   openThemePicker: () => void
   handleRefresh: () => Promise<void>
@@ -128,6 +130,13 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "compare-ref":
       void ctx.openRefPicker()
+      return
+    case "stashes":
+      void ctx.openStashPicker()
+      return
+    case "quit-stash-mode":
+      if (ctx.sourceMode === "stash") ctx.quitStashMode()
+      else ctx.showToast("Not viewing a stash", "error")
       return
     case "switch-repo":
       void ctx.openRepoPicker()

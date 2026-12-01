@@ -12,6 +12,7 @@ import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
 import { useSidebarNav } from "./hooks/useSidebarNav"
 import { useWorkspaceRepos } from "./hooks/useWorkspaceRepos"
+import { useStashes } from "./hooks/useStashes"
 import { useSidebarResize } from "./hooks/useSidebarResize"
 import { useWorkingActions } from "./hooks/useWorkingActions"
 import type { OverlayState } from "./hooks/types"
@@ -228,6 +229,12 @@ export function App({
   handleOpenEditorRef.current = handleOpenEditor
   handleRevealFileRef.current = handleRevealFile
 
+  const stashes = useStashes({
+    repoRoot: repo.root, source, setSource, overlay, setOverlay, blurInputs,
+    refreshFiles: repoFiles.refreshFiles, setNextPreferredId: repoFiles.setNextPreferredId,
+    reloadPatch: repoFiles.reloadPatch, showToast,
+  })
+
   const pickers = usePickers({
     renderer, initialTheme, initialThemeName, repoRoot: repo.root, sourceMode: source.mode,
     setSource, displayWorkspaceRepos: workspace.displayWorkspaceRepos,
@@ -241,6 +248,8 @@ export function App({
     toggleViewMode: nav.toggleViewMode, jumpHunk: repoFiles.jumpHunk, diffScrollRef, focusPane,
     setFocusPane, sidebarVisible, sidebarWidth, termWidth, termHeight, setSidebarOverride,
     setFilterOpen, toggleWrapMode, toggleDiffView, toggleSidebar, onExit, showToast, conflict,
+    openStashPicker: stashes.openStashPicker,
+    quitStashMode: stashes.quitStashMode,
   })
 
   activeEntryRef.current = repoFiles.activeEntry
@@ -261,6 +270,7 @@ export function App({
       chunkUndo,
       pickers,
       workspace,
+      stashes,
       conflict,
       diffScrollRef,
     }),
@@ -269,7 +279,7 @@ export function App({
   return (
     <AppView
       repoFiles={repoFiles} nav={nav} working={working} pickers={pickers} workspace={workspace} conflict={conflict}
-      repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
+      stashes={stashes} repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
       wrapMode={wrapMode} sidebarVisible={sidebarVisible} sidebarResize={sidebarResize}
       selectedRowId={selectedRowId} filterOpen={filterOpen} filterQuery={filterQuery}
       focusPane={focusPane} overlay={overlay} setOverlay={setOverlay}

@@ -3,6 +3,7 @@ import {
   getFileContextMenuItems,
 } from "../components/overlays/ContextMenu"
 import { saveUserConfig } from "../icons"
+import { handleStashOverlayKey } from "./stash"
 import type { KeyEvent, KeyboardContext } from "./types"
 
 export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
@@ -236,6 +237,8 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     }
     return true
   }
+
+  if (handleStashOverlayKey(ctx, key)) return true
 
   return false
 }

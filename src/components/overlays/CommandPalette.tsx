@@ -40,6 +40,8 @@ export type CommandId =
   | "theme-picker"
   | "toggle-theme-mode"
   | "toggle-icons"
+  | "stashes"
+  | "quit-stash-mode"
   | "quit"
 
 export interface CommandItem {
@@ -67,6 +69,8 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "undo-chunk", section: "Source Control", label: "Undo last chunk stage or unstage", shortcut: "Cmd+z / Ctrl+z" },
   { id: "focus-commit", section: "Source Control", label: "Focus commit message box", shortcut: "C" },
   { id: "compare-ref", section: "Source Control", label: "Compare working tree, branch, or commit", shortcut: "c" },
+  { id: "stashes", section: "Source Control", label: "Open stashes list", shortcut: "z" },
+  { id: "quit-stash-mode", section: "Source Control", label: "Return to Working Tree from stash", shortcut: "q (stash mode)" },
   { id: "switch-repo", section: "Source Control", label: "Switch repository or submodule", shortcut: "R" },
   { id: "filter-files", section: "Source Control", label: "Filter files by path", shortcut: "/" },
   { id: "refresh", section: "Source Control", label: "Refresh git status and patch", shortcut: "r" },

@@ -8,6 +8,7 @@ import type { SidebarRow } from "../tree/types"
 import type { ThemeMode } from "../theme"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
 import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
+import type { StashesApi } from "../hooks/useStashes"
 
 export type KeyEvent = Parameters<Parameters<typeof useKeyboard>[0]>[0]
 
@@ -87,6 +88,7 @@ export interface KeyboardContext {
   toggleNerdIcons: () => void
   focusCommit: () => void
   handleRefresh: () => Promise<void>
+  stashes: StashesApi
   conflict: ConflictResolutionApi
 }
 

@@ -70,6 +70,8 @@ export interface UsePickersOptions {
   onExit: () => void
   showToast: ShowToast
   conflict: ConflictResolutionApi
+  openStashPicker: () => Promise<void>
+  quitStashMode: () => void
 }
 
 export interface PickersApi {
@@ -155,6 +157,8 @@ export function usePickers({
   onExit,
   showToast,
   conflict,
+  openStashPicker,
+  quitStashMode,
 }: UsePickersOptions): PickersApi {
   const savedConfig = useMemo(() => loadUserConfig(), [])
   const [themeName, setThemeName] = useState<string>(
@@ -326,14 +330,14 @@ export function usePickers({
       toggleWrapMode, toggleDiffView, toggleSidebar, activeEntry, handleToggleStage,
       handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
       handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
-      openThemePicker, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
+      openThemePicker, openStashPicker, quitStashMode, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
       toggleNerdIcons, conflict, onExit, handleOpenEditor, handleRevealFile,
     }),
     [
       activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
       handleRefresh, handleStageAll, handleToggleStage, handleUndoChunk, handleUnstageAll,
       hunkCount, jumpHunk, moveSidebarSelection, onExit, openRefPicker, openRepoPicker,
-      openThemePicker, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
+      openThemePicker, openStashPicker, quitStashMode, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
       setSidebarOverride, showToast, sidebarVisible, sidebarWidth, sourceMode, termHeight,
       termWidth, toggleDiffView, toggleNerdIcons, toggleSidebar, toggleThemeMode,
       toggleViewMode, toggleWrapMode, handleOpenEditor, handleRevealFile,

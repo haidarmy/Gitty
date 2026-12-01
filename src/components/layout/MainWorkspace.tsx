@@ -6,6 +6,7 @@ import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
+import type { StashesApi } from "../../hooks/useStashes"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import { DiffPane } from "../diff/DiffPane"
 import { Sidebar } from "../sidebar/Sidebar"
@@ -33,6 +34,7 @@ export interface MainWorkspaceProps {
   nav: SidebarNavApi
   working: WorkingActionsApi
   pickers: PickersApi
+  stashes: StashesApi
   conflict: ConflictResolutionApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
   diffRef: RefObject<DiffRenderable | null>
@@ -67,6 +69,7 @@ export function MainWorkspace({
   nav,
   working,
   pickers,
+  stashes,
   conflict,
   diffScrollRef,
   diffRef,
@@ -167,6 +170,7 @@ export function MainWorkspace({
         scrollRef={diffScrollRef}
         diffRef={diffRef}
         onToggleView={toggleDiffView}
+        onOpenStashPicker={() => void stashes.openStashPicker()}
         onOpenRefPicker={() => void pickers.openRefPicker()}
         onJumpHunk={repoFiles.jumpHunk}
         onOpenChunkMenu={(x, y) => working.handleOpenChunkMenu(x, y)}

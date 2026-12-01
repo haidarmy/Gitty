@@ -13,12 +13,18 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
 
   if (isPlain(key, "q")) {
-    ctx.onExit()
+    if (ctx.source.mode === "stash") ctx.stashes.quitStashMode()
+    else ctx.onExit()
     return true
   }
 
   if (key.sequence === "?" || (key.name === "/" && key.shift)) {
     ctx.openCommandPalette()
+    return true
+  }
+
+  if (isPlain(key, "z")) {
+    void ctx.stashes.openStashPicker()
     return true
   }
 

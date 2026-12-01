@@ -8,6 +8,7 @@ import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
 import type { SidebarResizeApi } from "../../hooks/useSidebarResize"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
+import type { StashesApi } from "../../hooks/useStashes"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
 import { computePatchStats } from "../../tree/text"
 import { Footer } from "./Footer"
@@ -21,6 +22,7 @@ export interface AppViewProps {
   working: WorkingActionsApi
   pickers: PickersApi
   workspace: WorkspaceReposApi
+  stashes: StashesApi
   conflict: ConflictResolutionApi
   repo: RepoContext
   source: DiffSource
@@ -60,6 +62,7 @@ export function AppView({
   working,
   pickers,
   workspace,
+  stashes,
   conflict,
   repo,
   source,
@@ -158,6 +161,7 @@ export function AppView({
         repoFiles={repoFiles}
         nav={nav}
         working={working}
+        stashes={stashes}
         pickers={pickers}
         conflict={conflict}
         diffScrollRef={diffScrollRef}
@@ -173,12 +177,14 @@ export function AppView({
 
       <Footer
         theme={pickers.theme}
+        sourceMode={source.mode}
         toast={toast}
         focusPane={focusPane}
         onOpenCommandPalette={pickers.openCommandPalette}
         onExit={onExit}
+        onOpenStashPicker={stashes.openStashPicker}
+        onQuitStashMode={stashes.quitStashMode}
       />
-
       <OverlayStack
         overlay={overlay}
         setOverlay={setOverlay}
@@ -189,6 +195,7 @@ export function AppView({
         repoRoot={repo.root}
         pickers={pickers}
         working={working}
+        stashes={stashes}
         workspace={workspace}
       />
     </box>

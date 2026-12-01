@@ -8,6 +8,7 @@ import type { PickersApi } from "../hooks/usePickers"
 import type { RepoFilesApi } from "../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../hooks/useSidebarNav"
 import type { WorkingActionsApi } from "../hooks/useWorkingActions"
+import type { StashesApi } from "../hooks/useStashes"
 import type { WorkspaceReposApi } from "../hooks/useWorkspaceRepos"
 import type { FocusPane, KeyboardContext } from "./types"
 
@@ -48,11 +49,12 @@ export interface KeyboardContextInputs {
   pickers: PickersApi
   workspace: WorkspaceReposApi
   conflict: ConflictResolutionApi
+  stashes: StashesApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
 }
 
 export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardContext {
-  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace } = inputs
+  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace, stashes } = inputs
   return {
     onExit: app.onExit,
     overlay: app.overlay,
@@ -98,6 +100,7 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     filterQuery: app.filterQuery,
     setFilterQuery: app.setFilterQuery,
     commitFocused: app.commitFocused,
+    stashes,
     openCommandPalette: pickers.openCommandPalette,
     openThemePicker: pickers.openThemePicker,
     openRefPicker: pickers.openRefPicker,

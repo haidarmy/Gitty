@@ -1,4 +1,4 @@
-import type { FileSection, GitFileEntry } from "../git/types"
+import type { FileSection, GitFileEntry, GitStashItem } from "../git/types"
 
 export type SidebarViewMode = "tree" | "list"
 
@@ -27,6 +27,61 @@ export type SidebarRow =
       depth: number
       displayName: string
       dirLabel: string
+    }
+
+export type FileTreeNode =
+  | {
+      kind: "dir"
+      dirPath: string
+      name: string
+      depth: number
+      collapsed: boolean
+      parentDirPath?: string
+    }
+  | {
+      kind: "file"
+      entry: GitFileEntry
+      depth: number
+      displayName: string
+      dirLabel: string
+      parentDirPath?: string
+    }
+
+export type StashPickerRow =
+  | {
+      kind: "stash"
+      id: string
+      stash: GitStashItem
+      expanded: boolean
+      loading: boolean
+      fileCount?: number
+    }
+  | {
+      kind: "dir"
+      id: string
+      stash: GitStashItem
+      dirPath: string
+      name: string
+      depth: number
+      collapsed: boolean
+      parentId: string
+    }
+  | {
+      kind: "file"
+      id: string
+      stash: GitStashItem
+      entry: GitFileEntry
+      depth: number
+      displayName: string
+      dirLabel: string
+      parentId: string
+    }
+  | {
+      kind: "status"
+      id: string
+      stash: GitStashItem
+      text: string
+      parentId: string
     }
 
 export interface DiffChunk {

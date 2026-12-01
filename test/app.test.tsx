@@ -34,7 +34,7 @@ describe("App TUI integration", () => {
       expect(initialFrame).toContain("[split]")
       expect(initialFrame).toContain("[dark]")
       expect(initialFrame).toContain("[↑] 1/1 [↓]")
-      expect(initialFrame).toContain("[?] command  [z] zen  [q] quit")
+      expect(initialFrame).toContain("[?] command  [z] stashes  [q] quit")
       expect(initialFrame).not.toContain("[?] help")
       expect(initialFrame).toContain("alpha.ts")
 

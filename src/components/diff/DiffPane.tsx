@@ -35,6 +35,7 @@ export interface DiffPaneProps {
   diffRef: RefObject<DiffRenderable | null>
   onToggleView: () => void
   onOpenRefPicker: () => void
+  onOpenStashPicker?: () => void
   onJumpHunk: (delta: 1 | -1) => void
   onOpenChunkMenu: (x: number, y: number) => void
   onChunkContextMenu: (diffRow: number, x: number, y: number) => void
@@ -59,6 +60,7 @@ export interface DiffHeaderInfo {
   cycleImageProtocol: () => void
   onToggleView: () => void
   onOpenRefPicker: () => void
+  onOpenStashPicker?: () => void
   onJumpHunk: (delta: 1 | -1) => void
   onOpenChunkMenu: (x: number, y: number) => void
   conflict?: ConflictResolutionApi
@@ -85,6 +87,7 @@ export function DiffPane({
   diffRef,
   onToggleView,
   onOpenRefPicker,
+  onOpenStashPicker,
   onJumpHunk,
   onOpenChunkMenu,
   onChunkContextMenu,
@@ -93,7 +96,13 @@ export function DiffPane({
 }: DiffPaneProps) {
   const effectiveView = view === "split" && canSplit ? "split" : "unified"
   const badge =
-    source.mode === "ref" ? "REF" : entry ? SECTION_META[entry.section].badge : "WORKING"
+    source.mode === "ref"
+      ? "REF"
+      : source.mode === "stash"
+        ? "STASH"
+        : entry
+          ? SECTION_META[entry.section].badge
+          : "WORKING"
 
   const filetype = entry ? pathToFiletype(entry.path) : undefined
 
@@ -139,6 +148,7 @@ export function DiffPane({
           cycleImageProtocol,
           onToggleView,
           onOpenRefPicker,
+          onOpenStashPicker,
           onJumpHunk,
           onOpenChunkMenu,
           conflict,
