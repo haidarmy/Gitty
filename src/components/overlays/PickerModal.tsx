@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { Theme } from "../../theme"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
+import { ModalBackdrop } from "./ModalBackdrop"
 
 export interface PickerGroup<T> {
   title?: string
@@ -58,7 +59,7 @@ export function PickerModal<T>({
   maxHeight = 26,
   paddingX = 2,
   anchor,
-  backdrop = false,
+  backdrop = true,
   search,
   groups,
   idOf,
@@ -142,16 +143,8 @@ export function PickerModal<T>({
 
   return (
     <>
-      {backdrop ? (
-        <box
-          position="absolute"
-          left={0}
-          top={0}
-          width={termWidth}
-          height={termHeight}
-          zIndex={19}
-          onMouseDown={onClose}
-        />
+      {backdrop && onClose ? (
+        <ModalBackdrop termWidth={termWidth} termHeight={termHeight} onClose={onClose} />
       ) : null}
       <box
         position="absolute"

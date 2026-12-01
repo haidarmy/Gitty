@@ -1,5 +1,6 @@
 import type { GitStashItem } from "../../git/types"
 import type { Theme } from "../../theme"
+import { ModalBackdrop } from "./ModalBackdrop"
 
 export interface StashRenameModalProps {
   stash: GitStashItem
@@ -28,9 +29,11 @@ export function StashRenameModal({
   const top = Math.max(1, Math.floor((termHeight - modalHeight) / 2))
 
   return (
-    <box
-      position="absolute"
-      left={left}
+    <>
+      <ModalBackdrop termWidth={termWidth} termHeight={termHeight} onClose={onCancel} />
+      <box
+        position="absolute"
+        left={left}
       top={top}
       width={modalWidth}
       height={modalHeight}
@@ -106,6 +109,7 @@ export function StashRenameModal({
           [Esc] Cancel
         </text>
       </box>
-    </box>
+      </box>
+    </>
   )
 }

@@ -150,4 +150,39 @@ describe("App TUI integration", () => {
       await setup.dispose()
     }
   })
+
+  test("closes file context menu and discard confirmation modal when clicking outside", async () => {
+    const repo = await createSampleRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+
+    try {
+      await waitForUi(setup, (f) => f.includes("alpha.ts") && f.includes("beta.ts"))
+
+      // File context menu closes when clicking outside
+      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      await waitForUi(setup, (f) => f.includes("Discard Changes..."))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("Discard Changes..."))
+
+      // Open DiscardConfirmModal on beta.ts, verify inside click keeps it open, outside click cancels it
+      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      await waitForUi(setup, (f) => f.includes("Discard Changes..."))
+      setup.mockInput.pressKey("x")
+      const modal = await waitForUi(setup, (f) => f.includes("Discard unstaged changes?"))
+      const modalY = modal.split("\n").findIndex((l) => l.includes("Discard unstaged changes?"))
+      const modalX = modal.split("\n")[modalY]!.indexOf("Discard unstaged changes?")
+      await setup.mockMouse.click(modalX, modalY, MouseButtons.LEFT)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("Discard unstaged changes?")
+
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      const afterCancel = await waitForUi(setup, (f) => !f.includes("Discard unstaged changes?"))
+      expect(afterCancel).toContain("beta.ts")
+    } finally {
+      await setup.dispose()
+    }
+  })
 })

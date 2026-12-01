@@ -49,6 +49,7 @@ export interface RefPickerModalProps {
   onQueryChange: (q: string) => void
   onSelectOption: (option: RefPickerOption) => void
   onHoverIndex: (index: number) => void
+  onClose: () => void
 }
 
 export function RefPickerModal({
@@ -62,6 +63,7 @@ export function RefPickerModal({
   onQueryChange,
   onSelectOption,
   onHoverIndex,
+  onClose,
 }: RefPickerModalProps) {
   return (
     <PickerModal
@@ -84,6 +86,7 @@ export function RefPickerModal({
       selectedIndex={selectedIndex}
       onHoverIndex={onHoverIndex}
       onSelect={onSelectOption}
+      onClose={onClose}
       emptyText={loading ? "Loading branches and commits…" : "No matching refs"}
       renderRow={(opt, selected, width) => {
         const badge = opt.kind === "working" ? "WORK" : opt.kind === "branch" ? "BR" : "SHA"

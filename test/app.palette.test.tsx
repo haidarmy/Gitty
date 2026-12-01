@@ -157,4 +157,53 @@ describe("App TUI integration", () => {
       await setup.dispose()
     }
   })
+
+  test("closes command palette, ref picker, repo picker, and reverts theme picker when clicking outside", async () => {
+    const repo = await createSampleRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+
+    try {
+      await waitForUi(setup, (f) => f.includes("[opencode]"))
+
+      // Command palette stays open when clicking title, closes on outside click
+      setup.mockInput.pressKey("?")
+      const palette = await waitForUi(setup, (f) => f.includes("Commands") && f.includes("Navigation"))
+      const titleY = palette.split("\n").findIndex((l) => l.includes("Commands"))
+      const titleX = palette.split("\n")[titleY]!.indexOf("Commands")
+      await setup.mockMouse.click(titleX, titleY, MouseButtons.LEFT)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("Commands")
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("Move selection or scroll down"))
+
+      // Ref picker closes on outside click
+      setup.mockInput.pressKey("c")
+      await waitForUi(setup, (f) => f.includes("Compare Branch / Commit"))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("Compare Branch / Commit"))
+
+      // Repo picker closes on outside click
+      setup.mockInput.pressKey("R")
+      await waitForUi(setup, (f) => f.includes("Switch Repository / Submodule"))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("Switch Repository / Submodule"))
+
+      // Theme picker closes AND reverts live-previewed theme on outside click
+      setup.mockInput.pressKey("p")
+      await waitForUi(setup, (f) => f.includes("Select Theme"))
+      await setup.mockInput.typeText("dracula")
+      await waitForUi(setup, (f) => f.includes("[dracula]"))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      const reverted = await waitForUi(
+        setup,
+        (f) => !f.includes("Select Theme") && f.includes("[opencode]"),
+      )
+      expect(reverted).toContain("[opencode]")
+    } finally {
+      await setup.dispose()
+    }
+  })
 })

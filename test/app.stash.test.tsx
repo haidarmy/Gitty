@@ -395,4 +395,61 @@ describe("App stash workflow", () => {
       await setup.dispose()
     }
   })
+
+  test("closes stash picker, action, rename, and drop confirmation modals when clicking outside", async () => {
+    const repo = await createStashRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+
+    try {
+      await waitForUi(setup, (f) => f.includes("[z] stashes"))
+
+      // Stash picker closes on outside click
+      setup.mockInput.pressKey("z")
+      await waitForUi(setup, (f) => f.includes("Stashes") && f.includes("hotfix-wip"))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("[←/→] Tree"))
+
+      // Stash rename modal keeps open on inside click, cancels back to action modal on outside click
+      setup.mockInput.pressKey("z")
+      await waitForUi(setup, (f) => f.includes("hotfix-wip"))
+      setup.mockInput.pressEnter()
+      await waitForUi(setup, (f) => f.includes("Rename stash..."))
+      for (let i = 0; i < 3; i++) setup.mockInput.pressArrow("down")
+      await setup.renderOnce()
+      setup.mockInput.pressEnter()
+      const renameFrame = await waitForUi(setup, (f) => f.includes("Rename stash@{0}"))
+      const renameY = renameFrame.split("\n").findIndex((l) => l.includes("Rename stash@{0}"))
+      const renameX = renameFrame.split("\n")[renameY]!.indexOf("Rename stash@{0}")
+      await setup.mockMouse.click(renameX, renameY, MouseButtons.LEFT)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("Rename stash@{0}")
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => f.includes("Stash: stash@{0}") && !f.includes("Rename stash@{0}"))
+
+      // Stash drop confirm modal keeps open on inside click, cancels back to action modal on outside click
+      setup.mockInput.pressArrow("down")
+      await setup.renderOnce()
+      setup.mockInput.pressEnter()
+      const dropFrame = await waitForUi(setup, (f) => f.includes("Drop stash@{0}?"))
+      const dropY = dropFrame.split("\n").findIndex((l) => l.includes("Drop stash@{0}?"))
+      const dropX = dropFrame.split("\n")[dropY]!.indexOf("Drop stash@{0}?")
+      await setup.mockMouse.click(dropX, dropY, MouseButtons.LEFT)
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("Drop stash@{0}?")
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => f.includes("Stash: stash@{0}") && !f.includes("Drop stash@{0}?"))
+
+      // Stash action modal returns to stash picker on outside click, then outside click closes stash picker
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => f.includes("Stashes") && !f.includes("Stash: stash@{0}"))
+      await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !f.includes("[←/→] Tree"))
+      expect(await loadStashes(repo.root)).toHaveLength(2)
+    } finally {
+      await setup.dispose()
+    }
+  })
 })

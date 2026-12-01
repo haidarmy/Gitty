@@ -133,6 +133,7 @@ export function OverlayStack({
           onQueryChange={pickers.setRefQuery}
           onSelectOption={pickers.handleSelectRefOption}
           onHoverIndex={pickers.setRefSelectedIndex}
+          onClose={() => setOverlay(null)}
         />
       ) : null}
 
@@ -149,6 +150,7 @@ export function OverlayStack({
           onQueryChange={pickers.setRepoQuery}
           onSelectRepo={workspace.handleSelectRepo}
           onHoverIndex={pickers.setRepoSelectedIndex}
+          onClose={() => setOverlay(null)}
         />
       ) : null}
 
@@ -165,6 +167,10 @@ export function OverlayStack({
           onQueryChange={pickers.handleThemeQueryChange}
           onSelectTheme={pickers.handleSelectTheme}
           onHoverIndex={pickers.setThemeSelectedIndex}
+          onClose={() => {
+            pickers.setThemeName(overlay.previousTheme)
+            setOverlay(null)
+          }}
         />
       ) : null}
 

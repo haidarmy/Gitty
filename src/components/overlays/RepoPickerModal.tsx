@@ -29,6 +29,7 @@ export interface RepoPickerModalProps {
   onQueryChange: (q: string) => void
   onSelectRepo: (item: WorkspaceRepo) => void
   onHoverIndex: (index: number) => void
+  onClose: () => void
 }
 
 export function RepoPickerModal({
@@ -43,6 +44,7 @@ export function RepoPickerModal({
   onQueryChange,
   onSelectRepo,
   onHoverIndex,
+  onClose,
 }: RepoPickerModalProps) {
   return (
     <PickerModal
@@ -70,7 +72,7 @@ export function RepoPickerModal({
       selectedIndex={selectedIndex}
       onHoverIndex={onHoverIndex}
       onSelect={onSelectRepo}
-      onClose={() => {}}
+      onClose={onClose}
       emptyText={loading ? "Discovering submodules…" : "No matching repositories"}
       renderRow={(item, selected, width) => {
         const isActive = item.repo.root === activeRoot

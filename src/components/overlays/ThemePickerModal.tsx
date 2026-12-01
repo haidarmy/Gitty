@@ -14,6 +14,7 @@ export interface ThemePickerModalProps {
   onQueryChange: (q: string) => void
   onSelectTheme: (name: string) => void
   onHoverIndex: (index: number) => void
+  onClose: () => void
 }
 
 export function ThemePickerModal({
@@ -28,6 +29,7 @@ export function ThemePickerModal({
   onQueryChange,
   onSelectTheme,
   onHoverIndex,
+  onClose,
 }: ThemePickerModalProps) {
   return (
     <PickerModal
@@ -50,6 +52,7 @@ export function ThemePickerModal({
       selectedIndex={selectedIndex}
       onHoverIndex={onHoverIndex}
       onSelect={onSelectTheme}
+      onClose={onClose}
       emptyText="No matching themes"
       renderRow={(name, selected) => {
         const swatch = getTheme(name, themeMode)

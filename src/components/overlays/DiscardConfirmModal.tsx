@@ -2,6 +2,7 @@ import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import type { DiffChunk } from "../../tree/types"
+import { ModalBackdrop } from "./ModalBackdrop"
 
 export interface DiscardConfirmModalProps {
   entry: GitFileEntry
@@ -39,35 +40,55 @@ export function DiscardConfirmModal({
     : entry.path
 
   return (
-    <box
-      position="absolute"
-      left={left}
-      top={top}
-      width={modalWidth}
-      height={modalHeight}
-      zIndex={20}
-      border={true}
-      borderStyle="rounded"
-      borderColor={theme.error}
-      backgroundColor={theme.backgroundPanel}
-      paddingLeft={1}
-      paddingRight={1}
-      flexDirection="column"
-      justifyContent="space-between"
-    >
-      <text selectable={false} fg={theme.error}>
-        <b>{actionLabel}?</b>
-      </text>
-      <text selectable={false} fg={theme.text}>{truncateMiddle(targetText, modalWidth - 4)}</text>
-      <text selectable={false} fg={theme.textMuted}>This operation cannot be undone.</text>
-      <box flexDirection="row" gap={2}>
-        <text selectable={false} fg={theme.error} onMouseDown={onConfirm}>
-          <b>[y/Enter] Confirm</b>
+    <>
+      <ModalBackdrop termWidth={termWidth} termHeight={termHeight} onClose={onCancel} />
+      <box
+        position="absolute"
+        left={left}
+        top={top}
+        width={modalWidth}
+        height={modalHeight}
+        zIndex={20}
+        border={true}
+        borderStyle="rounded"
+        borderColor={theme.error}
+        backgroundColor={theme.backgroundPanel}
+        paddingLeft={1}
+        paddingRight={1}
+        flexDirection="column"
+        justifyContent="space-between"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <text selectable={false} fg={theme.error}>
+          <b>{actionLabel}?</b>
         </text>
-        <text selectable={false} fg={theme.textMuted} onMouseDown={onCancel}>
-          [n/Esc] Cancel
+        <text selectable={false} fg={theme.text}>
+          {truncateMiddle(targetText, modalWidth - 4)}
         </text>
+        <text selectable={false} fg={theme.textMuted}>This operation cannot be undone.</text>
+        <box flexDirection="row" gap={2}>
+          <text
+            selectable={false}
+            fg={theme.error}
+            onMouseDown={(event) => {
+              event.stopPropagation()
+              onConfirm()
+            }}
+          >
+            <b>[y/Enter] Confirm</b>
+          </text>
+          <text
+            selectable={false}
+            fg={theme.textMuted}
+            onMouseDown={(event) => {
+              event.stopPropagation()
+              onCancel()
+            }}
+          >
+            [n/Esc] Cancel
+          </text>
+        </box>
       </box>
-    </box>
+    </>
   )
 }
