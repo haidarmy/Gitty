@@ -14,6 +14,13 @@ export type OverlayState =
   | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk }
   | { kind: "context-menu"; entry: GitFileEntry; x: number; y: number; selectedIndex: number }
   | {
+      kind: "stash-file-context-menu"
+      entry: GitFileEntry
+      x: number
+      y: number
+      selectedIndex: number
+    }
+  | {
       kind: "chunk-menu"
       entry: GitFileEntry
       chunk: DiffChunk

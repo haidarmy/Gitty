@@ -13,6 +13,7 @@ import { buildStashPickerRows } from "../tree/rows"
 import type { StashPickerRow } from "../tree/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import type { RefreshFiles } from "./useRepoFiles"
+import { useStashFileActions, type StashFileActionsApi } from "./useStashFileActions"
 export type StashActionId = "open" | "apply" | "pop" | "rename" | "drop"
 
 export interface StashActionItem {
@@ -66,7 +67,7 @@ export interface UseStashesOptions {
   showToast: ShowToast
 }
 
-export interface StashesApi {
+export interface StashesApi extends StashFileActionsApi {
   stashes: GitStashItem[]
   stashRows: StashPickerRow[]
   loadingStashes: boolean
@@ -104,6 +105,7 @@ export function useStashes({
   reloadPatch,
   showToast,
 }: UseStashesOptions): StashesApi {
+  const stashFileActions = useStashFileActions({ repoRoot, source, setSource, setOverlay, setNextPreferredId, showToast })
   const [stashes, setStashes] = useState<GitStashItem[]>([])
   const [loadingStashes, setLoadingStashes] = useState<boolean>(false)
   const [stashQuery, setStashQuery] = useState<string>("")
@@ -369,6 +371,7 @@ export function useStashes({
   }, [overlay, reloadStashes, repoRoot, setOverlay, setSource, showToast, source])
 
   return {
+    ...stashFileActions,
     stashes,
     stashRows,
     loadingStashes,

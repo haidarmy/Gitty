@@ -200,8 +200,11 @@ export function useWorkingActions({
   const handleOpenContextMenu = useCallback(
     (entry: GitFileEntry, x: number, y: number) => {
       blurInputs()
-      if (source.mode !== "working") return
-      setOverlay({ kind: "context-menu", entry, x, y, selectedIndex: 0 })
+      if (source.mode === "stash") {
+        setOverlay({ kind: "stash-file-context-menu", entry, x, y, selectedIndex: 0 })
+      } else if (source.mode === "working") {
+        setOverlay({ kind: "context-menu", entry, x, y, selectedIndex: 0 })
+      }
     },
     [blurInputs, setOverlay, source.mode],
   )

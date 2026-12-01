@@ -15,6 +15,7 @@ export type FileContextMenuActionId =
   | "accept-incoming"
 
 export type ChunkContextMenuActionId = "stage" | "unstage" | "discard" | "open-editor" | "reveal"
+export type StashFileContextMenuActionId = "apply-file" | "open-editor" | "reveal"
 export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
   id: T
   label: string
@@ -27,6 +28,15 @@ export function getRevealLabel(platform: NodeJS.Platform = process.platform): st
   if (platform === "win32") return "Reveal in Explorer"
   return "Reveal in File Manager"
 }
+
+export function getStashFileContextMenuItems(): ContextMenuItem<StashFileContextMenuActionId>[] {
+  return [
+    { id: "apply-file", label: "Apply File Changes", shortcut: "a", danger: false },
+    { id: "open-editor", label: "Open in Editor", shortcut: "e", danger: false },
+    { id: "reveal", label: getRevealLabel(), shortcut: "f", danger: false },
+  ]
+}
+
 
 function commonFileActions(): ContextMenuItem<ChunkContextMenuActionId>[] {
   return [
@@ -174,6 +184,29 @@ export function FileContextMenu({ entry, ...rest }: FileContextMenuProps) {
     <ContextMenuBox
       title={basename(entry.path)}
       items={getFileContextMenuItems(entry)}
+      {...rest}
+    />
+  )
+}
+
+export interface StashFileContextMenuProps {
+  entry: GitFileEntry
+  x: number
+  y: number
+  selectedIndex: number
+  termWidth: number
+  termHeight: number
+  theme: Theme
+  onHoverIndex: (index: number) => void
+  onSelectAction: (action: StashFileContextMenuActionId) => void
+  onClose: () => void
+}
+
+export function StashFileContextMenu({ entry, ...rest }: StashFileContextMenuProps) {
+  return (
+    <ContextMenuBox
+      title={basename(entry.path)}
+      items={getStashFileContextMenuItems()}
       {...rest}
     />
   )

@@ -1,6 +1,7 @@
 import {
   getChunkContextMenuItems,
   getFileContextMenuItems,
+  getStashFileContextMenuItems,
 } from "../components/overlays/ContextMenu"
 import { saveUserConfig } from "../icons"
 import { handleStashOverlayKey } from "./stash"
@@ -8,6 +9,38 @@ import type { KeyEvent, KeyboardContext } from "./types"
 
 export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   const { overlay, setOverlay } = ctx
+
+  if (overlay?.kind === "stash-file-context-menu") {
+    key.preventDefault()
+    const items = getStashFileContextMenuItems()
+    if (key.name === "escape" || key.name === "q") {
+      setOverlay(null)
+      return true
+    }
+    if (key.name === "up" || key.name === "k") {
+      setOverlay({ ...overlay, selectedIndex: (overlay.selectedIndex - 1 + items.length) % items.length })
+      return true
+    }
+    if (key.name === "down" || key.name === "j") {
+      setOverlay({ ...overlay, selectedIndex: (overlay.selectedIndex + 1) % items.length })
+      return true
+    }
+    if (key.name === "return" || key.name === "enter" || key.name === "space") {
+      const chosen = items[overlay.selectedIndex]
+      if (chosen?.id === "apply-file") void ctx.stashes.applyStashFileChanges(overlay.entry)
+      else if (chosen) ctx.handleContextMenuAction(overlay.entry, chosen.id)
+      return true
+    }
+    if (key.name === "a") {
+      void ctx.stashes.applyStashFileChanges(overlay.entry)
+      return true
+    }
+    if (key.name === "e" || key.name === "f") {
+      ctx.handleContextMenuAction(overlay.entry, key.name === "e" ? "open-editor" : "reveal")
+      return true
+    }
+    return true
+  }
 
   if (overlay?.kind === "context-menu") {
     key.preventDefault()

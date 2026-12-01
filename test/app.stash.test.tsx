@@ -1,11 +1,12 @@
 import { MouseButtons } from "@opentui/core/testing"
 import { testRender } from "@opentui/react/test-utils"
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
+import { getRevealLabel } from "../src/components/overlays/ContextMenu"
 import { loadStashes } from "../src/git/stash"
 import { cleanupTestHarness, tempDirs, waitForUi } from "./helpers"
 
@@ -123,6 +124,50 @@ describe("App stash workflow", () => {
       await waitForUi(setup, (f) => f.includes("Open stashes list"))
       setup.mockInput.pressEnter()
       await waitForUi(setup, (f) => f.includes("Stashes") && f.includes("hotfix-wip"))
+    } finally {
+      await setup.dispose()
+    }
+  })
+
+  test("opens stash-only sidebar context menu and applies one file", async () => {
+    const repo = await createStashRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
+      width: 140,
+      height: 32,
+    })
+
+    try {
+      await waitForUi(setup, (f) => f.includes("[z] stashes"))
+      setup.mockInput.pressKey("z")
+      await waitForUi(setup, (f) => f.includes("feature-wip") && f.includes("hotfix-wip"))
+      await setup.mockInput.typeText("feature")
+      await waitForUi(setup, (f) => f.includes("feature-wip") && !f.includes("hotfix-wip"))
+      setup.mockInput.pressEnter()
+      await waitForUi(setup, (f) => f.includes("Stash: stash@{1}") && f.includes("Open all changes"))
+      setup.mockInput.pressEnter()
+      await waitForUi(setup, (f) => f.includes("[STASH]") && f.includes("alpha = 42") && f.includes("extra.ts"))
+
+      const frame = setup.captureCharFrame()
+      const alphaRow = frame.split("\n").findIndex((line) => {
+        const alphaColumn = line.indexOf("alpha.ts")
+        return alphaColumn >= 0 && alphaColumn < 30
+      })
+      console.log(`PTY sidebar alpha row: ${alphaRow}`)
+      expect(alphaRow).toBeGreaterThanOrEqual(0)
+      await setup.mockMouse.click(4, alphaRow, MouseButtons.RIGHT)
+      const menu = await waitForUi(setup, (f) => f.includes("Apply File Changes"))
+      expect(menu).toContain("Open in Editor")
+      expect(menu).toContain(getRevealLabel())
+      setup.mockInput.pressEnter()
+
+      const working = await waitForUi(
+        setup,
+        (f) => f.includes("[working]") && f.includes("alpha = 42") && f.includes("Applied alpha.ts from stash@{1}"),
+      )
+      expect(working).not.toContain("Apply File Changes")
+      expect(readFileSync(join(repo.root, "alpha.ts"), "utf8")).toBe("export const alpha = 42\n")
+      expect(existsSync(join(repo.root, "extra.ts"))).toBe(false)
+      expect(await loadStashes(repo.root)).toHaveLength(2)
     } finally {
       await setup.dispose()
     }

@@ -39,10 +39,10 @@ export async function loadStashFiles(
     execGit(root, ["rev-parse", "--verify", "--quiet", `${source.oid}^3`], {
       allowExitCodes: [0, 1, 128],
     }),
-    execGit(root, ["diff", "--name-status", "-z", `${source.oid}^1`, source.oid], {
+    execGit(root, ["diff", "-M", "--name-status", "-z", `${source.oid}^1`, source.oid], {
       allowExitCodes: [0, 128],
     }),
-    execGit(root, ["diff", "--numstat", "-z", `${source.oid}^1`, source.oid], {
+    execGit(root, ["diff", "-M", "--numstat", "-z", `${source.oid}^1`, source.oid], {
       allowExitCodes: [0, 128],
     }),
   ])
@@ -51,8 +51,8 @@ export async function loadStashFiles(
   let numstatStdout = trackedNumRes.stdout
   if (trackedNameRes.exitCode !== 0 || trackedNumRes.exitCode !== 0) {
     const [fbName, fbNum] = await Promise.all([
-      execGit(root, ["diff-tree", "--no-commit-id", "-r", "--root", "--name-status", "-z", source.oid]),
-      execGit(root, ["diff-tree", "--no-commit-id", "-r", "--root", "--numstat", "-z", source.oid]),
+      execGit(root, ["diff-tree", "--no-commit-id", "-r", "--root", "-M", "--name-status", "-z", source.oid]),
+      execGit(root, ["diff-tree", "--no-commit-id", "-r", "--root", "-M", "--numstat", "-z", source.oid]),
     ])
     nameStatusStdout = fbName.stdout
     numstatStdout = fbNum.stdout
@@ -78,7 +78,7 @@ export async function loadStashFiles(
   return [...trackedEntries, ...untrackedEntries]
 }
 
-async function assertStashMatches(root: string, stash: GitStashItem): Promise<void> {
+async function assertStashMatches(root: string, stash: Pick<GitStashItem, "ref" | "oid">): Promise<void> {
   const res = await execGit(root, ["rev-parse", "--verify", "--quiet", stash.ref], {
     allowExitCodes: [0, 1, 128],
   })
@@ -86,6 +86,48 @@ async function assertStashMatches(root: string, stash: GitStashItem): Promise<vo
     throw new Error(`${stash.ref} changed on disk — stash list refreshed`)
   }
 }
+export async function applyStashFile(
+  root: string,
+  source: Extract<DiffSource, { mode: "stash" }>,
+  entry: GitFileEntry,
+): Promise<void> {
+  await assertStashMatches(root, source)
+
+  const paths = entry.oldPath ? [entry.oldPath, entry.path] : [entry.path]
+  const patch =
+    entry.section === "untracked"
+      ? await execGit(root, [
+          "--literal-pathspecs",
+          "diff-tree",
+          "--no-commit-id",
+          "-r",
+          "-M",
+          "--root",
+          "-p",
+          "--binary",
+          "--full-index",
+          "-U3",
+          `${source.oid}^3`,
+          "--",
+          ...paths,
+        ])
+      : await execGit(root, [
+          "--literal-pathspecs",
+          "diff",
+          "-M",
+          "--binary",
+          "--full-index",
+          "-U3",
+          `${source.oid}^1`,
+          source.oid,
+          "--",
+          ...paths,
+        ])
+
+  if (!patch.stdout) throw new Error(`No stash changes found for ${entry.path}`)
+  await execGit(root, ["apply", "--"], { readonly: false, stdin: patch.stdout })
+}
+
 
 async function applyOrPopStash(
   root: string,

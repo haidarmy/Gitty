@@ -1,6 +1,6 @@
 import { CommandPaletteModal } from "../overlays/CommandPalette"
 import type { CommandItem } from "../overlays/CommandPalette"
-import { ChunkContextMenu, FileContextMenu } from "../overlays/ContextMenu"
+import { ChunkContextMenu, FileContextMenu, StashFileContextMenu } from "../overlays/ContextMenu"
 import { DiscardConfirmModal } from "../overlays/DiscardConfirmModal"
 import { RefPickerModal } from "../overlays/RefPickerModal"
 import { RepoPickerModal } from "../overlays/RepoPickerModal"
@@ -60,6 +60,28 @@ export function OverlayStack({
             )
           }
           onSelectAction={(action) => working.handleContextMenuAction(overlay.entry, action)}
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
+
+      {overlay?.kind === "stash-file-context-menu" ? (
+        <StashFileContextMenu
+          entry={overlay.entry}
+          x={overlay.x}
+          y={overlay.y}
+          selectedIndex={overlay.selectedIndex}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onHoverIndex={(index) =>
+            setOverlay((prev) =>
+              prev?.kind === "stash-file-context-menu" ? { ...prev, selectedIndex: index } : prev,
+            )
+          }
+          onSelectAction={(action) => {
+            if (action === "apply-file") void stashes.applyStashFileChanges(overlay.entry)
+            else working.handleContextMenuAction(overlay.entry, action)
+          }}
           onClose={() => setOverlay(null)}
         />
       ) : null}

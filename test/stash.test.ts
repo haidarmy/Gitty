@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execGit } from "../src/git/exec"
 import { loadFilePatch } from "../src/git/patch"
 import {
   applyStash,
+  applyStashFile,
   dropStash,
   formatStashLabel,
   loadStashes,
@@ -173,6 +174,67 @@ describe("git stash layer", () => {
     expect(untrackedImgPatch.binary).toBe(true)
     expect(untrackedImgPatch.imageDiff?.before).toBeUndefined()
     expect(untrackedImgPatch.imageDiff?.after?.info).toMatchObject({ width: 3, height: 5, format: "png" })
+  })
+
+  test("applyStashFile restores only selected tracked, untracked, binary, and renamed paths", async () => {
+    const dir = await initTempRepo()
+    const binaryBase = new Uint8Array([0, 1, 2, 255])
+    const binaryStashed = new Uint8Array([7, 8, 9, 10, 11])
+    writeFileSync(join(dir, "alpha.txt"), "alpha base\n")
+    writeFileSync(join(dir, "second.txt"), "second base\n")
+    writeFileSync(join(dir, "binary.bin"), binaryBase)
+    const renameBase = Array.from({ length: 8 }, (_, index) => `line ${index}\n`).join("")
+    writeFileSync(join(dir, "rename-old.txt"), renameBase)
+    await execGit(dir, ["add", "."], { readonly: false })
+    await execGit(dir, ["commit", "-m", "init"], { readonly: false })
+
+    writeFileSync(join(dir, "alpha.txt"), "alpha stashed\n")
+    writeFileSync(join(dir, "second.txt"), "second stashed\n")
+    writeFileSync(join(dir, "binary.bin"), binaryStashed)
+    renameSync(join(dir, "rename-old.txt"), join(dir, "rename-new.txt"))
+    writeFileSync(join(dir, "rename-new.txt"), renameBase.replace("line 4\n", "changed line\n"))
+    await execGit(dir, ["add", "-A"], { readonly: false })
+    writeFileSync(join(dir, "extra.txt"), "untracked stashed\n")
+    await execGit(dir, ["stash", "push", "-u", "-m", "file changes"], { readonly: false })
+
+    const [stash] = await loadStashes(dir)
+    const source = {
+      mode: "stash" as const,
+      ref: stash!.ref,
+      oid: stash!.oid,
+      label: formatStashLabel(stash!),
+    }
+    const entries = await loadStashFiles(dir, source)
+    const alpha = entries.find((entry) => entry.path === "alpha.txt")!
+    const second = entries.find((entry) => entry.path === "second.txt")!
+    const binary = entries.find((entry) => entry.path === "binary.bin")!
+    const untracked = entries.find((entry) => entry.path === "extra.txt")!
+    const renamed = entries.find((entry) => entry.path === "rename-new.txt")!
+    expect(renamed.oldPath).toBe("rename-old.txt")
+
+    writeFileSync(join(dir, "staged.txt"), "staged content\n")
+    await execGit(dir, ["add", "--", "staged.txt"], { readonly: false })
+    const indexBefore = (await execGit(dir, ["write-tree"])).stdout.trim()
+
+    await applyStashFile(dir, source, alpha)
+    expect(readFileSync(join(dir, "alpha.txt"), "utf8")).toBe("alpha stashed\n")
+    expect(readFileSync(join(dir, "second.txt"), "utf8")).toBe("second base\n")
+    expect(readFileSync(join(dir, "binary.bin"))).toEqual(Buffer.from(binaryBase))
+    expect(() => readFileSync(join(dir, "extra.txt"))).toThrow()
+
+    await applyStashFile(dir, source, untracked)
+    expect(readFileSync(join(dir, "extra.txt"), "utf8")).toBe("untracked stashed\n")
+    await applyStashFile(dir, source, binary)
+    expect(readFileSync(join(dir, "binary.bin"))).toEqual(Buffer.from(binaryStashed))
+    await applyStashFile(dir, source, renamed)
+    expect(() => readFileSync(join(dir, "rename-old.txt"))).toThrow()
+    expect(readFileSync(join(dir, "rename-new.txt"), "utf8")).toBe(renameBase.replace("line 4\n", "changed line\n"))
+
+    writeFileSync(join(dir, "second.txt"), "local overlapping edit\n")
+    await expect(applyStashFile(dir, source, second)).rejects.toThrow()
+    expect(readFileSync(join(dir, "second.txt"), "utf8")).toBe("local overlapping edit\n")
+    expect((await execGit(dir, ["write-tree"])).stdout.trim()).toBe(indexBefore)
+    expect(await loadStashes(dir)).toHaveLength(1)
   })
 
   test("applyStash and popStash handle clean restore and conflict detection", async () => {
