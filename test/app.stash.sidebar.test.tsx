@@ -111,8 +111,12 @@ describe("Stash sidebar section", () => {
       // The palette switches layouts: z then opens a modal, and the choice is saved.
       setup.mockInput.pressKey("?")
       await waitForUi(setup, (f) => f.includes("Commands"))
-      await setup.mockInput.typeText("stash layout")
-      await waitForUi(setup, (f) => f.includes("Toggle stash layout"))
+      await setup.mockInput.typeText("settings")
+      await waitForUi(setup, (f) => f.includes("Open settings"))
+      setup.mockInput.pressEnter()
+      await waitForUi(setup, (f) => f.includes("Stashes (sidebar / modal)"))
+      await setup.mockInput.typeText("stashes")
+      await waitForUi(setup, (f) => !f.includes("Commit graph (sidebar"))
       setup.mockInput.pressEnter()
       await waitForUi(setup, (f) => f.includes("Stash layout: modal") && f.includes("Stashes") && f.includes("[a] apply"))
     } finally {

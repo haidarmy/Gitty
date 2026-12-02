@@ -96,18 +96,35 @@ describe("App TUI integration", () => {
         setup,
         (f) => f.includes("Navigation") && f.includes("Move selection or scroll down"),
       )
-      await setup.mockInput.typeText("split / unified")
+      // Appearance and layout options live in the settings menu, which looks like the palette.
+      await setup.mockInput.typeText("settings")
       const filteredFrame = await waitForUi(
         setup,
-        (f) =>
-          f.includes("Toggle split / unified diff view") &&
-          !f.includes("Move selection or scroll down"),
+        (f) => f.includes("Open settings") && !f.includes("Move selection or scroll down"),
       )
+      expect(filteredFrame).not.toContain("Toggle split / unified diff view")
       const lines = filteredFrame.split("\n")
-      const cmdY = lines.findIndex((line) => line.includes("Toggle split / unified diff view"))
-      const cmdX = lines[cmdY]!.indexOf("Toggle split / unified diff view")
+      const cmdY = lines.findIndex((line) => line.includes("Open settings"))
+      const cmdX = lines[cmdY]!.indexOf("Open settings")
       await setup.mockMouse.click(cmdX + 2, cmdY, MouseButtons.LEFT)
-      await waitForUi(setup, (f) => !f.includes("Toggle split / unified diff view") && f.includes("[unified]"))
+      const menu = await waitForUi(setup, (f) => f.includes("Settings") && f.includes("Diff view (split / unified)"))
+      expect(menu).toContain("Appearance")
+      expect(menu).toContain("split")
+
+      await setup.mockInput.typeText("diff view")
+      const found = await waitForUi(setup, (f) => f.includes("Diff view (split / unified)") && !f.includes("Theme mode"))
+      const rows = found.split("\n")
+      const rowY = rows.findIndex((line) => line.includes("Diff view (split / unified)"))
+      await setup.mockMouse.click(rows[rowY]!.indexOf("Diff view") + 2, rowY, MouseButtons.LEFT)
+      // The menu stays open and shows the new value.
+      const changed = await waitForUi(setup, (f) => f.includes("[unified]") && f.includes("Settings"))
+      expect(changed.split("\n").find((line) => line.includes("Diff view (split"))).toContain("unified")
+
+      // Esc goes back to the palette, a second Esc closes it
+      setup.mockInput.pressEscape()
+      await waitForUi(setup, (f) => f.includes("Commands"))
+      setup.mockInput.pressEscape()
+      await waitForUi(setup, (f) => !f.includes("Commands"))
 
       setup.mockInput.pressKey("?")
       await waitForUi(setup, (f) => f.includes("Commands") && f.includes("Navigation"))

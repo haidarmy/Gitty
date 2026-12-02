@@ -222,6 +222,17 @@ export function AppView({
         workspace={workspace}
         stashes={stashes}
         commitGraph={commitGraph}
+        settingValues={{
+          themeName: pickers.themeName,
+          themeMode: pickers.themeMode,
+          nerdIcons: pickers.nerdIcons,
+          diffView,
+          wrapMode,
+          sidebarFiles: nav.viewMode,
+          sidebarVisible,
+          commitGraphLayout: commitGraph.layout,
+          stashLayout: stashes.layout,
+        }}
       />
     </box>
   )

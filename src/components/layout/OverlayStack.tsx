@@ -1,3 +1,6 @@
+import { SettingsModal, SETTINGS_SUPPORT_NERD } from "../overlays/SettingsModal"
+import { runSetting } from "../../keyboard/settings"
+import type { SettingValues } from "../../tree/settings"
 import { CommandPaletteModal } from "../overlays/CommandPalette"
 import type { CommandItem } from "../overlays/CommandPalette"
 import { ChunkContextMenu, FileContextMenu, StashFileContextMenu } from "../overlays/ContextMenu"
@@ -30,6 +33,7 @@ export interface OverlayStackProps {
   workspace: WorkspaceReposApi
   stashes: StashesApi
   commitGraph: CommitGraphApi
+  settingValues: SettingValues
 }
 
 export function OverlayStack({
@@ -45,6 +49,7 @@ export function OverlayStack({
   workspace,
   stashes,
   commitGraph,
+  settingValues,
 }: OverlayStackProps) {
   return (
     <>
@@ -253,6 +258,24 @@ export function OverlayStack({
           onHoverIndex={pickers.setCommandSelectedIndex}
           onSelectCommand={(cmd: CommandItem) => pickers.executeCommand(cmd.id)}
           onClose={() => setOverlay(null)}
+        />
+      ) : null}
+
+      {overlay?.kind === "settings" ? (
+        <SettingsModal
+          query={overlay.query}
+          selectedIndex={overlay.selectedIndex}
+          values={settingValues}
+          supportsNerdFonts={SETTINGS_SUPPORT_NERD}
+          termWidth={termWidth}
+          termHeight={termHeight}
+          theme={theme}
+          onQueryChange={(query) => setOverlay({ kind: "settings", query, selectedIndex: 0 })}
+          onHoverIndex={(selectedIndex) =>
+            setOverlay((prev) => (prev?.kind === "settings" ? { ...prev, selectedIndex } : prev))
+          }
+          onSelect={(item) => runSetting(pickers.executeCommand, setOverlay, overlay, item.id)}
+          onClose={() => setOverlay({ kind: "help" })}
         />
       ) : null}
     </>

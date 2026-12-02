@@ -43,6 +43,7 @@ export type CommandId =
   | "theme-picker"
   | "toggle-theme-mode"
   | "toggle-icons"
+  | "settings"
   | "stashes"
   | "quit-stash-mode"
   | "quit"
@@ -86,25 +87,14 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "conflict-accept-all-current", section: "Merge Conflicts", label: "Accept All Current changes in conflicted file", shortcut: "All Current" },
   { id: "conflict-accept-all-incoming", section: "Merge Conflicts", label: "Accept All Incoming changes in conflicted file", shortcut: "All Incoming" },
   { id: "conflict-toggle-view", section: "Merge Conflicts", label: "Toggle inline CodeLens / 3-way merge editor", shortcut: "v" },
-  { id: "toggle-view", section: "View & Theme", label: "Toggle split / unified diff view", shortcut: "v" },
-  { id: "toggle-wrap", section: "View & Theme", label: "Toggle line wrap (none / char)", shortcut: "w" },
-  { id: "toggle-tree", section: "View & Theme", label: "Toggle sidebar tree / list mode", shortcut: "T" },
-  { id: "toggle-sidebar", section: "View & Theme", label: "Toggle sidebar visibility", shortcut: "b" },
-  { id: "toggle-commit-graph-layout", section: "View & Theme", label: "Toggle commit graph layout (sidebar / modal)", shortcut: "" },
-  { id: "toggle-stash-layout", section: "View & Theme", label: "Toggle stash layout (sidebar / modal)", shortcut: "" },
-  { id: "theme-picker", section: "View & Theme", label: "Open theme picker (34 themes)", shortcut: "p" },
-  { id: "toggle-theme-mode", section: "View & Theme", label: "Toggle dark / light theme mode", shortcut: "t" },
-  { id: "toggle-icons", section: "View & Theme", label: "Toggle Nerd Font / Unicode fallback icons", shortcut: "i" },
+  { id: "settings", section: "View & Theme", label: "Open settings (theme, icons, diff view, layouts)", shortcut: "" },
   { id: "quit", section: "View & Theme", label: "Quit Gitty", shortcut: "q" },
 ]
 
-export function filterCommands(query: string, supportsNerdFonts = true): CommandItem[] {
-  const available = supportsNerdFonts
-    ? COMMAND_ITEMS
-    : COMMAND_ITEMS.filter((item) => item.id !== "toggle-icons")
+export function filterCommands(query: string): CommandItem[] {
   const q = query.trim().toLowerCase()
-  if (!q) return [...available]
-  return available.filter(
+  if (!q) return [...COMMAND_ITEMS]
+  return COMMAND_ITEMS.filter(
     (item) =>
       item.label.toLowerCase().includes(q) ||
       item.shortcut.toLowerCase().includes(q) ||

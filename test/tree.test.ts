@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { filterCommands } from "../src/components/overlays/CommandPalette"
+import { filterSettings } from "../src/tree/settings"
 import { detectNerdFontSupport, resolveNerdIcons } from "../src/icons"
 import { getTheme } from "../src/theme"
 import type { GitFileEntry, GitStashItem } from "../src/git/types"
@@ -357,8 +358,9 @@ describe("tree utilities", () => {
       const config = { nerdIconsByTerm: { apple_terminal: true, "brand-new-term": false } }
       expect(resolveNerdIcons(config, appleTermEnv, "darwin", fakeHome)).toBe(false)
       expect(resolveNerdIcons(config, newTermEnv, "darwin", fakeHome)).toBe(false)
-      expect(filterCommands("", false).some((c) => c.id === "toggle-icons")).toBe(false)
-      expect(filterCommands("", true).some((c) => c.id === "toggle-icons")).toBe(true)
+      expect(filterSettings("", false).some((c) => c.id === "toggle-icons")).toBe(false)
+      expect(filterSettings("", true).some((c) => c.id === "toggle-icons")).toBe(true)
+      expect(filterCommands("").some((c) => c.id === "toggle-icons")).toBe(false)
       // Configuring a Nerd Font in Apple_Terminal preferences enables it
       writeFileSync(
         join(prefsDir, "com.apple.Terminal.plist"),

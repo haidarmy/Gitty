@@ -312,8 +312,8 @@ export function usePickers({
   }, [showToast, supportsNerdFonts])
 
   const filteredCommands = useMemo(
-    () => filterCommands(commandQuery, supportsNerdFonts),
-    [commandQuery, supportsNerdFonts],
+    () => filterCommands(commandQuery),
+    [commandQuery],
   )
 
   useEffect(() => {

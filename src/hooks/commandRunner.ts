@@ -145,6 +145,9 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
     case "stashes":
       void ctx.openStashPicker()
       return
+    case "settings":
+      ctx.setOverlay({ kind: "settings", query: "", selectedIndex: 0 })
+      return
     case "toggle-stash-layout":
       ctx.toggleStashLayout()
       return

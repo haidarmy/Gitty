@@ -26,14 +26,14 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 | `src/hooks/*` | `useRepoFiles` (files/patch + req counters), `useWorkspaceRepos` (submodules + watcher), `useChunkUndo`, `useSidebarNav`, `useCommitGraph`, `useStashes` + `useStashTree`, `useConflictResolution`, `useWorkingActions`, `usePickers`, `useSidebarResize` (drag-to-resize, 24–60 cols), `useGraphResize` (one per sidebar section), `useKeyboardRouting` |
 | `src/keyboard/*` | Per-mode key branches (`normal`, `overlays`, `commitGraph`, `stash`, `conflicts`) + shared `types`/`context` |
 | `src/git/*` | Git data + mutations, no UI: `exec`, `status`, `patch`, `binary`, `refs`, `actions`, `watch`, `workspace`, `history`, `stash`, `conflicts`, `types` |
-| `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `commitGraph`, `graphLayout` (lanes + colors, drawn from commit parents), `conflicts`, `wordDiff`, `text`, `types`) — no renderer imports |
+| `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `commitGraph`, `graphLayout` (lanes + colors, drawn from commit parents), `conflicts`, `settings`, `wordDiff`, `text`, `types`) — no renderer imports |
 | `src/theme.ts` | `Theme` tokens, `THEME_FILES`, `getTheme`, `createSyntaxStyle` |
 | `src/themes/*.json` | 34 bundled theme palettes (`opencode` is the default) |
 | `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere); `CommitGraphRow` / `StashRow`: rows shared by the sidebar sections and their modals; `useReachEnd`: loads the next page when a list is scrolled near its end |
 | `src/components/layout/*` | `AppView`, `TopBar`, `MainWorkspace`, `OverlayStack`, `Footer`, `StatusHints` |
 | `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `SidebarPanel` (collapsible, resizable section shell) with `CommitHistoryPane` and `StashPane`, `FileRow`, `SectionRow`, `colors` |
 | `src/components/diff/*` | `DiffPane` shell + `FileHeader`, `ImageDiffPanel`, `format` |
-| `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `CommitGraphModal`, `StashPickerModal`, `CommitActionConfirmModal`, `ContextMenu` |
+| `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `SettingsModal` (opened from the palette; options map to the palette commands they share, see `tree/settings`), `CommitGraphModal`, `StashPickerModal`, `CommitActionConfirmModal`, `ContextMenu` |
 | `test/*.test.ts(x)` | Unit, real-git integration (temp repos), and `testRender` TUI frames; shared harness in `test/helpers.ts` |
 
 ## Conventions

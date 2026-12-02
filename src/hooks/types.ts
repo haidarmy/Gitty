@@ -13,6 +13,7 @@ export type OverlayState =
     }
   | { kind: "commit-graph-confirm"; commit: GitCommitGraphItem; action: "checkout" | "cherry-pick" }
   | { kind: "help" }
+  | { kind: "settings"; query: string; selectedIndex: number }
   | { kind: "ref-picker" }
   | { kind: "repo-picker" }
   | { kind: "theme-picker"; previousTheme: string }

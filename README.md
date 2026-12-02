@@ -75,7 +75,7 @@ bun run dev [path] [--ref <ref>]
 | `b` | Global | Toggle sidebar visibility |
 | `t` | Global | Toggle OpenCode `dark` / `light` theme |
 | `r` | Global | Refresh git status and active diff |
-| `?` | Global | Open searchable command palette |
+| `?` | Global | Open searchable command palette (its "Open settings" entry holds theme, icons, diff view, wrap, sidebar and layout options; `Enter` changes the highlighted one, `Esc` goes back) |
 | `q` | Stash / compare mode | Return to Working Tree |
 | `q` / `Ctrl+c` | Global | Quit Gitty |
 
