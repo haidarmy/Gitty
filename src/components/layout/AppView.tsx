@@ -104,7 +104,8 @@ export function AppView({
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
-  const [exitHover, setExitHover] = useState(false)
+  const [hoverHint, setHoverHint] = useState<string | undefined>(undefined)
+  const [hoverBack, setHoverBack] = useState(false)
   // The stash section sits below the graph. It can only grow until the graph's minimum still fits;
   // the graph yields to whatever height the stash section has.
   const stashResize = useGraphResize(termHeight, commitGraph.historyOpen ? GRAPH_MIN_HEIGHT : COLLAPSED_HEIGHT)
@@ -147,7 +148,8 @@ export function AppView({
     >
       <MainWorkspace
         rightGutter={rightGutter}
-        onHoverExit={setExitHover}
+        onHoverHint={setHoverHint}
+        onHoverBack={setHoverBack}
         stats={stats}
         diffWidth={Math.max(20, termWidth - rightGutter - sidebarWidth)}
         compact={isCompactHeight(termHeight)}
@@ -200,7 +202,8 @@ export function AppView({
         conflictCount={conflictCount}
         hasMultipleRepos={workspace.displayWorkspaceRepos.length > 1}
         toast={toast}
-        hoverHint={exitHover ? "↩ back to working tree" : undefined}
+        hoverHint={hoverHint}
+        hoverBack={hoverBack}
         focusPane={focusPane}
         onOpenRepoPicker={() => void pickers.openRepoPicker()}
         onOpenCommandPalette={pickers.openCommandPalette}

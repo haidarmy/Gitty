@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, inSection, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, footerLine, inSection, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -203,10 +203,11 @@ describe("Stash sidebar section", () => {
       const y = lines.findIndex((row) => row.includes("Files in stash@{0}"))
       expect(lines[y]!.trimEnd().endsWith("↩")).toBe(true)
 
-      // Hovering the arrow explains it in the bottom bar; clicking it returns to the working tree.
+      // Hovering the arrow explains it on the right of the bottom bar; clicking it returns to the working tree.
       const x = lines[y]!.indexOf("↩")
       await setup.mockMouse.moveTo(x, y)
-      await waitForUi(setup, (f) => f.includes("back to working tree"))
+      const hint = await waitForUi(setup, (f) => f.includes("back to working tree"))
+      expect(footerLine(hint).indexOf("back to working tree")).toBeGreaterThan(70)
       await setup.mockMouse.click(x, y)
       await waitForUi(setup, (f) => !f.includes("Files in stash@{0}"))
 

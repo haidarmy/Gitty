@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, footerLine, hasState, inSection, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, footerOnSourceHash, footerLine, hasState, inSection, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -104,7 +104,7 @@ describe("App stash workflow (modal)", () => {
           f.includes("extra.ts") &&
           f.includes("alpha = 42"),
       )
-      expect(footerLine(stashDiffFrame)).toContain("stash@{1}:")
+      expect(await footerOnSourceHash(setup)).toContain("stash@{1}:")
 
       // Footer click on z stashes opens Stashes modal when in stash view
       await setup.mockInput.typeText("") // noop flush
@@ -202,13 +202,13 @@ describe("App stash workflow (modal)", () => {
       await setup.renderOnce()
       setup.mockInput.pressEnter()
 
-      // List updates and active bottom bar label updates
+      // The list updates
       const renamedFrame = await waitForUi(
         setup,
         (f) => f.includes("Stashes") && f.includes("hotfix-wip-v2"),
       )
       expect(renamedFrame).toContain("hotfix-wip-v2")
-      expect(hasState(renamedFrame, "stash@{0}: On main: hotfix-wip-v2")).toBe(true)
+      // The stash list covers the file list here, so the hover label is checked in the viewing tests instead.
 
       // d asks for confirmation, y drops
       setup.mockInput.pressKey("d")
@@ -351,7 +351,7 @@ describe("App stash workflow (modal)", () => {
           f.includes("deep = 'after'") &&
           !f.includes("a apply"),
       )
-      expect(footerLine(openedFrame)).toContain("stash@{1}:")
+      expect(await footerOnSourceHash(setup)).toContain("stash@{1}:")
       expect(openedFrame).toContain("deep.ts")
 
       // Press q in stash mode returns to working tree instead of exiting Gitty

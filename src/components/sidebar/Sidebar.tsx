@@ -40,7 +40,9 @@ export interface SidebarProps {
   onResizeStart?: () => void
   /** Back to the working tree from a commit, comparison or stash. */
   onExitSource?: () => void
-  onHoverExit?: (hovering: boolean) => void
+  sourceLabel?: string
+  onHoverHint?: (text: string | undefined) => void
+  onHoverBack?: (hovering: boolean) => void
   /** Commit graph section pinned under the file list. */
   history?: ReactNode
 }
@@ -74,7 +76,9 @@ export function Sidebar({
   onFocusFilter,
   onResizeStart,
   onExitSource,
-  onHoverExit,
+  sourceLabel,
+  onHoverHint,
+  onHoverBack,
   history,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
@@ -184,7 +188,9 @@ export function Sidebar({
                   theme={theme}
                   onSelectRow={onSelectRow}
                   onExit={onExitSource}
-                  onHoverExit={onHoverExit}
+                  contextHint={sourceLabel}
+                  onHoverHint={onHoverHint}
+                  onHoverBack={onHoverBack}
                 />
               )
             }

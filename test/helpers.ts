@@ -137,3 +137,19 @@ export function isHighlighted(setup: Awaited<ReturnType<typeof testRender>>, row
   const spans = setup.captureSpans().lines[row]?.spans ?? []
   return spans.some((span) => span.text.trim() === word && span.fg.equals(primary))
 }
+
+/** The bottom bar while the pointer is on the hash next to "Files in"; the pointer moves away after. */
+export async function footerOnSourceHash(setup: Awaited<ReturnType<typeof testRender>>): Promise<string> {
+  const lines = setup.captureCharFrame().split("\n")
+  const y = lines.findIndex((line) => /^▾ Files in /.test(line))
+  if (y < 0) return ""
+  await setup.mockMouse.moveTo(lines[y]!.indexOf("Files in") + 10, y)
+  for (let i = 0; i < 6; i++) {
+    await Bun.sleep(30)
+    await setup.renderOnce()
+  }
+  const footer = footerLine(setup.captureCharFrame())
+  await setup.mockMouse.moveTo(setup.captureCharFrame().split("\n")[0]!.length - 2, 0)
+  await setup.renderOnce()
+  return footer
+}

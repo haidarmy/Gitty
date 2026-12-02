@@ -16,11 +16,13 @@ import type { FocusPane } from "../../keyboard/types"
 import { CommitHistoryPane } from "../sidebar/CommitHistoryPane"
 import { StashPane } from "../sidebar/StashPane"
 import { Sidebar } from "../sidebar/Sidebar"
+import { sourceHint } from "../../tree/text"
 
 export interface MainWorkspaceProps {
   /** Terminal columns kept clear on the right edge (Rex widens a background box there). */
   rightGutter: number
-  onHoverExit: (hovering: boolean) => void
+  onHoverHint: (text: string | undefined) => void
+  onHoverBack: (hovering: boolean) => void
   stats: { files: number; additions: number; deletions: number }
   /** Short terminal: leave out blank rows. */
   compact: boolean
@@ -63,7 +65,8 @@ export interface MainWorkspaceProps {
 
 export function MainWorkspace({
   rightGutter,
-  onHoverExit,
+  onHoverHint,
+  onHoverBack,
   stats,
   compact,
   diffWidth,
@@ -155,7 +158,9 @@ export function MainWorkspace({
           onToggleStage={(entry) => void working.handleToggleStage(entry)}
           onContextMenu={working.handleOpenContextMenu}
           onExitSource={source.mode === "working" ? undefined : stashes.quitStashMode}
-          onHoverExit={onHoverExit}
+          sourceLabel={sourceHint(source)}
+          onHoverHint={onHoverHint}
+          onHoverBack={onHoverBack}
           showCommitBox={source.mode === "working"}
           commitMessage={commitMessage}
           commitFocused={commitFocused && !overlay && !filterOpen}

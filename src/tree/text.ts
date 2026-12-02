@@ -39,3 +39,9 @@ export function sourceContext(source: DiffSource): string | undefined {
   if (source.mode === "stash") return source.ref
   return source.kind === "commit" ? source.label.split(" ")[0] : source.ref
 }
+
+/** What the bottom bar says while the pointer is on the hash in the file list title: the hash is already there, so only the subject. */
+export function sourceHint(source: DiffSource): string | undefined {
+  if (source.mode === "working") return undefined
+  return source.label.replace(/^[0-9a-f]{7,40}\s+(?!↔)/, "")
+}
