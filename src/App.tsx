@@ -3,7 +3,7 @@ import { useRenderer, useTerminalDimensions } from "@opentui/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AppView } from "./components/layout/AppView"
 import type { DiffSource, GitFileEntry, RepoContext } from "./git/types"
-import { openInEditor, revealInFileManager } from "./git/actions"
+import { useFileActions } from "./hooks/useFileActions"
 import { useChunkUndo } from "./hooks/useChunkUndo"
 import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
@@ -15,9 +15,12 @@ import { useWorkspaceRepos } from "./hooks/useWorkspaceRepos"
 import { useStashes } from "./hooks/useStashes"
 import { useSidebarResize } from "./hooks/useSidebarResize"
 import { useCopyRelativePath } from "./hooks/useCopyRelativePath"
-import { useWorkingActions } from "./hooks/useWorkingActions"
+import { useCopyText } from "./hooks/useCopyText"
+import { useCommitGraph } from "./hooks/useCommitGraph"
 import type { OverlayState } from "./hooks/types"
+import { useWorkingActions } from "./hooks/useWorkingActions"
 import { buildKeyboardContext } from "./keyboard/context"
+import type { FocusPane } from "./keyboard/types"
 import type { ThemeMode } from "./theme"
 
 const MIN_SPLIT_WIDTH = 100
@@ -48,7 +51,7 @@ export function App({
   const [source, setSource] = useState<DiffSource>(initialSource ?? { mode: "working" })
   const [hasCommits, setHasCommits] = useState<boolean>(repo.hasCommits)
   const [selectedRowId, setSelectedRowId] = useState<string | undefined>(undefined)
-  const [focusPane, setFocusPane] = useState<"sidebar" | "diff">("sidebar")
+  const [focusPane, setFocusPane] = useState<FocusPane>("sidebar")
   const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null)
   const [filterOpen, setFilterOpen] = useState<boolean>(false)
   const [filterQuery, setFilterQuery] = useState<string>("")
@@ -63,9 +66,6 @@ export function App({
   const diffRef = useRef<DiffRenderable | null>(null)
   const activeEntryRef = useRef<GitFileEntry | undefined>(undefined)
   const selectedRowIdRef = useRef<string | undefined>(undefined)
-  const handleOpenEditorRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
-  const handleRevealFileRef = useRef<(entry?: GitFileEntry) => Promise<void>>(async () => {})
-  const handleCopyRelativePathRef = useRef<(entry: GitFileEntry) => void>(() => {})
 
   const sidebarVisible = sidebarOverride ?? termWidth >= AUTO_HIDE_SIDEBAR_WIDTH
   const sidebarResize = useSidebarResize({ termWidth, visible: sidebarVisible })
@@ -100,6 +100,16 @@ export function App({
     diffScrollRef,
     diffRef,
     showToast,
+  })
+  const { handleOpenEditor, handleRevealFile } = useFileActions({
+    root: repo.root, renderer, activeEntryRef, refreshFiles: repoFiles.refreshFiles, showToast,
+  })
+  const copyText = useCopyText(renderer, showToast)
+  const copyRelativePath = useCopyRelativePath(renderer, showToast)
+  const commitGraph = useCommitGraph({
+    repo, source, files: repoFiles.files, overlay, focusPane, sidebarVisible, setRepo, setHasCommits, setSource, setOverlay,
+    setFocusPane, setSidebarOverride, blurInputs, refreshFiles: repoFiles.refreshFiles,
+    reloadPatch: repoFiles.reloadPatch, copyText, showToast,
   })
 
   const chunkUndo = useChunkUndo({
@@ -166,9 +176,9 @@ export function App({
     reloadPatch: repoFiles.reloadPatch,
     recordChunkAction: chunkUndo.recordChunkAction,
     clearChunkUndo: chunkUndo.clearChunkUndo,
-    onOpenEditor: (entry) => void handleOpenEditorRef.current(entry),
-    onRevealFile: (entry) => void handleRevealFileRef.current(entry),
-    onCopyRelativePath: (entry) => handleCopyRelativePathRef.current(entry),
+    onOpenEditor: (entry) => void handleOpenEditor(entry),
+    onRevealFile: (entry) => void handleRevealFile(entry),
+    onCopyRelativePath: copyRelativePath,
     onResolveAllConflicts: (choice, entry) => conflict.resolveAllConflicts(choice, entry),
   })
 
@@ -209,29 +219,6 @@ export function App({
     setOverlay,
     showToast,
   })
-  const handleOpenEditor = useCallback(async (targetEntry?: GitFileEntry) => {
-    const entry = targetEntry ?? activeEntryRef.current
-    if (!entry) return
-    try {
-      await openInEditor(repo.root, entry.path, renderer)
-      await repoFiles.refreshFiles()
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
-    }
-  }, [repo.root, renderer, repoFiles.refreshFiles, showToast])
-
-  const handleRevealFile = useCallback(async (targetEntry?: GitFileEntry) => {
-    const entry = targetEntry ?? activeEntryRef.current
-    if (!entry) return
-    try {
-      await revealInFileManager(repo.root, entry.path)
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
-    }
-  }, [repo.root, showToast])
-  handleOpenEditorRef.current = handleOpenEditor
-  handleRevealFileRef.current = handleRevealFile
-  handleCopyRelativePathRef.current = useCopyRelativePath(renderer, showToast)
 
   const stashes = useStashes({
     repoRoot: repo.root, source, setSource, overlay, setOverlay, blurInputs,
@@ -252,6 +239,8 @@ export function App({
     toggleViewMode: nav.toggleViewMode, jumpHunk: repoFiles.jumpHunk, diffScrollRef, focusPane,
     setFocusPane, sidebarVisible, sidebarWidth, termWidth, termHeight, setSidebarOverride,
     setFilterOpen, toggleWrapMode, toggleDiffView, toggleSidebar, onExit, showToast, conflict,
+    openCommitGraph: commitGraph.toggleCommitGraph, historyOpen: commitGraph.historyOpen,
+    toggleCommitGraphLayout: commitGraph.toggleLayout,
     openStashPicker: stashes.openStashPicker,
     quitStashMode: stashes.quitStashMode,
   })
@@ -277,6 +266,7 @@ export function App({
       stashes,
       conflict,
       diffScrollRef,
+      commitGraph,
     }),
   )
 
@@ -294,7 +284,7 @@ export function App({
       setFocusPane={setFocusPane} setCommitFocused={setCommitFocused}
       setFilterOpen={setFilterOpen} blurInputs={blurInputs}
       toggleDiffView={toggleDiffView} onExit={onExit}
-      rightGutter={rightGutter}
+      commitGraph={commitGraph} rightGutter={rightGutter}
     />
   )
 }

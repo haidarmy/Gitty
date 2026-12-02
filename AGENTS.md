@@ -23,17 +23,17 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 | --- | --- |
 | `src/index.tsx` | CLI entry: arg parsing, `resolveRepo`, renderer lifecycle, `shutdown()` |
 | `src/App.tsx` | Wiring: theme/syntax style, state composition across hooks, delegates rendering to `components/layout` |
-| `src/hooks/*` | `useRepoFiles` (files/patch + req counters), `useWorkspaceRepos` (submodules + watcher), `useChunkUndo`, `useSidebarNav`, `useWorkingActions`, `usePickers`, `useSidebarResize` (drag-to-resize, 24–60 cols), `useKeyboardRouting` |
-| `src/keyboard/*` | Per-mode key branches (`normal`, `overlays`) + shared `types`/`context` |
-| `src/git/*` | Git data + mutations, no UI: `exec`, `status`, `patch`, `binary`, `refs`, `actions`, `watch`, `workspace`, `types` |
-| `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `text`, `types`) — no renderer imports |
+| `src/hooks/*` | `useRepoFiles` (files/patch + req counters), `useWorkspaceRepos` (submodules + watcher), `useChunkUndo`, `useSidebarNav`, `useCommitGraph`, `useStashes`, `useConflictResolution`, `useWorkingActions`, `usePickers`, `useSidebarResize` (drag-to-resize, 24–60 cols), `useKeyboardRouting` |
+| `src/keyboard/*` | Per-mode key branches (`normal`, `overlays`, `commitGraph`, `stash`, `conflicts`) + shared `types`/`context` |
+| `src/git/*` | Git data + mutations, no UI: `exec`, `status`, `patch`, `binary`, `refs`, `actions`, `watch`, `workspace`, `history`, `stash`, `conflicts`, `types` |
+| `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `commitGraph`, `graphLayout` (lanes + colors, drawn from commit parents), `conflicts`, `wordDiff`, `text`, `types`) — no renderer imports |
 | `src/theme.ts` | `Theme` tokens, `THEME_FILES`, `getTheme`, `createSyntaxStyle` |
 | `src/themes/*.json` | 34 bundled theme palettes (`opencode` is the default) |
-| `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere) |
+| `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere); `CommitGraphRow`: row (lane-colored graph, subject, branch badges) shared by both graph layouts; `useReachEnd`: loads the next page when a list is scrolled near its end |
 | `src/components/layout/*` | `AppView`, `TopBar`, `MainWorkspace`, `OverlayStack`, `Footer`, `StatusHints` |
-| `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `FileRow`, `SectionRow`, `colors` |
+| `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `CommitHistoryPane`, `FileRow`, `SectionRow`, `colors` |
 | `src/components/diff/*` | `DiffPane` shell + `FileHeader`, `ImageDiffPanel`, `format` |
-| `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `ContextMenu` |
+| `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `CommitGraphModal`, `CommitActionConfirmModal`, `ContextMenu` |
 | `test/*.test.ts(x)` | Unit, real-git integration (temp repos), and `testRender` TUI frames; shared harness in `test/helpers.ts` |
 
 ## Conventions

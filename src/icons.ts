@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import type { ThemeMode } from "./theme"
+import type { CommitGraphLayout } from "./tree/commitGraph"
 
 export interface FileIcon {
   glyph: string
@@ -220,6 +221,7 @@ export interface GittyUserConfig {
   themeName?: string
   themeMode?: ThemeMode
   nerdIconsByTerm?: Record<string, boolean>
+  commitGraphLayout?: CommitGraphLayout
 }
 
 export function resolveNerdIcons(

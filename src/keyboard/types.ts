@@ -9,10 +9,11 @@ import type { ThemeMode } from "../theme"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
 import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
 import type { StashesApi } from "../hooks/useStashes"
+import type { CommitGraphApi } from "../hooks/useCommitGraph"
 
 export type KeyEvent = Parameters<Parameters<typeof useKeyboard>[0]>[0]
 
-export type FocusPane = "sidebar" | "diff"
+export type FocusPane = "history" | "sidebar" | "diff"
 
 export interface KeyboardContext {
   onExit: () => void
@@ -90,6 +91,7 @@ export interface KeyboardContext {
   handleRefresh: () => Promise<void>
   stashes: StashesApi
   conflict: ConflictResolutionApi
+  commitGraph: CommitGraphApi
 }
 
 export function isShift(key: KeyEvent, ch: string): boolean {
@@ -110,4 +112,10 @@ export function isPlain(key: KeyEvent, ch: string): boolean {
     !key.shift &&
     (ch === ch.toUpperCase() || key.sequence !== ch.toUpperCase())
   )
+}
+
+/** Tab order follows the screen: files, graph section (when open), diff. */
+export function nextFocusPane(pane: FocusPane, historyOpen: boolean): FocusPane {
+  if (pane === "sidebar") return historyOpen ? "history" : "diff"
+  return pane === "history" ? "diff" : "sidebar"
 }

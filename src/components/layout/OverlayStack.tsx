@@ -9,13 +9,14 @@ import { StashActionModal } from "../overlays/StashActionModal"
 import { StashDropConfirmModal } from "../overlays/StashDropConfirmModal"
 import { StashPickerModal } from "../overlays/StashPickerModal"
 import { StashRenameModal } from "../overlays/StashRenameModal"
-import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { PickersApi } from "../../hooks/usePickers"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
-import type { Theme } from "../../theme"
+import type { OverlayState, SetOverlay } from "../../hooks/types"
+import { CommitGraphOverlay } from "./CommitGraphOverlay"
+import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { StashesApi } from "../../hooks/useStashes"
-
+import type { Theme } from "../../theme"
 export interface OverlayStackProps {
   overlay: OverlayState
   setOverlay: SetOverlay
@@ -28,6 +29,7 @@ export interface OverlayStackProps {
   working: WorkingActionsApi
   workspace: WorkspaceReposApi
   stashes: StashesApi
+  commitGraph: CommitGraphApi
 }
 
 export function OverlayStack({
@@ -42,9 +44,18 @@ export function OverlayStack({
   working,
   workspace,
   stashes,
+  commitGraph,
 }: OverlayStackProps) {
   return (
     <>
+      <CommitGraphOverlay
+        overlay={overlay}
+        setOverlay={setOverlay}
+        commitGraph={commitGraph}
+        theme={theme}
+        termWidth={termWidth}
+        termHeight={termHeight}
+      />
       {overlay?.kind === "context-menu" ? (
         <FileContextMenu
           entry={overlay.entry}

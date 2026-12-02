@@ -10,6 +10,12 @@ export function truncateMiddle(text: string, maxWidth: number): string {
   return `${text.slice(0, head)}…${text.slice(text.length - tail)}`
 }
 
+export function truncateEnd(text: string, maxWidth: number): string {
+  if (maxWidth <= 0) return ""
+  if (text.length <= maxWidth) return text
+  return maxWidth === 1 ? "…" : `${text.slice(0, maxWidth - 1)}…`
+}
+
 export function computePatchStats(files: readonly GitFileEntry[]): {
   files: number
   additions: number

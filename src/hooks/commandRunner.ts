@@ -1,3 +1,4 @@
+import { nextFocusPane, type FocusPane } from "../keyboard/types"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { CommandId } from "../components/overlays/CommandPalette"
 import type { DiffSource, GitFileEntry } from "../git/types"
@@ -11,8 +12,8 @@ export interface ExecuteCommandContext {
   termWidth: number
   sidebarVisible: boolean
   sidebarWidth: number
-  focusPane: "sidebar" | "diff"
-  setFocusPane: (pane: "sidebar" | "diff") => void
+  focusPane: FocusPane
+  setFocusPane: (pane: FocusPane) => void
   diffScrollRef: { current: ScrollBoxRenderable | null }
   moveSidebarSelection: (delta: 1 | -1) => void
   jumpHunk: (delta: 1 | -1) => void
@@ -45,6 +46,9 @@ export interface ExecuteCommandContext {
   onExit: () => void
   handleOpenEditor: () => Promise<void>
   handleRevealFile: () => Promise<void>
+  openCommitGraph: () => void
+  toggleCommitGraphLayout: () => void
+  historyOpen: boolean
 }
 
 export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
@@ -61,7 +65,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "focus-pane":
       ctx.setFocusPane(
-        !ctx.sidebarVisible ? "diff" : ctx.focusPane === "sidebar" ? "diff" : "sidebar",
+        !ctx.sidebarVisible ? "diff" : nextFocusPane(ctx.focusPane, ctx.historyOpen),
       )
       return
     case "hunk-next":
@@ -128,6 +132,12 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       }
       ctx.focusCommit()
       return
+    case "commit-graph":
+      ctx.openCommitGraph()
+      return
+    case "toggle-commit-graph-layout":
+      ctx.toggleCommitGraphLayout()
+      return
     case "compare-ref":
       void ctx.openRefPicker()
       return
@@ -135,8 +145,8 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       void ctx.openStashPicker()
       return
     case "quit-stash-mode":
-      if (ctx.sourceMode === "stash") ctx.quitStashMode()
-      else ctx.showToast("Not viewing a stash", "error")
+      if (ctx.sourceMode !== "working") ctx.quitStashMode()
+      else ctx.showToast("Already in Working Tree", "error")
       return
     case "switch-repo":
       void ctx.openRepoPicker()

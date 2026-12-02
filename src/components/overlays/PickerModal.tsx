@@ -2,18 +2,13 @@ import { useEffect, useRef, type ReactNode } from "react"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import type { Theme } from "../../theme"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
+import { useReachEnd } from "../ui/useReachEnd"
 import { ModalBackdrop } from "./ModalBackdrop"
+import { PickerSearchRow, type PickerSearch } from "./PickerSearchRow"
 
 export interface PickerGroup<T> {
   title?: string
   items: readonly T[]
-}
-
-export interface PickerSearch {
-  value: string
-  placeholder: string
-  onChange: (value: string) => void
-  onSubmit?: () => void
 }
 
 export interface PickerModalProps<T> {
@@ -34,11 +29,17 @@ export interface PickerModalProps<T> {
   groups: readonly PickerGroup<T>[]
   idOf: (item: T) => string
   rowIdPrefix: string
-  selectedIndex: number
   onHoverIndex?: (index: number) => void
+  selectedIndex: number
+  onContextMenu?: (item: T, x: number, y: number) => void
+  rowJustifyContent?: "flex-start" | "space-between"
   onSelect: (item: T) => void
   onClose?: () => void
   emptyText: ReactNode
+  /** One line pinned under the list. */
+  footer?: ReactNode
+  /** Called while scrolled near the bottom, for paged lists. */
+  onReachEnd?: () => void
   selectedBg?: "primary" | "active"
   renderRow: (item: T, selected: boolean, width: number) => ReactNode
 }
@@ -65,12 +66,16 @@ export function PickerModal<T>({
   idOf,
   rowIdPrefix,
   selectedIndex,
-  onHoverIndex,
+  rowJustifyContent = "space-between",
+  onContextMenu,
   onSelect,
   onClose,
   emptyText,
   selectedBg = "primary",
   renderRow,
+  footer,
+  onReachEnd,
+  onHoverIndex,
 }: PickerModalProps<T>) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null)
@@ -85,8 +90,21 @@ export function PickerModal<T>({
     Math.max(0, groups.filter((group) => group.title).length - 1)
 
   const prevIndexRef = useRef<number | null>(null)
+  const prevListRef = useRef<{ selected?: string; first?: string; length: number }>({ length: 0 })
+  useReachEnd(scrollRef, onReachEnd !== undefined, () => onReachEnd?.())
 
   useEffect(() => {
+    const list = {
+      selected: selectedItem === undefined ? undefined : idOf(selectedItem),
+      first: flat[0] === undefined ? undefined : idOf(flat[0]),
+      length: flat.length,
+    }
+    const previous = prevListRef.current
+    prevListRef.current = list
+    // Re-renders and rows appended below must not move the scroll position the user chose.
+    const unchanged =
+      list.selected === previous.selected && list.first === previous.first && list.length >= previous.length
+    if (unchanged) return
     if (fromHoverRef.current) {
       fromHoverRef.current = false
       return
@@ -184,36 +202,15 @@ export function PickerModal<T>({
         <box height={1} flexShrink={0} />
 
         {search ? (
-          <>
-            <box
-              height={1}
-              flexShrink={0}
-              paddingLeft={paddingX}
-              paddingRight={paddingX}
-              flexDirection="row"
-              backgroundColor={theme.backgroundPanel}
-            >
-              <input
-                value={search.value}
-                placeholder={search.placeholder}
-                focused={true}
-                onInput={search.onChange}
-                onSubmit={() => {
-                  if (selectedItem !== undefined) {
-                    onSelect(selectedItem)
-                    return
-                  }
-                  search.onSubmit?.()
-                }}
-                backgroundColor={theme.backgroundPanel}
-                focusedBackgroundColor={theme.backgroundPanel}
-                textColor={theme.text}
-                cursorColor={theme.primary}
-                flexGrow={1}
-              />
-            </box>
-            <box height={1} flexShrink={0} />
-          </>
+          <PickerSearchRow
+            search={search}
+            theme={theme}
+            paddingX={paddingX}
+            onSubmit={() => {
+              if (selectedItem !== undefined) onSelect(selectedItem)
+              else search.onSubmit?.()
+            }}
+          />
         ) : null}
 
         <box flexGrow={1} minHeight={0} position="relative">
@@ -247,7 +244,7 @@ export function PickerModal<T>({
                         height={1}
                         flexShrink={0}
                         flexDirection="row"
-                        justifyContent="space-between"
+                        justifyContent={rowJustifyContent}
                         paddingLeft={paddingX}
                         paddingRight={paddingX}
                         backgroundColor={
@@ -261,7 +258,11 @@ export function PickerModal<T>({
                         onMouseMove={(event) => pointerEnter(event.x, event.y, index)}
                         onMouseDown={(event) => {
                           event.stopPropagation()
-                          onSelect(item)
+                          if (event.button === 2) {
+                            onContextMenu?.(item, event.x, event.y)
+                          } else {
+                            onSelect(item)
+                          }
                         }}
                       >
                         {renderRow(item, selected, rowWidth)}
@@ -274,6 +275,7 @@ export function PickerModal<T>({
         </scrollbox>
         <ScrollIndicator scrollRef={scrollRef} theme={theme} />
         </box>
+        {footer ? <box height={1} flexShrink={0} paddingLeft={paddingX}>{footer}</box> : null}
       </box>
     </>
   )

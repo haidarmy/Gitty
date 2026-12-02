@@ -4,6 +4,7 @@ import type { Theme } from "../../theme"
 export interface StatusHintsProps {
   theme: Theme
   sourceMode: DiffSource["mode"]
+  historyFocused: boolean
   onOpenCommandPalette: () => void
   onOpenStashPicker: () => void
   onQuitStashMode: () => void
@@ -13,12 +14,20 @@ export interface StatusHintsProps {
 export function StatusHints({
   theme,
   sourceMode,
+  historyFocused,
   onOpenCommandPalette,
   onOpenStashPicker,
   onQuitStashMode,
   onExit,
 }: StatusHintsProps) {
-  const inStash = sourceMode === "stash"
+  const inSubview = sourceMode !== "working"
+  if (historyFocused) {
+    return (
+      <text selectable={false} wrapMode="none" fg={theme.textMuted}>
+        [Enter]view [w]compare [d]checkout [p]pick [h]hash [m]msg [/]find
+      </text>
+    )
+  }
   return (
     <box flexDirection="row" gap={2}>
       <text
@@ -46,11 +55,11 @@ export function StatusHints({
         fg={theme.textMuted}
         onMouseDown={(event) => {
           event.stopPropagation()
-          if (inStash) onQuitStashMode()
+          if (inSubview) onQuitStashMode()
           else onExit()
         }}
       >
-        {inStash ? "[q] quit stash" : "[q] quit"}
+        {sourceMode === "stash" ? "[q] quit stash" : inSubview ? "[q] working tree" : "[q] quit"}
       </text>
     </box>
   )

@@ -1,6 +1,8 @@
 import type { DiffRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { useState, type RefObject } from "react"
 import type { DiffSource } from "../../git/types"
+import type { GraphResizeApi } from "../../hooks/useGraphResize"
+import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { OverlayState } from "../../hooks/types"
 import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { PickersApi } from "../../hooks/usePickers"
@@ -9,6 +11,8 @@ import type { SidebarNavApi } from "../../hooks/useSidebarNav"
 import type { StashesApi } from "../../hooks/useStashes"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import { DiffPane } from "../diff/DiffPane"
+import type { FocusPane } from "../../keyboard/types"
+import { CommitHistoryPane } from "../sidebar/CommitHistoryPane"
 import { Sidebar } from "../sidebar/Sidebar"
 
 export interface MainWorkspaceProps {
@@ -22,7 +26,7 @@ export interface MainWorkspaceProps {
   selectedRowId: string | undefined
   filterOpen: boolean
   filterQuery: string
-  focusPane: "sidebar" | "diff"
+  focusPane: FocusPane
   overlay: OverlayState
   diffView: "split" | "unified"
   canSplit: boolean
@@ -36,6 +40,8 @@ export interface MainWorkspaceProps {
   pickers: PickersApi
   stashes: StashesApi
   conflict: ConflictResolutionApi
+  commitGraph: CommitGraphApi
+  graphResize: GraphResizeApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
   diffRef: RefObject<DiffRenderable | null>
   setFilterQuery: (query: string) => void
@@ -71,6 +77,8 @@ export function MainWorkspace({
   pickers,
   stashes,
   conflict,
+  commitGraph,
+  graphResize,
   diffScrollRef,
   diffRef,
   setFilterQuery,
@@ -90,6 +98,17 @@ export function MainWorkspace({
           width={sidebarWidth}
           onResizeStart={onSidebarResizeStart}
           resizeHover={resizeHover}
+          history={
+            commitGraph.layout === "sidebar" ? (
+              <CommitHistoryPane
+                graph={commitGraph}
+                resize={graphResize}
+                width={sidebarWidth}
+                focused={focusPane === "history" && !overlay}
+                theme={pickers.theme}
+              />
+            ) : undefined
+          }
           rows={nav.rows}
           selectedRowId={selectedRowId}
           activeFileId={repoFiles.activeEntry?.id}

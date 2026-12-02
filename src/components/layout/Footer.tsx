@@ -1,4 +1,5 @@
 import type { DiffSource } from "../../git/types"
+import type { FocusPane } from "../../keyboard/types"
 import type { Theme } from "../../theme"
 import { StatusHints } from "./StatusHints"
 
@@ -6,7 +7,7 @@ export interface FooterProps {
   theme: Theme
   sourceMode: DiffSource["mode"]
   toast: { text: string; kind: "info" | "error" } | null
-  focusPane: "sidebar" | "diff"
+  focusPane: FocusPane
   onOpenCommandPalette: () => void
   onOpenStashPicker: () => void
   onQuitStashMode: () => void
@@ -41,6 +42,7 @@ export function Footer({
         <StatusHints
           theme={theme}
           sourceMode={sourceMode}
+          historyFocused={focusPane === "history"}
           onOpenCommandPalette={onOpenCommandPalette}
           onOpenStashPicker={onOpenStashPicker}
           onQuitStashMode={onQuitStashMode}
@@ -49,7 +51,7 @@ export function Footer({
       )}
 
       <text selectable={false} fg={theme.primary}>
-        <b>{focusPane === "sidebar" ? "SIDEBAR" : "DIFF"}</b>
+        <b>{focusPane === "history" ? "GRAPH" : focusPane.toUpperCase()}</b>
       </text>
     </box>
   )

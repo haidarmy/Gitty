@@ -50,11 +50,12 @@ export interface KeyboardContextInputs {
   workspace: WorkspaceReposApi
   conflict: ConflictResolutionApi
   stashes: StashesApi
+  commitGraph: KeyboardContext["commitGraph"]
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
 }
 
 export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardContext {
-  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace, stashes } = inputs
+  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace, stashes, commitGraph } = inputs
   return {
     onExit: app.onExit,
     overlay: app.overlay,
@@ -100,6 +101,7 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     filterQuery: app.filterQuery,
     setFilterQuery: app.setFilterQuery,
     commitFocused: app.commitFocused,
+    commitGraph,
     stashes,
     openCommandPalette: pickers.openCommandPalette,
     openThemePicker: pickers.openThemePicker,

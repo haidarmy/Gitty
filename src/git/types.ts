@@ -56,6 +56,19 @@ export interface GitRefItem {
   detail: string
 }
 
+export interface GitCommitGraphItem {
+  sha: string
+  parents: string[]
+  subject: string
+  author: string
+  relativeDate: string
+  decorations: string[]
+  /** This commit's row of the graph (see `layoutGraph`). */
+  graph: string
+  /** Lane color slot for each character of `graph`. */
+  graphColors: number[]
+}
+
 export interface GitStashItem {
   index: number
   ref: string

@@ -23,6 +23,7 @@ import {
   type Theme,
   type ThemeMode,
 } from "../theme"
+import type { FocusPane } from "../keyboard/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import { runCommand, type ExecuteCommandContext } from "./commandRunner"
 import type { ConflictResolutionApi } from "./useConflictResolution"
@@ -56,8 +57,8 @@ export interface UsePickersOptions {
   toggleViewMode: () => void
   jumpHunk: (delta: 1 | -1) => void
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
-  focusPane: "sidebar" | "diff"
-  setFocusPane: (pane: "sidebar" | "diff") => void
+  focusPane: FocusPane
+  setFocusPane: (pane: FocusPane) => void
   sidebarVisible: boolean
   sidebarWidth: number
   termWidth: number
@@ -72,6 +73,9 @@ export interface UsePickersOptions {
   conflict: ConflictResolutionApi
   openStashPicker: () => Promise<void>
   quitStashMode: () => void
+  openCommitGraph: () => void
+  toggleCommitGraphLayout: () => void
+  historyOpen: boolean
 }
 
 export interface PickersApi {
@@ -158,6 +162,7 @@ export function usePickers({
   showToast,
   conflict,
   openStashPicker,
+  openCommitGraph, toggleCommitGraphLayout, historyOpen,
   quitStashMode,
 }: UsePickersOptions): PickersApi {
   const savedConfig = useMemo(() => loadUserConfig(), [])
@@ -330,14 +335,14 @@ export function usePickers({
       toggleWrapMode, toggleDiffView, toggleSidebar, activeEntry, handleToggleStage,
       handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
       handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
+      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, historyOpen, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
       toggleNerdIcons, conflict, onExit, handleOpenEditor, handleRevealFile,
     }),
     [
       activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
       handleRefresh, handleStageAll, handleToggleStage, handleUndoChunk, handleUnstageAll,
       hunkCount, jumpHunk, moveSidebarSelection, onExit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
+      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, historyOpen, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
       setSidebarOverride, showToast, sidebarVisible, sidebarWidth, sourceMode, termHeight,
       termWidth, toggleDiffView, toggleNerdIcons, toggleSidebar, toggleThemeMode,
       toggleViewMode, toggleWrapMode, handleOpenEditor, handleRevealFile,

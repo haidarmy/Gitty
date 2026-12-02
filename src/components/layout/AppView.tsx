@@ -8,8 +8,11 @@ import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
 import type { SidebarResizeApi } from "../../hooks/useSidebarResize"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
-import type { StashesApi } from "../../hooks/useStashes"
+import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
+import type { StashesApi } from "../../hooks/useStashes"
+import type { FocusPane } from "../../keyboard/types"
+import { useGraphResize } from "../../hooks/useGraphResize"
 import { computePatchStats } from "../../tree/text"
 import { Footer } from "./Footer"
 import { MainWorkspace } from "./MainWorkspace"
@@ -23,6 +26,7 @@ export interface AppViewProps {
   pickers: PickersApi
   workspace: WorkspaceReposApi
   stashes: StashesApi
+  commitGraph: CommitGraphApi
   conflict: ConflictResolutionApi
   repo: RepoContext
   source: DiffSource
@@ -35,7 +39,7 @@ export interface AppViewProps {
   selectedRowId: string | undefined
   filterOpen: boolean
   filterQuery: string
-  focusPane: "sidebar" | "diff"
+  focusPane: FocusPane
   overlay: OverlayState
   setOverlay: SetOverlay
   termWidth: number
@@ -62,9 +66,10 @@ export function AppView({
   working,
   pickers,
   workspace,
+  repo,
   stashes,
   conflict,
-  repo,
+  commitGraph,
   source,
   toast,
   diffView,
@@ -98,6 +103,7 @@ export function AppView({
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
+  const graphResize = useGraphResize(termHeight)
 
   return (
     <box
@@ -111,15 +117,23 @@ export function AppView({
           blurInputs()
         }
       }}
-      onMouseDrag={(event) => sidebarResize.resizeTo(event.x)}
-      onMouseMove={(event) => sidebarResize.resizeTo(event.x)}
+      onMouseDrag={(event) => {
+        sidebarResize.resizeTo(event.x)
+        graphResize.resizeTo(event.y)
+      }}
+      onMouseMove={(event) => {
+        sidebarResize.resizeTo(event.x)
+        graphResize.resizeTo(event.y)
+      }}
       onMouseUp={() => {
         pointerDownRef.current = false
         sidebarResize.endResize()
+        graphResize.endResize()
       }}
       onMouseDragEnd={() => {
         pointerDownRef.current = false
         sidebarResize.endResize()
+        graphResize.endResize()
       }}
     >
       <TopBar
@@ -164,6 +178,8 @@ export function AppView({
         stashes={stashes}
         pickers={pickers}
         conflict={conflict}
+        commitGraph={commitGraph}
+        graphResize={graphResize}
         diffScrollRef={diffScrollRef}
         diffRef={diffRef}
         setFilterQuery={setFilterQuery}
@@ -195,8 +211,9 @@ export function AppView({
         repoRoot={repo.root}
         pickers={pickers}
         working={working}
-        stashes={stashes}
         workspace={workspace}
+        stashes={stashes}
+        commitGraph={commitGraph}
       />
     </box>
   )

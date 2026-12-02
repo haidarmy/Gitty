@@ -1,5 +1,5 @@
 import { type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
 import type { SidebarRow, SidebarViewMode } from "../../tree/types"
@@ -37,6 +37,8 @@ export interface SidebarProps {
   onFocusFilter?: () => void
   onResizeStart?: () => void
   resizeHover?: boolean
+  /** Commit graph section pinned under the file list. */
+  history?: ReactNode
 }
 
 export function Sidebar({
@@ -67,6 +69,7 @@ export function Sidebar({
   onFocusFilter,
   onResizeStart,
   resizeHover = false,
+  history,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const commitInputRef = useRef<InputRenderable | null>(null)
@@ -212,6 +215,7 @@ export function Sidebar({
         </scrollbox>
         <ScrollIndicator scrollRef={scrollRef} theme={theme} active={focused} />
       </box>
+      {history}
     </box>
   )
 }

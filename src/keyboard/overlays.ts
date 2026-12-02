@@ -4,11 +4,14 @@ import {
   getStashFileContextMenuItems,
 } from "../components/overlays/ContextMenu"
 import { saveUserConfig } from "../icons"
+import { handleCommitGraphOverlayKey } from "./commitGraph"
 import { handleStashOverlayKey } from "./stash"
 import type { KeyEvent, KeyboardContext } from "./types"
 
 export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   const { overlay, setOverlay } = ctx
+
+  if (handleCommitGraphOverlayKey(ctx, key)) return true
 
   if (overlay?.kind === "stash-file-context-menu") {
     key.preventDefault()

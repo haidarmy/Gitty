@@ -1,7 +1,12 @@
 import { handleConflictKey } from "./conflicts"
-import { isPlain, isShift, type KeyEvent, type KeyboardContext } from "./types"
+import { isPlain, isShift, nextFocusPane, type KeyEvent, type KeyboardContext } from "./types"
 
 export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
+  if (key.ctrl && key.name.toLowerCase() === "g") {
+    key.preventDefault()
+    ctx.commitGraph.toggleCommitGraph()
+    return true
+  }
   if (
     key.name.toLowerCase() === "z" &&
     !key.shift &&
@@ -13,7 +18,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
 
   if (isPlain(key, "q")) {
-    if (ctx.source.mode === "stash") ctx.stashes.quitStashMode()
+    if (ctx.source.mode !== "working") ctx.stashes.quitStashMode()
     else ctx.onExit()
     return true
   }
@@ -107,7 +112,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     if (!ctx.sidebarVisible) {
       ctx.setFocusPane("diff")
     } else {
-      ctx.setFocusPane(ctx.focusPane === "sidebar" ? "diff" : "sidebar")
+      ctx.setFocusPane(nextFocusPane(ctx.focusPane, ctx.commitGraph.historyOpen))
     }
     return true
   }

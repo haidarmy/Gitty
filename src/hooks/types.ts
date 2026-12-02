@@ -1,8 +1,17 @@
-import type { GitFileEntry, GitStashItem } from "../git/types"
+import type { GitCommitGraphItem, GitFileEntry, GitStashItem } from "../git/types"
 import type { DiffChunk } from "../tree/types"
 
 export type OverlayState =
   | null
+  | { kind: "commit-graph" }
+  | {
+      kind: "commit-graph-menu"
+      commit: GitCommitGraphItem
+      x: number
+      y: number
+      selectedIndex: number
+    }
+  | { kind: "commit-graph-confirm"; commit: GitCommitGraphItem; action: "checkout" | "cherry-pick" }
   | { kind: "help" }
   | { kind: "ref-picker" }
   | { kind: "repo-picker" }
