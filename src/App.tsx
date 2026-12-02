@@ -20,7 +20,7 @@ import { useCommitGraph } from "./hooks/useCommitGraph"
 import type { OverlayState } from "./hooks/types"
 import { useWorkingActions } from "./hooks/useWorkingActions"
 import { buildKeyboardContext } from "./keyboard/context"
-import type { FocusPane } from "./keyboard/types"
+import { openPanels, type FocusPane } from "./keyboard/types"
 import type { ThemeMode } from "./theme"
 
 const MIN_SPLIT_WIDTH = 100
@@ -221,8 +221,8 @@ export function App({
   })
 
   const stashes = useStashes({
-    repoRoot: repo.root, source, setSource, overlay, setOverlay, blurInputs,
-    refreshFiles: repoFiles.refreshFiles, setNextPreferredId: repoFiles.setNextPreferredId,
+    repoRoot: repo.root, source, files: repoFiles.files, overlay, focusPane, sidebarVisible, setSource, setOverlay,
+    setFocusPane, setSidebarOverride, blurInputs, refreshFiles: repoFiles.refreshFiles, setNextPreferredId: repoFiles.setNextPreferredId,
     reloadPatch: repoFiles.reloadPatch, showToast,
   })
 
@@ -239,8 +239,8 @@ export function App({
     toggleViewMode: nav.toggleViewMode, jumpHunk: repoFiles.jumpHunk, diffScrollRef, focusPane,
     setFocusPane, sidebarVisible, sidebarWidth, termWidth, termHeight, setSidebarOverride,
     setFilterOpen, toggleWrapMode, toggleDiffView, toggleSidebar, onExit, showToast, conflict,
-    openCommitGraph: commitGraph.toggleCommitGraph, historyOpen: commitGraph.historyOpen,
-    toggleCommitGraphLayout: commitGraph.toggleLayout,
+    openCommitGraph: commitGraph.toggleCommitGraph, openPanels: openPanels(commitGraph.historyOpen, stashes.panelOpen),
+    toggleCommitGraphLayout: commitGraph.toggleLayout, toggleStashLayout: stashes.toggleStashLayout,
     openStashPicker: stashes.openStashPicker,
     quitStashMode: stashes.quitStashMode,
   })

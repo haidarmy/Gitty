@@ -42,7 +42,7 @@ export function Footer({
         <StatusHints
           theme={theme}
           sourceMode={sourceMode}
-          historyFocused={focusPane === "history"}
+          focusedPanel={focusPane === "history" || focusPane === "stashes" ? focusPane : null}
           onOpenCommandPalette={onOpenCommandPalette}
           onOpenStashPicker={onOpenStashPicker}
           onQuitStashMode={onQuitStashMode}

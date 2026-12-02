@@ -23,6 +23,7 @@ export type CommandId =
   | "focus-commit"
   | "commit-graph"
   | "toggle-commit-graph-layout"
+  | "toggle-stash-layout"
   | "compare-ref"
   | "switch-repo"
   | "filter-files"
@@ -56,7 +57,7 @@ export interface CommandItem {
 export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "nav-down", section: "Navigation", label: "Move selection or scroll down", shortcut: "j / Down" },
   { id: "nav-up", section: "Navigation", label: "Move selection or scroll up", shortcut: "k / Up" },
-  { id: "focus-pane", section: "Navigation", label: "Switch focus between Sidebar, Graph, and Diff", shortcut: "Tab" },
+  { id: "focus-pane", section: "Navigation", label: "Switch focus between Sidebar, Graph, Stashes, and Diff", shortcut: "Tab" },
   { id: "hunk-next", section: "Navigation", label: "Jump to next diff hunk", shortcut: "] / n" },
   { id: "hunk-prev", section: "Navigation", label: "Jump to previous diff hunk", shortcut: "[ / N" },
   { id: "scroll-half-down", section: "Navigation", label: "Scroll half page down in diff", shortcut: "Ctrl+d" },
@@ -72,7 +73,7 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "focus-commit", section: "Source Control", label: "Focus commit message box", shortcut: "C" },
   { id: "compare-ref", section: "Source Control", label: "Compare working tree, branch, or commit", shortcut: "c" },
   { id: "commit-graph", section: "Source Control", label: "Open or close Commit Graph", shortcut: "Ctrl+G" },
-  { id: "stashes", section: "Source Control", label: "Open stashes list", shortcut: "z" },
+  { id: "stashes", section: "Source Control", label: "Open or close stashes", shortcut: "z" },
   { id: "quit-stash-mode", section: "Source Control", label: "Return to Working Tree from stash or comparison", shortcut: "q (stash / compare)" },
   { id: "switch-repo", section: "Source Control", label: "Switch repository or submodule", shortcut: "R" },
   { id: "filter-files", section: "Source Control", label: "Filter files by path", shortcut: "/" },
@@ -90,6 +91,7 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "toggle-tree", section: "View & Theme", label: "Toggle sidebar tree / list mode", shortcut: "T" },
   { id: "toggle-sidebar", section: "View & Theme", label: "Toggle sidebar visibility", shortcut: "b" },
   { id: "toggle-commit-graph-layout", section: "View & Theme", label: "Toggle commit graph layout (sidebar / modal)", shortcut: "" },
+  { id: "toggle-stash-layout", section: "View & Theme", label: "Toggle stash layout (sidebar / modal)", shortcut: "" },
   { id: "theme-picker", section: "View & Theme", label: "Open theme picker (34 themes)", shortcut: "p" },
   { id: "toggle-theme-mode", section: "View & Theme", label: "Toggle dark / light theme mode", shortcut: "t" },
   { id: "toggle-icons", section: "View & Theme", label: "Toggle Nerd Font / Unicode fallback icons", shortcut: "i" },

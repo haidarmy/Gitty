@@ -56,3 +56,12 @@ export async function cleanupTestHarness() {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+
+/** Writes a user config file and points Gitty at it; layouts are read once at mount. */
+export function useTestConfig(config: Record<string, unknown>): void {
+  const dir = mkdtempSync(join(tmpdir(), "gitty-test-config-"))
+  tempDirs.push(dir)
+  const path = join(dir, "config.json")
+  writeFileSync(path, JSON.stringify(config))
+  process.env.GITTY_CONFIG_PATH = path
+}

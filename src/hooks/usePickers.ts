@@ -75,7 +75,8 @@ export interface UsePickersOptions {
   quitStashMode: () => void
   openCommitGraph: () => void
   toggleCommitGraphLayout: () => void
-  historyOpen: boolean
+  openPanels: readonly FocusPane[]
+  toggleStashLayout: () => void
 }
 
 export interface PickersApi {
@@ -162,7 +163,7 @@ export function usePickers({
   showToast,
   conflict,
   openStashPicker,
-  openCommitGraph, toggleCommitGraphLayout, historyOpen,
+  openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout,
   quitStashMode,
 }: UsePickersOptions): PickersApi {
   const savedConfig = useMemo(() => loadUserConfig(), [])
@@ -335,14 +336,14 @@ export function usePickers({
       toggleWrapMode, toggleDiffView, toggleSidebar, activeEntry, handleToggleStage,
       handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
       handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, historyOpen, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
+      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
       toggleNerdIcons, conflict, onExit, handleOpenEditor, handleRevealFile,
     }),
     [
       activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
       handleRefresh, handleStageAll, handleToggleStage, handleUndoChunk, handleUnstageAll,
       hunkCount, jumpHunk, moveSidebarSelection, onExit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, historyOpen, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
+      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
       setSidebarOverride, showToast, sidebarVisible, sidebarWidth, sourceMode, termHeight,
       termWidth, toggleDiffView, toggleNerdIcons, toggleSidebar, toggleThemeMode,
       toggleViewMode, toggleWrapMode, handleOpenEditor, handleRevealFile,

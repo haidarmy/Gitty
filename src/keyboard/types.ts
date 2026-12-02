@@ -13,7 +13,7 @@ import type { CommitGraphApi } from "../hooks/useCommitGraph"
 
 export type KeyEvent = Parameters<Parameters<typeof useKeyboard>[0]>[0]
 
-export type FocusPane = "history" | "sidebar" | "diff"
+export type FocusPane = "history" | "stashes" | "sidebar" | "diff"
 
 export interface KeyboardContext {
   onExit: () => void
@@ -114,8 +114,14 @@ export function isPlain(key: KeyEvent, ch: string): boolean {
   )
 }
 
-/** Tab order follows the screen: files, graph section (when open), diff. */
-export function nextFocusPane(pane: FocusPane, historyOpen: boolean): FocusPane {
-  if (pane === "sidebar") return historyOpen ? "history" : "diff"
-  return pane === "history" ? "diff" : "sidebar"
+/** Sidebar sections that are expanded, in screen order. */
+export function openPanels(historyOpen: boolean, stashesOpen: boolean): FocusPane[] {
+  return [...(historyOpen ? (["history"] as const) : []), ...(stashesOpen ? (["stashes"] as const) : [])]
+}
+
+/** Tab order follows the screen: files, the open sidebar sections, diff. */
+export function nextFocusPane(pane: FocusPane, panels: readonly FocusPane[]): FocusPane {
+  const order: FocusPane[] = ["sidebar", ...panels, "diff"]
+  const index = order.indexOf(pane)
+  return index < 0 ? "sidebar" : order[(index + 1) % order.length]!
 }

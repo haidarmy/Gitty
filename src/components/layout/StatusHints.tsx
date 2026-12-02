@@ -4,7 +4,7 @@ import type { Theme } from "../../theme"
 export interface StatusHintsProps {
   theme: Theme
   sourceMode: DiffSource["mode"]
-  historyFocused: boolean
+  focusedPanel: "history" | "stashes" | null
   onOpenCommandPalette: () => void
   onOpenStashPicker: () => void
   onQuitStashMode: () => void
@@ -14,14 +14,21 @@ export interface StatusHintsProps {
 export function StatusHints({
   theme,
   sourceMode,
-  historyFocused,
+  focusedPanel,
   onOpenCommandPalette,
   onOpenStashPicker,
   onQuitStashMode,
   onExit,
 }: StatusHintsProps) {
   const inSubview = sourceMode !== "working"
-  if (historyFocused) {
+  if (focusedPanel === "stashes") {
+    return (
+      <text selectable={false} wrapMode="none" fg={theme.textMuted}>
+        [Enter]open [a]apply [p]pop [r]rename [d]drop [/]find
+      </text>
+    )
+  }
+  if (focusedPanel === "history") {
     return (
       <text selectable={false} wrapMode="none" fg={theme.textMuted}>
         [Enter]view [w]compare [d]checkout [p]pick [h]hash [m]msg [/]find

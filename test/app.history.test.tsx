@@ -360,17 +360,17 @@ test("dragging the rule above the graph resizes the section", async () => {
     await waitForUi(setup, (value) => value.split("\n")[header - 1]!.includes("⇕"))
     await setup.mockMouse.moveTo(60, 5)
     await waitForUi(setup, (value) => !value.includes("⇕"))
-    await setup.mockMouse.drag(5, header - 1, 5, header - 8)
-    const taller = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") === header - 7)
+    await setup.mockMouse.drag(5, header - 1, 5, header - 4)
+    const taller = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") === header - 3)
     expect(taller).toContain("Working tree target")
 
-    await setup.mockMouse.drag(5, header - 8, 5, header + 3)
+    await setup.mockMouse.drag(5, header - 4, 5, header + 3)
     const shorter = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") === header + 4)
     expect(shorter).toContain("▾ GRAPH")
 
     // Dragging far past either end keeps the file list and the graph usable.
     await setup.mockMouse.drag(5, header + 3, 5, 1)
-    const clamped = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") >= 0 && rowOf(value, "▾ GRAPH") < header - 7)
+    const clamped = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") >= 0 && rowOf(value, "▾ GRAPH") < header - 3)
     expect(rowOf(clamped, "▾ GRAPH")).toBeGreaterThan(8)
   } finally {
     await setup.dispose()

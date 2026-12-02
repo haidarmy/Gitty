@@ -1,168 +1,83 @@
-import type { GitFileEntry, GitStashItem } from "../../git/types"
-import { getFileIcon, getFolderIcon } from "../../icons"
+import type { StashesApi } from "../../hooks/useStashes"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
-import type { StashPickerRow } from "../../tree/types"
-import { statusColor } from "../sidebar/colors"
+import { StashRow } from "../ui/StashRow"
 import { PickerModal } from "./PickerModal"
 
 export interface StashPickerModalProps {
-  rows: readonly StashPickerRow[]
-  selectedIndex: number
-  query: string
-  loading: boolean
+  stashes: StashesApi
   nerdIcons: boolean
   termWidth: number
   termHeight: number
   theme: Theme
-  onQueryChange: (q: string) => void
-  onSelectStash: (stash: GitStashItem) => void
-  onToggleStash: (stash: GitStashItem) => void
-  onToggleDir: (oid: string, dirPath: string) => void
-  onOpenFile: (stash: GitStashItem, entry: GitFileEntry) => void
-  onHoverIndex: (index: number) => void
-  onClose: () => void
 }
 
-export function StashPickerModal({
-  rows,
-  selectedIndex,
-  query,
-  loading,
-  nerdIcons,
-  termWidth,
-  termHeight,
-  theme,
-  onQueryChange,
-  onSelectStash,
-  onToggleStash,
-  onToggleDir,
-  onOpenFile,
-  onHoverIndex,
-  onClose,
-}: StashPickerModalProps) {
+const PADDING_X = 2
+const ACTION_HINT = "[Enter] open  [a] apply  [p] pop  [r] rename  [d] drop  [←/→] tree  [/] search"
+
+export function StashPickerModal({ stashes, nerdIcons, termWidth, termHeight, theme }: StashPickerModalProps) {
+  const { stashRows: rows, stashQuery: query } = stashes
+  const maxWidth = Math.max(1, Math.min(termWidth - 2, 84))
+  const contentWidth = Math.max(1, Math.min(maxWidth, termWidth - 4) - PADDING_X * 2 - 2)
+
   return (
     <PickerModal
-      title="Stashes"
-      hint="[←/→] Tree  [Enter] Select  [Esc] Close"
+      title={
+        <>
+          Stashes
+          {stashes.loadingStashes ? <span fg={theme.textMuted}> loading…</span> : null}
+        </>
+      }
+      hint="[Esc] Close"
+      footer={
+        <text selectable={false} wrapMode="none" fg={theme.textMuted}>
+          {truncateMiddle(stashes.searchFocused ? "[Enter] keep results  [Esc] clear search" : ACTION_HINT, contentWidth)}
+        </text>
+      }
       theme={theme}
       termWidth={termWidth}
       termHeight={termHeight}
-      minWidth={52}
-      maxWidth={84}
+      minWidth={Math.min(52, maxWidth)}
+      maxWidth={maxWidth}
       maxHeight={Math.min(24, Math.max(12, termHeight - 4))}
+      paddingX={PADDING_X}
       search={{
         value: query,
-        placeholder: "filter stashes...",
-        onChange: onQueryChange,
+        placeholder: "Press / to search stashes and files",
+        onChange: (next) => {
+          stashes.setStashQuery(next)
+          stashes.setStashSelectedIndex(0)
+        },
+        focused: stashes.searchFocused,
+        onFocus: () => stashes.setSearchFocused(true),
       }}
       groups={[{ items: rows }]}
       idOf={(row) => row.id}
       rowIdPrefix=""
-      selectedIndex={selectedIndex}
-      onHoverIndex={onHoverIndex}
+      selectedIndex={stashes.stashSelectedIndex}
+      onHoverIndex={stashes.setStashSelectedIndex}
       onSelect={(row) => {
-        const idx = rows.findIndex((r) => r.id === row.id)
-        if (idx >= 0) onHoverIndex(idx)
-        if (row.kind === "stash") onSelectStash(row.stash)
-        else if (row.kind === "dir") onToggleDir(row.stash.oid, row.dirPath)
-        else if (row.kind === "file") onOpenFile(row.stash, row.entry)
+        const index = rows.findIndex((item) => item.id === row.id)
+        if (index >= 0) stashes.setStashSelectedIndex(index)
+        if (row.kind === "stash") void stashes.runStashAction(row.stash, "open")
+        else if (row.kind === "dir") stashes.toggleStashDir(row.stash.oid, row.dirPath)
+        else if (row.kind === "file") stashes.openStashFile(row.stash, row.entry, true)
       }}
-      onClose={onClose}
-      emptyText={loading ? "Loading stashes…" : "No stashes"}
-      renderRow={(row, selected, width) => {
-        if (row.kind === "stash") {
-          const refTag = `[${row.stash.ref}]`
-          const timeWidth = Math.min(18, Math.max(8, row.stash.relTime.length))
-          const msgWidth = Math.max(12, width - 2 - refTag.length - timeWidth - 2)
-          return (
-            <>
-              <box flexDirection="row">
-                <text
-                  selectable={false}
-                  fg={selected ? theme.backgroundPanel : theme.textMuted}
-                  onMouseDown={(event) => {
-                    event.stopPropagation()
-                    onToggleStash(row.stash)
-                  }}
-                >
-                  {row.expanded ? "▾ " : "▸ "}
-                </text>
-                <text selectable={false}>
-                  <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
-                    {`${refTag} `}
-                  </span>
-                  <span fg={selected ? theme.backgroundPanel : theme.text}>
-                    {truncateMiddle(row.stash.message, msgWidth)}
-                  </span>
-                </text>
-              </box>
-              <text selectable={false} fg={selected ? theme.backgroundPanel : theme.textMuted}>
-                {truncateMiddle(row.stash.relTime, timeWidth).padStart(timeWidth)}
-              </text>
-            </>
-          )
-        }
-
-        if (row.kind === "dir") {
-          const rails = "│ ".repeat(row.depth)
-          const glyph = row.collapsed ? "▸ " : "▾ "
-          const folderIcon = getFolderIcon(row.collapsed, row.name, nerdIcons)
-          const prefixCols = rails.length + glyph.length + (folderIcon.glyph ? 2 : 0)
-          const maxNameCols = Math.max(8, width - prefixCols)
-          return (
-            <text selectable={false}>
-              <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>{rails}</span>
-              <span fg={selected ? theme.backgroundPanel : theme.textMuted}>{glyph}</span>
-              {folderIcon.glyph ? (
-                <span fg={selected ? theme.backgroundPanel : folderIcon.color}>
-                  {folderIcon.glyph}{" "}
-                </span>
-              ) : null}
-              <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
-                {truncateMiddle(row.name, maxNameCols)}
-              </span>
-            </text>
-          )
-        }
-
-        if (row.kind === "file") {
-          const rails = "│ ".repeat(row.depth)
-          const fileIcon = getFileIcon(row.entry.path, nerdIcons)
-          const prefixCols = rails.length + (fileIcon.glyph ? 2 : 0)
-          const maxNameCols = Math.max(8, width - prefixCols - 3)
-          return (
-            <>
-              <text selectable={false}>
-                <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>{rails}</span>
-                {fileIcon.glyph ? (
-                  <span fg={selected ? theme.backgroundPanel : fileIcon.color}>
-                    {fileIcon.glyph}{" "}
-                  </span>
-                ) : null}
-                <span fg={selected ? theme.backgroundPanel : theme.text}>
-                  {truncateMiddle(row.displayName, maxNameCols)}
-                </span>
-              </text>
-              <text
-                selectable={false}
-                fg={selected ? theme.backgroundPanel : statusColor(row.entry.status, theme)}
-              >
-                <b>{row.entry.status}</b>
-              </text>
-            </>
-          )
-        }
-
-        return (
-          <text selectable={false}>
-            <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>│ </span>
-            <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
-              {truncateMiddle(row.text, Math.max(8, width - 2))}
-            </span>
-          </text>
-        )
+      onContextMenu={(row) => {
+        if (row.kind !== "status") stashes.openStashActions(row.stash)
       }}
+      onClose={stashes.closeStashes}
+      emptyText={stashes.loadingStashes ? "Loading stashes…" : stashes.stashes.length === 0 ? "No stashes" : "No matching stashes"}
+      renderRow={(row, selected, width) => (
+        <StashRow
+          row={row}
+          inverted={selected}
+          width={width}
+          nerdIcons={nerdIcons}
+          theme={theme}
+          onToggleStash={(item) => void stashes.toggleStashExpanded(item.stash)}
+        />
+      )}
     />
   )
 }

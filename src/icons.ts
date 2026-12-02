@@ -222,6 +222,7 @@ export interface GittyUserConfig {
   themeMode?: ThemeMode
   nerdIconsByTerm?: Record<string, boolean>
   commitGraphLayout?: CommitGraphLayout
+  stashLayout?: CommitGraphLayout
 }
 
 export function resolveNerdIcons(

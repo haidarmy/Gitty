@@ -7,6 +7,10 @@ export function formatStashLabel(stash: Pick<GitStashItem, "ref" | "message">): 
   return `${stash.ref}: ${truncateMiddle(stash.message, 28)}`
 }
 
+export function stashSource(stash: Pick<GitStashItem, "ref" | "oid" | "message">): Extract<DiffSource, { mode: "stash" }> {
+  return { mode: "stash", ref: stash.ref, oid: stash.oid, label: formatStashLabel(stash) }
+}
+
 export async function loadStashes(root: string): Promise<GitStashItem[]> {
   const res = await execGit(root, ["stash", "list", "--format=%gd%x09%H%x09%gs%x09%cr"], {
     allowExitCodes: [0, 128],

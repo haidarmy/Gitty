@@ -48,7 +48,8 @@ export interface ExecuteCommandContext {
   handleRevealFile: () => Promise<void>
   openCommitGraph: () => void
   toggleCommitGraphLayout: () => void
-  historyOpen: boolean
+  openPanels: readonly FocusPane[]
+  toggleStashLayout: () => void
 }
 
 export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
@@ -65,7 +66,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "focus-pane":
       ctx.setFocusPane(
-        !ctx.sidebarVisible ? "diff" : nextFocusPane(ctx.focusPane, ctx.historyOpen),
+        !ctx.sidebarVisible ? "diff" : nextFocusPane(ctx.focusPane, ctx.openPanels),
       )
       return
     case "hunk-next":
@@ -143,6 +144,9 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "stashes":
       void ctx.openStashPicker()
+      return
+    case "toggle-stash-layout":
+      ctx.toggleStashLayout()
       return
     case "quit-stash-mode":
       if (ctx.sourceMode !== "working") ctx.quitStashMode()

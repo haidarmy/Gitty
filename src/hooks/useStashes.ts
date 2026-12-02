@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react"
-import {
-  applyStash,
-  dropStash,
-  formatStashLabel,
-  loadStashFiles,
-  loadStashes,
-  popStash,
-  renameStash,
-} from "../git/stash"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { applyStash, dropStash, loadStashes, popStash, renameStash, stashSource } from "../git/stash"
 import type { DiffSource, GitFileEntry, GitStashItem } from "../git/types"
+import { loadUserConfig, saveUserConfig } from "../icons"
+import type { FocusPane } from "../keyboard/types"
+import { resolveCommitGraphLayout, type CommitGraphLayout } from "../tree/commitGraph"
 import { buildStashPickerRows } from "../tree/rows"
 import type { StashPickerRow } from "../tree/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import type { RefreshFiles } from "./useRepoFiles"
 import { useStashFileActions, type StashFileActionsApi } from "./useStashFileActions"
+import { useStashTree, type StashTreeApi } from "./useStashTree"
+
 export type StashActionId = "open" | "apply" | "pop" | "rename" | "drop"
 
 export interface StashActionItem {
@@ -31,35 +28,17 @@ export const STASH_ACTION_ITEMS: readonly StashActionItem[] = [
   { id: "drop", label: "Drop stash...", detail: "Delete stash", destructive: true },
 ]
 
-function setMembership(
-  setter: Dispatch<SetStateAction<Set<string>>>,
-  value: string,
-  included: boolean,
-) {
-  setter((prev) => {
-    if (prev.has(value) === included) return prev
-    const next = new Set(prev)
-    if (included) next.add(value)
-    else next.delete(value)
-    return next
-  })
-}
-
-function stashSource(stash: GitStashItem): Extract<DiffSource, { mode: "stash" }> {
-  return {
-    mode: "stash",
-    ref: stash.ref,
-    oid: stash.oid,
-    label: formatStashLabel(stash),
-  }
-}
-
 export interface UseStashesOptions {
   repoRoot: string
   source: DiffSource
-  setSource: (source: DiffSource) => void
+  files: readonly GitFileEntry[]
   overlay: OverlayState
+  focusPane: FocusPane
+  sidebarVisible: boolean
+  setSource: (source: DiffSource) => void
   setOverlay: SetOverlay
+  setFocusPane: (pane: FocusPane) => void
+  setSidebarOverride: (value: boolean | null) => void
   blurInputs: () => void
   refreshFiles: RefreshFiles
   setNextPreferredId: (id: string | undefined) => void
@@ -67,7 +46,7 @@ export interface UseStashesOptions {
   showToast: ShowToast
 }
 
-export interface StashesApi extends StashFileActionsApi {
+export interface StashesApi extends StashFileActionsApi, Pick<StashTreeApi, "toggleStashExpanded" | "toggleStashDir"> {
   stashes: GitStashItem[]
   stashRows: StashPickerRow[]
   loadingStashes: boolean
@@ -82,10 +61,19 @@ export interface StashesApi extends StashFileActionsApi {
   setActionSelectedIndex: (value: number | ((prev: number) => number)) => void
   renameValue: string
   setRenameValue: (value: string) => void
+  layout: CommitGraphLayout
+  /** True while the sidebar stash section is expanded. */
+  panelOpen: boolean
+  searchFocused: boolean
+  setSearchFocused: (focused: boolean) => void
+  /** Opens or closes the list in the chosen layout. */
   openStashPicker: () => Promise<void>
+  closeStashes: () => void
+  focusStashes: () => void
+  toggleStashLayout: () => void
+  /** Returns to the list from a menu, rename or drop modal. */
+  backToStashes: () => void
   openStashActions: (stash: GitStashItem) => void
-  toggleStashExpanded: (stash: GitStashItem) => Promise<void>
-  toggleStashDir: (oid: string, dirPath: string) => void
   openStashFile: (stash: GitStashItem, entry: GitFileEntry, keepPickerOpen?: boolean) => void
   quitStashMode: () => void
   runStashAction: (stash: GitStashItem, actionId: StashActionId) => Promise<void>
@@ -96,9 +84,14 @@ export interface StashesApi extends StashFileActionsApi {
 export function useStashes({
   repoRoot,
   source,
-  setSource,
+  files,
   overlay,
+  focusPane,
+  sidebarVisible,
+  setSource,
   setOverlay,
+  setFocusPane,
+  setSidebarOverride,
   blurInputs,
   refreshFiles,
   setNextPreferredId,
@@ -106,62 +99,62 @@ export function useStashes({
   showToast,
 }: UseStashesOptions): StashesApi {
   const stashFileActions = useStashFileActions({ repoRoot, source, setSource, setOverlay, setNextPreferredId, showToast })
+  const tree = useStashTree(repoRoot, showToast)
   const [stashes, setStashes] = useState<GitStashItem[]>([])
   const [loadingStashes, setLoadingStashes] = useState<boolean>(false)
   const [stashQuery, setStashQuery] = useState<string>("")
   const [stashSelectedIndex, setStashSelectedIndex] = useState<number>(0)
-  const [expandedStashes, setExpandedStashes] = useState<Set<string>>(() => new Set())
-  const [stashFilesByOid, setStashFilesByOid] = useState<Record<string, GitFileEntry[]>>({})
-  const [loadingStashOids, setLoadingStashOids] = useState<Set<string>>(() => new Set())
-  const [collapsedStashDirs, setCollapsedStashDirs] = useState<Set<string>>(() => new Set())
   const [actionQuery, setActionQuery] = useState<string>("")
   const [actionSelectedIndex, setActionSelectedIndex] = useState<number>(0)
   const [renameValue, setRenameValue] = useState<string>("")
+  const [layout, setLayout] = useState<CommitGraphLayout>(() => resolveCommitGraphLayout(loadUserConfig().stashLayout))
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [searchActive, setSearchActive] = useState(false)
 
   const stashReqIdRef = useRef<number>(0)
-  const stashFilesReqIdRef = useRef<number>(0)
   const mutatingRef = useRef<boolean>(false)
+  const panelOpenRef = useRef(false)
+  const forcedSidebarRef = useRef(false)
+  const rootRef = useRef(repoRoot)
+  panelOpenRef.current = panelOpen
+
+  const searchFocused =
+    searchActive && (overlay?.kind === "stash-picker" || (panelOpen && focusPane === "stashes" && !overlay))
 
   useEffect(() => {
     stashReqIdRef.current++
-    stashFilesReqIdRef.current++
+    tree.reset()
     setStashes([])
     setLoadingStashes(false)
     setStashQuery("")
     setStashSelectedIndex(0)
-    setExpandedStashes(new Set())
-    setStashFilesByOid({})
-    setLoadingStashOids(new Set())
-    setCollapsedStashDirs(new Set())
     setActionQuery("")
     setActionSelectedIndex(0)
     setRenameValue("")
-  }, [repoRoot])
+  }, [repoRoot, tree.reset])
+
   const stashRows = useMemo(
     () =>
       buildStashPickerRows(stashes, {
         query: stashQuery,
-        expandedStashes,
-        stashFilesByOid,
-        loadingStashOids,
-        collapsedDirs: collapsedStashDirs,
+        expandedStashes: tree.expandedStashes,
+        stashFilesByOid: tree.stashFilesByOid,
+        loadingStashOids: tree.loadingStashOids,
+        collapsedDirs: tree.collapsedStashDirs,
       }),
-    [stashes, stashQuery, expandedStashes, stashFilesByOid, loadingStashOids, collapsedStashDirs],
+    [stashes, stashQuery, tree.expandedStashes, tree.stashFilesByOid, tree.loadingStashOids, tree.collapsedStashDirs],
   )
 
   const filteredActions = useMemo(() => {
     const q = actionQuery.trim().toLowerCase()
     if (!q) return [...STASH_ACTION_ITEMS]
     return STASH_ACTION_ITEMS.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
+      (item) => item.label.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
     )
   }, [actionQuery])
 
   useEffect(() => {
-    if (stashSelectedIndex >= stashRows.length) {
-      setStashSelectedIndex(Math.max(0, stashRows.length - 1))
-    }
+    if (stashSelectedIndex >= stashRows.length) setStashSelectedIndex(Math.max(0, stashRows.length - 1))
   }, [stashRows.length, stashSelectedIndex])
   useEffect(() => {
     if (actionSelectedIndex >= filteredActions.length) {
@@ -172,26 +165,12 @@ export function useStashes({
   const reloadStashes = useCallback(
     async (silent = false): Promise<GitStashItem[]> => {
       const reqId = ++stashReqIdRef.current
-      if (!silent) {
-        setLoadingStashes(true)
-      }
+      if (!silent) setLoadingStashes(true)
       try {
         const loaded = await loadStashes(repoRoot)
         if (reqId !== stashReqIdRef.current) return loaded
         setStashes(loaded)
-        const validOids = new Set(loaded.map((s) => s.oid))
-        setExpandedStashes((prev) => {
-          const next = new Set([...prev].filter((oid) => validOids.has(oid)))
-          return next.size === prev.size ? prev : next
-        })
-        setStashFilesByOid((prev) => {
-          const entries = Object.entries(prev).filter(([oid]) => validOids.has(oid))
-          return entries.length === Object.keys(prev).length ? prev : Object.fromEntries(entries)
-        })
-        setCollapsedStashDirs((prev) => {
-          const next = new Set([...prev].filter((k) => validOids.has(k.slice(0, k.indexOf(":")))))
-          return next.size === prev.size ? prev : next
-        })
+        tree.prune(loaded)
         return loaded
       } catch (err) {
         if (reqId === stashReqIdRef.current && !silent) {
@@ -199,21 +178,85 @@ export function useStashes({
         }
         return []
       } finally {
-        if (!silent && reqId === stashReqIdRef.current) {
-          setLoadingStashes(false)
-        }
+        // A silent reload can supersede a visible one, so the newest request clears the indicator either way.
+        if (reqId === stashReqIdRef.current) setLoadingStashes(false)
       }
     },
-    [repoRoot, showToast],
+    [repoRoot, showToast, tree.prune],
+  )
+
+  const closeStashes = useCallback(() => {
+    setSearchActive(false)
+    setOverlay((prev) => (prev?.kind === "stash-picker" ? null : prev))
+    if (!panelOpenRef.current) return
+    panelOpenRef.current = false
+    setPanelOpen(false)
+    if (forcedSidebarRef.current) {
+      forcedSidebarRef.current = false
+      setSidebarOverride(null)
+      setFocusPane("diff")
+    } else if (focusPane === "stashes") {
+      setFocusPane("sidebar")
+    }
+  }, [focusPane, setFocusPane, setOverlay, setSidebarOverride])
+
+  const focusStashes = useCallback(() => {
+    blurInputs()
+    setFocusPane("stashes")
+  }, [blurInputs, setFocusPane])
+
+  const openIn = useCallback(
+    async (target: CommitGraphLayout) => {
+      blurInputs()
+      setSearchActive(false)
+      if (target === "modal") {
+        setOverlay({ kind: "stash-picker" })
+      } else {
+        panelOpenRef.current = true
+        setPanelOpen(true)
+        setOverlay(null)
+        if (!sidebarVisible) {
+          forcedSidebarRef.current = true
+          setSidebarOverride(true)
+        }
+        setFocusPane("stashes")
+      }
+      await reloadStashes(false)
+    },
+    [blurInputs, reloadStashes, setFocusPane, setOverlay, setSidebarOverride, sidebarVisible],
   )
 
   const openStashPicker = useCallback(async () => {
-    blurInputs()
-    setStashQuery("")
-    setStashSelectedIndex(0)
-    setOverlay({ kind: "stash-picker" })
-    await reloadStashes(false)
-  }, [blurInputs, reloadStashes, setOverlay])
+    if (panelOpen || overlay?.kind === "stash-picker") closeStashes()
+    else await openIn(layout)
+  }, [closeStashes, layout, openIn, overlay, panelOpen])
+
+  const toggleStashLayout = useCallback(() => {
+    const next: CommitGraphLayout = layout === "sidebar" ? "modal" : "sidebar"
+    const wasOpen = panelOpen || overlay?.kind === "stash-picker"
+    setLayout(next)
+    saveUserConfig({ stashLayout: next })
+    showToast(`Stash layout: ${next}`)
+    if (!wasOpen) return
+    closeStashes()
+    void openIn(next)
+  }, [closeStashes, layout, openIn, overlay, panelOpen, showToast])
+
+  const backToStashes = useCallback(() => {
+    setOverlay(panelOpenRef.current ? null : { kind: "stash-picker" })
+  }, [setOverlay])
+
+  // Another repository has its own stashes.
+  useEffect(() => {
+    if (rootRef.current === repoRoot) return
+    rootRef.current = repoRoot
+    closeStashes()
+  }, [closeStashes, repoRoot])
+
+  // The section stays open while working, so follow stashes made here or in another terminal.
+  useEffect(() => {
+    if (panelOpenRef.current && source.mode === "working") void reloadStashes(true)
+  }, [files, reloadStashes, source.mode])
 
   const openStashActions = useCallback(
     (stash: GitStashItem) => {
@@ -223,45 +266,6 @@ export function useStashes({
     },
     [setOverlay],
   )
-
-  const toggleStashExpanded = useCallback(
-    async (stash: GitStashItem) => {
-      if (expandedStashes.has(stash.oid)) {
-        setMembership(setExpandedStashes, stash.oid, false)
-        return
-      }
-      setMembership(setExpandedStashes, stash.oid, true)
-      if (stashFilesByOid[stash.oid] || loadingStashOids.has(stash.oid)) return
-
-      const reqId = stashFilesReqIdRef.current
-      setMembership(setLoadingStashOids, stash.oid, true)
-      try {
-        const entries = await loadStashFiles(repoRoot, stashSource(stash))
-        if (reqId !== stashFilesReqIdRef.current) return
-        setStashFilesByOid((prev) => ({ ...prev, [stash.oid]: entries }))
-      } catch (err) {
-        if (reqId !== stashFilesReqIdRef.current) return
-        showToast(err instanceof Error ? err.message : String(err), "error")
-        setMembership(setExpandedStashes, stash.oid, false)
-      } finally {
-        if (reqId === stashFilesReqIdRef.current) {
-          setMembership(setLoadingStashOids, stash.oid, false)
-        }
-      }
-    },
-    [expandedStashes, loadingStashOids, repoRoot, showToast, stashFilesByOid],
-  )
-
-  const toggleStashDir = useCallback((oid: string, dirPath: string) => {
-    const key = `${oid}:${dirPath}`
-    setCollapsedStashDirs((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }, [])
-
 
   const openStashFile = useCallback(
     (stash: GitStashItem, entry: GitFileEntry, keepPickerOpen = false) => {
@@ -299,8 +303,7 @@ export function useStashes({
       if (mutatingRef.current) return
       mutatingRef.current = true
       try {
-        const res =
-          actionId === "pop" ? await popStash(repoRoot, stash) : await applyStash(repoRoot, stash)
+        const res = actionId === "pop" ? await popStash(repoRoot, stash) : await applyStash(repoRoot, stash)
         setOverlay(null)
         if (source.mode !== "working") {
           setSource({ mode: "working" })
@@ -308,6 +311,7 @@ export function useStashes({
           await refreshFiles(true)
           reloadPatch()
         }
+        void reloadStashes(true)
         const verb = actionId === "pop" ? "Popped" : "Applied"
         if (res.conflicted) {
           showToast(
@@ -339,7 +343,7 @@ export function useStashes({
       if (source.mode === "stash" && source.oid === target.oid && next[0]) {
         setSource(stashSource(next[0]))
       }
-      setOverlay({ kind: "stash-picker" })
+      backToStashes()
       showToast(`Renamed stash to "${clean}"`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")
@@ -347,7 +351,7 @@ export function useStashes({
     } finally {
       mutatingRef.current = false
     }
-  }, [overlay, reloadStashes, renameValue, repoRoot, setOverlay, setSource, showToast, source])
+  }, [backToStashes, overlay, reloadStashes, renameValue, repoRoot, setSource, showToast, source])
 
   const confirmDrop = useCallback(async () => {
     if (overlay?.kind !== "stash-drop" || mutatingRef.current) return
@@ -360,7 +364,7 @@ export function useStashes({
       }
       const next = await reloadStashes(true)
       setStashSelectedIndex(Math.min(target.index, Math.max(0, next.length - 1)))
-      setOverlay({ kind: "stash-picker" })
+      backToStashes()
       showToast(`Dropped ${target.ref}`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")
@@ -368,32 +372,15 @@ export function useStashes({
     } finally {
       mutatingRef.current = false
     }
-  }, [overlay, reloadStashes, repoRoot, setOverlay, setSource, showToast, source])
+  }, [backToStashes, overlay, reloadStashes, repoRoot, setSource, showToast, source])
 
   return {
     ...stashFileActions,
-    stashes,
-    stashRows,
-    loadingStashes,
-    stashQuery,
-    setStashQuery,
-    stashSelectedIndex,
-    setStashSelectedIndex,
-    filteredActions,
-    actionQuery,
-    setActionQuery,
-    actionSelectedIndex,
-    setActionSelectedIndex,
-    renameValue,
-    setRenameValue,
-    openStashPicker,
-    openStashActions,
-    toggleStashExpanded,
-    toggleStashDir,
-    openStashFile,
-    quitStashMode,
-    runStashAction,
-    submitRename,
-    confirmDrop,
+    stashes, stashRows, loadingStashes, stashQuery, setStashQuery, stashSelectedIndex, setStashSelectedIndex,
+    filteredActions, actionQuery, setActionQuery, actionSelectedIndex, setActionSelectedIndex,
+    renameValue, setRenameValue, layout, panelOpen, searchFocused, setSearchFocused: setSearchActive,
+    openStashPicker, closeStashes, focusStashes, toggleStashLayout, backToStashes, openStashActions,
+    toggleStashExpanded: tree.toggleStashExpanded, toggleStashDir: tree.toggleStashDir,
+    openStashFile, quitStashMode, runStashAction, submitRename, confirmDrop,
   }
 }

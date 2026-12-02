@@ -13,6 +13,7 @@ import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
 import { DiffPane } from "../diff/DiffPane"
 import type { FocusPane } from "../../keyboard/types"
 import { CommitHistoryPane } from "../sidebar/CommitHistoryPane"
+import { StashPane } from "../sidebar/StashPane"
 import { Sidebar } from "../sidebar/Sidebar"
 
 export interface MainWorkspaceProps {
@@ -42,6 +43,7 @@ export interface MainWorkspaceProps {
   conflict: ConflictResolutionApi
   commitGraph: CommitGraphApi
   graphResize: GraphResizeApi
+  stashResize: GraphResizeApi
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
   diffRef: RefObject<DiffRenderable | null>
   setFilterQuery: (query: string) => void
@@ -79,6 +81,7 @@ export function MainWorkspace({
   conflict,
   commitGraph,
   graphResize,
+  stashResize,
   diffScrollRef,
   diffRef,
   setFilterQuery,
@@ -99,15 +102,27 @@ export function MainWorkspace({
           onResizeStart={onSidebarResizeStart}
           resizeHover={resizeHover}
           history={
-            commitGraph.layout === "sidebar" ? (
-              <CommitHistoryPane
-                graph={commitGraph}
-                resize={graphResize}
-                width={sidebarWidth}
-                focused={focusPane === "history" && !overlay}
-                theme={pickers.theme}
-              />
-            ) : undefined
+            <>
+              {commitGraph.layout === "sidebar" ? (
+                <CommitHistoryPane
+                  graph={commitGraph}
+                  resize={graphResize}
+                  width={sidebarWidth}
+                  focused={focusPane === "history" && !overlay}
+                  theme={pickers.theme}
+                />
+              ) : null}
+              {stashes.layout === "sidebar" ? (
+                <StashPane
+                  stashes={stashes}
+                  resize={stashResize}
+                  width={sidebarWidth}
+                  focused={focusPane === "stashes" && !overlay}
+                  nerdIcons={pickers.nerdIcons}
+                  theme={pickers.theme}
+                />
+              ) : null}
+            </>
           }
           rows={nav.rows}
           selectedRowId={selectedRowId}

@@ -12,7 +12,7 @@ import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
 import type { StashesApi } from "../../hooks/useStashes"
 import type { FocusPane } from "../../keyboard/types"
-import { useGraphResize } from "../../hooks/useGraphResize"
+import { COLLAPSED_HEIGHT, GRAPH_MIN_HEIGHT, useGraphResize } from "../../hooks/useGraphResize"
 import { computePatchStats } from "../../tree/text"
 import { Footer } from "./Footer"
 import { MainWorkspace } from "./MainWorkspace"
@@ -103,8 +103,11 @@ export function AppView({
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
-  const graphResize = useGraphResize(termHeight)
-
+  // The stash section sits below the graph. It can only grow until the graph's minimum still fits;
+  // the graph yields to whatever height the stash section has.
+  const stashResize = useGraphResize(termHeight, commitGraph.historyOpen ? GRAPH_MIN_HEIGHT : COLLAPSED_HEIGHT)
+  const stashRows = stashes.layout !== "sidebar" ? 0 : stashes.panelOpen ? stashResize.height : COLLAPSED_HEIGHT
+  const graphResize = useGraphResize(termHeight, stashRows, stashRows)
   return (
     <box
       width="100%"
@@ -120,20 +123,24 @@ export function AppView({
       onMouseDrag={(event) => {
         sidebarResize.resizeTo(event.x)
         graphResize.resizeTo(event.y)
+        stashResize.resizeTo(event.y)
       }}
       onMouseMove={(event) => {
         sidebarResize.resizeTo(event.x)
         graphResize.resizeTo(event.y)
+        stashResize.resizeTo(event.y)
       }}
       onMouseUp={() => {
         pointerDownRef.current = false
         sidebarResize.endResize()
         graphResize.endResize()
+        stashResize.endResize()
       }}
       onMouseDragEnd={() => {
         pointerDownRef.current = false
         sidebarResize.endResize()
         graphResize.endResize()
+        stashResize.endResize()
       }}
     >
       <TopBar
@@ -180,6 +187,7 @@ export function AppView({
         conflict={conflict}
         commitGraph={commitGraph}
         graphResize={graphResize}
+        stashResize={stashResize}
         diffScrollRef={diffScrollRef}
         diffRef={diffRef}
         setFilterQuery={setFilterQuery}

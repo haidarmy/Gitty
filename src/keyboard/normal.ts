@@ -1,5 +1,5 @@
 import { handleConflictKey } from "./conflicts"
-import { isPlain, isShift, nextFocusPane, type KeyEvent, type KeyboardContext } from "./types"
+import { isPlain, isShift, nextFocusPane, openPanels, type KeyEvent, type KeyboardContext } from "./types"
 
 export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   if (key.ctrl && key.name.toLowerCase() === "g") {
@@ -112,7 +112,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     if (!ctx.sidebarVisible) {
       ctx.setFocusPane("diff")
     } else {
-      ctx.setFocusPane(nextFocusPane(ctx.focusPane, ctx.commitGraph.historyOpen))
+      ctx.setFocusPane(nextFocusPane(ctx.focusPane, openPanels(ctx.commitGraph.historyOpen, ctx.stashes.panelOpen)))
     }
     return true
   }
