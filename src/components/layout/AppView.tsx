@@ -1,5 +1,5 @@
 import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
-import { useRef, type RefObject } from "react"
+import { useRef, useState, type RefObject } from "react"
 import type { DiffSource, RepoContext } from "../../git/types"
 import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
@@ -12,12 +12,11 @@ import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { WorkspaceReposApi } from "../../hooks/useWorkspaceRepos"
 import type { StashesApi } from "../../hooks/useStashes"
 import type { FocusPane } from "../../keyboard/types"
-import { COLLAPSED_HEIGHT, GRAPH_MIN_HEIGHT, useGraphResize } from "../../hooks/useGraphResize"
+import { COLLAPSED_HEIGHT, footerRows, GRAPH_MIN_HEIGHT, isCompactHeight, useGraphResize } from "../../hooks/useGraphResize"
 import { computePatchStats } from "../../tree/text"
 import { Footer } from "./Footer"
 import { MainWorkspace } from "./MainWorkspace"
 import { OverlayStack } from "./OverlayStack"
-import { TopBar } from "./TopBar"
 
 export interface AppViewProps {
   repoFiles: RepoFilesApi
@@ -55,6 +54,7 @@ export interface AppViewProps {
   setFilterOpen: (open: boolean) => void
   blurInputs: () => void
   toggleDiffView: () => void
+  toggleSidebar: () => void
   onExit: () => void
   /** Terminal columns kept clear on the right edge. */
   rightGutter?: number
@@ -96,6 +96,7 @@ export function AppView({
   setFilterOpen,
   blurInputs,
   toggleDiffView,
+  toggleSidebar,
   onExit,
   rightGutter = 0,
 }: AppViewProps) {
@@ -103,6 +104,7 @@ export function AppView({
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
+  const [exitHover, setExitHover] = useState(false)
   // The stash section sits below the graph. It can only grow until the graph's minimum still fits;
   // the graph yields to whatever height the stash section has.
   const stashResize = useGraphResize(termHeight, commitGraph.historyOpen ? GRAPH_MIN_HEIGHT : COLLAPSED_HEIGHT)
@@ -143,26 +145,12 @@ export function AppView({
         stashResize.endResize()
       }}
     >
-      <TopBar
-        theme={pickers.theme}
-        repoName={workspace.repoName}
-        branch={repo.branch}
-        source={source}
-        loadingFiles={repoFiles.loadingFiles}
-        stats={stats}
-        mergeState={repoFiles.mergeState}
-        conflictCount={conflictCount}
-        workspaceRepoCount={workspace.displayWorkspaceRepos.length}
-        isSubmodule={workspace.activeWorkspaceRepo?.kind === "submodule"}
-        themeName={pickers.themeName}
-        themeMode={pickers.themeMode}
-        onOpenRepoPicker={() => void pickers.openRepoPicker()}
-        onOpenThemePicker={pickers.openThemePicker}
-        onToggleThemeMode={pickers.toggleThemeMode}
-      />
-
       <MainWorkspace
         rightGutter={rightGutter}
+        onHoverExit={setExitHover}
+        stats={stats}
+        diffWidth={Math.max(20, termWidth - rightGutter - sidebarWidth)}
+        compact={isCompactHeight(termHeight)}
         sidebarVisible={sidebarVisible}
         sidebarWidth={sidebarWidth}
         sidebarResizing={sidebarResize.resizing}
@@ -201,12 +189,26 @@ export function AppView({
 
       <Footer
         theme={pickers.theme}
-        sourceMode={source.mode}
+        termWidth={termWidth - rightGutter}
+        height={footerRows(termHeight)}
+        repoName={workspace.repoName}
+        branch={repo.branch}
+        source={source}
+        loadingFiles={repoFiles.loadingFiles}
+        stats={sidebarVisible ? null : stats}
+        mergeState={repoFiles.mergeState}
+        conflictCount={conflictCount}
+        hasMultipleRepos={workspace.displayWorkspaceRepos.length > 1}
         toast={toast}
+        hoverHint={exitHover ? "↩ back to working tree" : undefined}
         focusPane={focusPane}
+        onOpenRepoPicker={() => void pickers.openRepoPicker()}
         onOpenCommandPalette={pickers.openCommandPalette}
         onExit={onExit}
         onOpenStashPicker={stashes.openStashPicker}
+        sidebarVisible={sidebarVisible}
+        onToggleSidebar={toggleSidebar}
+        onToggleCommitGraph={commitGraph.toggleCommitGraph}
         onQuitStashMode={stashes.quitStashMode}
       />
       <OverlayStack

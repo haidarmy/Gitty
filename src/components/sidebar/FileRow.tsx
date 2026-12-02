@@ -3,7 +3,11 @@ import { getFileIcon } from "../../icons"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import type { SidebarRow, SidebarViewMode } from "../../tree/types"
+import { ACCENT_BAR } from "../ui/accentBar"
 import { statusColor } from "./colors"
+
+/** Narrower sidebars keep the room for the file name. */
+const COUNTS_MIN_WIDTH = 30
 
 type FileRowData = Extract<SidebarRow, { kind: "file" }>
 
@@ -34,12 +38,16 @@ export function FileRow({
   onToggleStage,
   onContextMenu,
 }: FileRowProps) {
-  const indicator = selected ? "┃" : " "
+  const indicator = selected ? ACCENT_BAR : " "
   const rails = viewMode === "tree" ? "│ ".repeat(row.depth) : ""
   const fileIcon = getFileIcon(row.entry.path, nerdIcons)
-  const prefixCols = 1 + rails.length + (fileIcon.glyph ? 2 : 0)
-  const statusCols = 2
-  const maxNameCols = Math.max(6, innerWidth - prefixCols - statusCols - 2)
+  const prefixCols = 2 + rails.length + (fileIcon.glyph ? 2 : 0)
+  const { additions, deletions, binary, status } = row.entry
+  const counts = [additions > 0 ? `+${additions}` : "", deletions > 0 ? `-${deletions}` : ""].filter(Boolean).join(" ")
+  const countText = !binary && innerWidth >= COUNTS_MIN_WIDTH ? counts : ""
+  // Status letter, the gaps around it and the right padding.
+  const tailCols = 4 + (countText ? countText.length + 1 : 0)
+  const maxNameCols = Math.max(6, innerWidth - prefixCols - tailCols)
   const display = truncateMiddle(row.displayName, maxNameCols)
 
   return (
@@ -50,7 +58,7 @@ export function FileRow({
       flexDirection="row"
       justifyContent="space-between"
       gap={1}
-      paddingRight={1}
+      paddingRight={2}
       backgroundColor={rowBg}
       onMouseDown={(event) => {
         onSelectRow(row)
@@ -60,15 +68,17 @@ export function FileRow({
         }
       }}
     >
-      <text selectable={false}>
-        <span fg={selected ? theme.primary : theme.backgroundPanel}>{indicator}</span>
+      <text selectable={false} wrapMode="none">
+        <span fg={theme.primary}>{indicator} </span>
         <span fg={theme.borderSubtle}>{rails}</span>
         {fileIcon.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
         {active ? <b fg={theme.text}>{display}</b> : <span fg={theme.text}>{display}</span>}
       </text>
+      <box flexDirection="row" flexShrink={0} gap={1}>
+      {countText ? <text selectable={false} fg={theme.textMuted}>{countText}</text> : null}
       <text
         selectable={false}
-        fg={statusColor(row.entry.status, theme)}
+        fg={statusColor(status, theme)}
         onMouseDown={(event) => {
           event.stopPropagation()
           if (event.button === 2) {
@@ -79,8 +89,9 @@ export function FileRow({
           }
         }}
       >
-        <b>{row.entry.status}</b>
+        <b>{status}</b>
       </text>
+      </box>
     </box>
   )
 }

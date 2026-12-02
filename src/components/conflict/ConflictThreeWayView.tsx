@@ -4,6 +4,7 @@ import type { LoadedConflictFile } from "../../git/conflicts"
 import { MAX_PATCH_LINES } from "../../git/patch"
 import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
+import { KeyHint } from "../ui/KeyHint"
 import type { ConflictChoice } from "../../tree/conflicts"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 
@@ -75,17 +76,14 @@ export function ConflictThreeWayView({
   }, [activeIndex, activeRegion])
 
   return (
-    <box flexGrow={1} minHeight={0} flexDirection="column" gap={0}>
-      <box height="45%" flexShrink={0} flexDirection="row" gap={1}>
+    <box flexGrow={1} minHeight={0} flexDirection="column" gap={1}>
+      <box height="45%" flexShrink={0} flexDirection="row" gap={2}>
         <box
           flexGrow={1}
           flexBasis={0}
           minWidth={0}
           minHeight={0}
           flexDirection="column"
-          border={true}
-          borderStyle="single"
-          borderColor={theme.secondary}
           backgroundColor={theme.backgroundPanel}
         >
           <box
@@ -98,19 +96,10 @@ export function ConflictThreeWayView({
             backgroundColor={theme.backgroundElement}
           >
             <text selectable={false} fg={theme.secondary}>
-              <b>Incoming ({incomingLabel})</b>
+              <b>Incoming</b> {incomingLabel}
             </text>
             {activeRegion ? (
-              <text
-                selectable={false}
-                fg={theme.secondary}
-                onMouseDown={(event) => {
-                  event.stopPropagation()
-                  onResolveRegion(activeRegion.index, "incoming")
-                }}
-              >
-                <b>[2: Accept Incoming]</b>
-              </text>
+              <KeyHint theme={theme} keyName="2" label="accept incoming" fg={theme.secondary} onPress={() => onResolveRegion(activeRegion.index, "incoming")} />
             ) : null}
           </box>
           <box flexGrow={1} minHeight={0} position="relative">
@@ -122,7 +111,7 @@ export function ConflictThreeWayView({
               scrollX={wrapMode === "none"}
               verticalScrollbarOptions={{ visible: false }}
               horizontalScrollbarOptions={{ visible: false }}
-              backgroundColor={theme.diffContextBg}
+              backgroundColor={theme.background}
             >
               {incomingLines.map((line, idx) => (
                 <box key={`inc-${idx}`} height={1} paddingLeft={1}>
@@ -143,9 +132,6 @@ export function ConflictThreeWayView({
           minWidth={0}
           minHeight={0}
           flexDirection="column"
-          border={true}
-          borderStyle="single"
-          borderColor={theme.diffAdded}
           backgroundColor={theme.backgroundPanel}
         >
           <box
@@ -158,19 +144,10 @@ export function ConflictThreeWayView({
             backgroundColor={theme.backgroundElement}
           >
             <text selectable={false} fg={theme.diffAdded}>
-              <b>Current ({currentLabel})</b>
+              <b>Current</b> {currentLabel}
             </text>
             {activeRegion ? (
-              <text
-                selectable={false}
-                fg={theme.diffAdded}
-                onMouseDown={(event) => {
-                  event.stopPropagation()
-                  onResolveRegion(activeRegion.index, "current")
-                }}
-              >
-                <b>[1: Accept Current]</b>
-              </text>
+              <KeyHint theme={theme} keyName="1" label="accept current" fg={theme.diffAdded} onPress={() => onResolveRegion(activeRegion.index, "current")} />
             ) : null}
           </box>
           <box flexGrow={1} minHeight={0} position="relative">
@@ -182,7 +159,7 @@ export function ConflictThreeWayView({
               scrollX={wrapMode === "none"}
               verticalScrollbarOptions={{ visible: false }}
               horizontalScrollbarOptions={{ visible: false }}
-              backgroundColor={theme.diffContextBg}
+              backgroundColor={theme.background}
             >
               {currentLines.map((line, idx) => (
                 <box key={`cur-${idx}`} height={1} paddingLeft={1}>
@@ -202,9 +179,6 @@ export function ConflictThreeWayView({
         flexGrow={1}
         minHeight={0}
         flexDirection="column"
-        border={true}
-        borderStyle="single"
-        borderColor={focused ? theme.borderActive : theme.borderSubtle}
         backgroundColor={theme.backgroundPanel}
       >
         <box
@@ -222,27 +196,9 @@ export function ConflictThreeWayView({
             </b>
           </text>
           {activeRegion ? (
-            <text
-              selectable={false}
-              fg={theme.accent}
-              onMouseDown={(event) => {
-                event.stopPropagation()
-                onResolveRegion(activeRegion.index, "both")
-              }}
-            >
-              <b>[3: Accept Both]</b>
-            </text>
+            <KeyHint theme={theme} keyName="3" label="accept both" fg={theme.accent} onPress={() => onResolveRegion(activeRegion.index, "both")} />
           ) : (
-            <text
-              selectable={false}
-              fg={theme.primary}
-              onMouseDown={(event) => {
-                event.stopPropagation()
-                onStageResolved()
-              }}
-            >
-              <b>[s: Stage Resolved]</b>
-            </text>
+            <KeyHint theme={theme} keyName="s" label="stage resolved" fg={theme.primary} onPress={() => onStageResolved()} />
           )}
         </box>
         <box flexGrow={1} minHeight={0} position="relative">
@@ -254,7 +210,7 @@ export function ConflictThreeWayView({
             scrollX={wrapMode === "none"}
             verticalScrollbarOptions={{ visible: false }}
             horizontalScrollbarOptions={{ visible: false }}
-            backgroundColor={theme.diffContextBg}
+            backgroundColor={theme.background}
           >
             {resultLines.map((line, idx) => {
               const marker = isMarkerLine(line)
@@ -263,7 +219,7 @@ export function ConflictThreeWayView({
                   key={`res-${idx}`}
                   height={1}
                   paddingLeft={1}
-                  backgroundColor={marker ? theme.diffRemovedBg : theme.diffContextBg}
+                  backgroundColor={marker ? theme.diffRemovedBg : theme.background}
                 >
                   <text>
                     <span fg={theme.diffLineNumber}>{formatLineNo(idx + 1)} </span>

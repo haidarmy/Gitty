@@ -1,170 +1,101 @@
-import { pathToFiletype } from "@opentui/core"
+import type { ImageRenderProtocol } from "@opentui/core"
+import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
+import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import { getFileIcon } from "../../icons"
 import type { Theme } from "../../theme"
+import { truncateMiddle } from "../../tree/text"
+import { TextButton } from "../ui/TextButton"
+import { DiffToolbar, hasToolbar } from "./DiffToolbar"
 import { splitDirBase } from "./format"
-import type { DiffHeaderInfo } from "./DiffPane"
+
+export interface DiffHeaderInfo {
+  entry: GitFileEntry | undefined
+  patch: PatchResult | undefined
+  source: DiffSource
+  width: number
+  compact: boolean
+  hasPrevFile: boolean
+  hasNextFile: boolean
+  onSelectFile: (delta: 1 | -1) => void
+  view: "split" | "unified"
+  canSplit: boolean
+  effectiveView: "split" | "unified"
+  focused: boolean
+  nerdIcons: boolean
+  hunkIndex: number
+  hunkCount: number
+  hasImageDiff: boolean
+  imageProtocol: ImageRenderProtocol
+  cycleImageProtocol: () => void
+  onToggleView: () => void
+  onOpenRefPicker: () => void
+  onOpenStashPicker?: () => void
+  onJumpHunk: (delta: 1 | -1) => void
+  conflict?: ConflictResolutionApi
+}
 
 export interface FileHeaderProps {
   info: DiffHeaderInfo
   theme: Theme
 }
 
+/** Arrows around the centered file name, then the toolbar. */
 export function FileHeader({ info, theme }: FileHeaderProps) {
-  const { entry, badge, focused } = info
-  const parsedPath = entry ? splitDirBase(entry.path) : { dir: "", base: "" }
+  const { entry, compact, width } = info
   const fileIcon = entry ? getFileIcon(entry.path, info.nerdIcons) : undefined
+  const counts = entry && !entry.binary ? `+${entry.additions} -${entry.deletions}` : ""
   const isConflict = info.source.mode === "working" && entry?.section === "conflicts"
-  const badgeColor =
-    info.source.mode !== "working"
-      ? theme.accent
-      : entry?.section === "conflicts"
-        ? theme.error
-        : entry?.section === "staged"
-          ? theme.success
-          : entry?.section === "untracked"
-            ? theme.info
-            : theme.primary
-  const { hunkCount, hunkIndex, patch, source, imageProtocol, conflict } = info
+  // Conflicts step through conflicts; everything else steps through chunks.
+  const stepCount = isConflict ? (info.conflict?.conflictCount ?? 0) : info.hunkCount
+  const onStep = isConflict ? (delta: 1 | -1) => info.conflict?.jumpConflict(delta) : info.onJumpHunk
+  const stepCols = stepCount > 0 ? 4 : 0
+  // Side padding, both file arrows with a gap each, the icon, the counts and the chunk arrows.
+  const room = Math.max(8, width - 4 - 6 - (fileIcon?.glyph ? 2 : 0) - (counts ? counts.length + 1 : 0) - stepCols)
+  const fullPath = entry ? `${entry.oldPath ? `${entry.oldPath} → ` : ""}${entry.path}` : ""
+  const path = splitDirBase(truncateMiddle(fullPath, room))
+
   return (
     <box
-      height={1}
       flexShrink={0}
-      flexDirection="row"
-      justifyContent="space-between"
-      paddingLeft={1}
-      paddingRight={1}
-      backgroundColor={theme.backgroundElement}
+      flexDirection="column"
+      paddingTop={compact ? 0 : 1}
+      paddingBottom={compact ? 0 : 1}
+      paddingLeft={2}
+      paddingRight={2}
+      backgroundColor={theme.background}
     >
-      <box flexDirection="row" gap={1}>
-        <text selectable={false} fg={badgeColor}>
-          <b>[{badge}]</b>
-        </text>
+      <box height={1} flexShrink={0} flexDirection="row" justifyContent="space-between">
+        <TextButton theme={theme} fg={theme.text} disabled={!info.hasPrevFile} onPress={() => info.onSelectFile(-1)}>
+          {"←  "}
+        </TextButton>
         {entry ? (
-          <text selectable={false}>
+          <box flexDirection="row" flexShrink={0} gap={2}>
+          <text selectable={false} wrapMode="none">
             {fileIcon?.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
-            {entry.oldPath ? <span fg={theme.textMuted}>{entry.oldPath} → </span> : null}
-            {parsedPath.dir ? <span fg={theme.textMuted}>{parsedPath.dir}</span> : null}
-            <b fg={focused ? theme.primary : theme.text}>{parsedPath.base}</b>
+            <span fg={theme.textMuted}>{path.dir}</span>
+            <b fg={info.focused ? theme.primary : theme.text}>{path.base}</b>
+            {counts ? (
+              <>
+                <span fg={theme.diffAdded}>{` +${entry.additions}`}</span>
+                <span fg={theme.diffRemoved}>{` -${entry.deletions}`}</span>
+              </>
+            ) : null}
           </text>
+          {stepCount > 0 ? (
+            <box flexDirection="row" gap={1}>
+              <TextButton theme={theme} onPress={() => onStep(-1)}>↑</TextButton>
+              <TextButton theme={theme} onPress={() => onStep(1)}>↓</TextButton>
+            </box>
+          ) : null}
+          </box>
         ) : (
           <text selectable={false} fg={theme.textMuted}>No file selected</text>
         )}
-        {entry && !entry.binary ? (
-          <text selectable={false}>
-            <span fg={theme.diffAdded}>+{entry.additions}</span>{" "}
-            <span fg={theme.diffRemoved}>-{entry.deletions}</span>
-          </text>
-        ) : null}
+        <TextButton theme={theme} fg={theme.text} disabled={!info.hasNextFile} onPress={() => info.onSelectFile(1)}>
+          {"  →"}
+        </TextButton>
       </box>
-
-      <box flexDirection="row" gap={1}>
-        {isConflict && conflict ? (
-          conflict.conflictCount > 0 ? (
-            <box flexDirection="row" gap={1}>
-              <box flexDirection="row">
-                <text
-                  selectable={false}
-                  fg={theme.primary}
-                  onMouseDown={() => conflict.jumpConflict(-1)}
-                >
-                  <b>[↑]</b>
-                </text>
-                <text selectable={false} fg={theme.info}>
-                  {" "}
-                  {Math.min(conflict.conflictCount, conflict.conflictIndex + 1)}/
-                  {conflict.conflictCount}{" "}
-                </text>
-                <text
-                  selectable={false}
-                  fg={theme.primary}
-                  onMouseDown={() => conflict.jumpConflict(1)}
-                >
-                  <b>[↓]</b>
-                </text>
-              </box>
-              <text selectable={false} fg={theme.warning}>
-                <b>[{conflict.conflictCount} left]</b>
-              </text>
-            </box>
-          ) : conflict.conflictFile ? (
-            <box flexDirection="row" gap={1}>
-              <text selectable={false} fg={theme.success}>
-                <b>[Resolved]</b>
-              </text>
-              <text
-                selectable={false}
-                fg={theme.primary}
-                onMouseDown={() => entry && void conflict.stageResolved(entry)}
-              >
-                <b>[Stage]</b>
-              </text>
-            </box>
-          ) : null
-        ) : hunkCount > 0 ? (
-          <box flexDirection="row" gap={1}>
-            <box flexDirection="row">
-              <text selectable={false} fg={theme.primary} onMouseDown={() => info.onJumpHunk(-1)}>
-                <b>[↑]</b>
-              </text>
-              <text selectable={false} fg={theme.info}>
-                {" "}
-                {Math.min(hunkCount, hunkIndex + 1)}/{hunkCount}{" "}
-              </text>
-              <text selectable={false} fg={theme.primary} onMouseDown={() => info.onJumpHunk(1)}>
-                <b>[↓]</b>
-              </text>
-            </box>
-            {source.mode === "working" && !patch?.truncated ? (
-              <text
-                selectable={false}
-                fg={theme.primary}
-                onMouseDown={(event) => {
-                  event.stopPropagation()
-                  info.onOpenChunkMenu(event.x, event.y + 1)
-                }}
-              >
-                <b>[chunk ▾]</b>
-              </text>
-            ) : null}
-          </box>
-        ) : null}
-        {source.mode === "ref" ? (
-          <text selectable={false} fg={theme.accent} onMouseDown={info.onOpenRefPicker}>
-            [{source.label}]
-          </text>
-        ) : source.mode === "stash" ? (
-          <text selectable={false} fg={theme.accent} onMouseDown={info.onOpenStashPicker}>
-            [{source.ref}]
-          </text>
-        ) : null}
-        {info.hasImageDiff ? (
-          <text
-            selectable={false}
-            fg={theme.info}
-            onMouseDown={(event) => {
-              event.stopPropagation()
-              info.cycleImageProtocol()
-            }}
-          >
-            [img:{imageProtocol}]
-          </text>
-        ) : null}
-        {isConflict && conflict ? (
-          <text
-            selectable={false}
-            fg={theme.secondary}
-            onMouseDown={() => conflict.toggleConflictView()}
-          >
-            [{conflict.effectiveConflictView === "three-way" ? "3-way" : "inline"}
-            {conflict.conflictView === "three-way" && !conflict.canThreeWay ? ":auto" : ""}]
-          </text>
-        ) : (
-          <text selectable={false} fg={theme.secondary} onMouseDown={info.onToggleView}>
-            [{info.effectiveView}
-            {info.view === "split" && !info.canSplit ? ":auto" : ""}]
-          </text>
-        )}
-      </box>
+      {hasToolbar(info) ? <DiffToolbar info={info} theme={theme} /> : null}
     </box>
   )
 }

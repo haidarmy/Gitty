@@ -2,7 +2,7 @@ import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import { PickerModal, type PickerGroup } from "./PickerModal"
 
-export type CommandSection = "Navigation" | "Source Control" | "Merge Conflicts" | "View & Theme"
+export type CommandSection = "Navigation" | "Source control" | "Merge conflicts" | "View & theme"
 
 export type CommandId =
   | "nav-down"
@@ -58,37 +58,37 @@ export interface CommandItem {
 export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "nav-down", section: "Navigation", label: "Move selection or scroll down", shortcut: "j / Down" },
   { id: "nav-up", section: "Navigation", label: "Move selection or scroll up", shortcut: "k / Up" },
-  { id: "focus-pane", section: "Navigation", label: "Switch focus between Sidebar, Graph, Stashes, and Diff", shortcut: "Tab" },
+  { id: "focus-pane", section: "Navigation", label: "Switch focus between Sidebar, Graph, Stashes, and diff", shortcut: "Tab" },
   { id: "hunk-next", section: "Navigation", label: "Jump to next diff hunk", shortcut: "] / n" },
   { id: "hunk-prev", section: "Navigation", label: "Jump to previous diff hunk", shortcut: "[ / N" },
   { id: "scroll-half-down", section: "Navigation", label: "Scroll half page down in diff", shortcut: "Ctrl+d" },
   { id: "scroll-half-up", section: "Navigation", label: "Scroll half page up in diff", shortcut: "Ctrl+u" },
   { id: "scroll-top", section: "Navigation", label: "Jump to top of diff", shortcut: "g" },
   { id: "scroll-bottom", section: "Navigation", label: "Jump to bottom of diff", shortcut: "G" },
-  { id: "stage-toggle", section: "Source Control", label: "Stage or unstage selected file", shortcut: "s / Space" },
-  { id: "stage-all", section: "Source Control", label: "Stage all changes", shortcut: "S" },
-  { id: "unstage-all", section: "Source Control", label: "Unstage all changes", shortcut: "U" },
-  { id: "discard", section: "Source Control", label: "Discard unstaged edits or delete untracked", shortcut: "x / d" },
-  { id: "chunk-menu", section: "Source Control", label: "Open chunk stage / unstage / revert menu", shortcut: "m" },
-  { id: "undo-chunk", section: "Source Control", label: "Undo last chunk stage or unstage", shortcut: "Cmd+z / Ctrl+z" },
-  { id: "focus-commit", section: "Source Control", label: "Focus commit message box", shortcut: "C" },
-  { id: "compare-ref", section: "Source Control", label: "Compare working tree, branch, or commit", shortcut: "c" },
-  { id: "commit-graph", section: "Source Control", label: "Open or close Commit Graph", shortcut: "Ctrl+G" },
-  { id: "stashes", section: "Source Control", label: "Open or close stashes", shortcut: "z" },
-  { id: "quit-stash-mode", section: "Source Control", label: "Return to Working Tree from stash or comparison", shortcut: "q (stash / compare)" },
-  { id: "switch-repo", section: "Source Control", label: "Switch repository or submodule", shortcut: "R" },
-  { id: "filter-files", section: "Source Control", label: "Filter files by path", shortcut: "/" },
-  { id: "refresh", section: "Source Control", label: "Refresh git status and patch", shortcut: "r" },
-  { id: "open-editor", section: "Source Control", label: "Open active file in $EDITOR", shortcut: "e" },
-  { id: "reveal-file", section: "Source Control", label: "Reveal active file in Finder / File Manager", shortcut: "f" },
-  { id: "conflict-accept-current", section: "Merge Conflicts", label: "Accept Current (HEAD) change in active conflict", shortcut: "1" },
-  { id: "conflict-accept-incoming", section: "Merge Conflicts", label: "Accept Incoming change in active conflict", shortcut: "2" },
-  { id: "conflict-accept-both", section: "Merge Conflicts", label: "Accept Both changes in active conflict", shortcut: "3" },
-  { id: "conflict-accept-all-current", section: "Merge Conflicts", label: "Accept All Current changes in conflicted file", shortcut: "All Current" },
-  { id: "conflict-accept-all-incoming", section: "Merge Conflicts", label: "Accept All Incoming changes in conflicted file", shortcut: "All Incoming" },
-  { id: "conflict-toggle-view", section: "Merge Conflicts", label: "Toggle inline CodeLens / 3-way merge editor", shortcut: "v" },
-  { id: "settings", section: "View & Theme", label: "Open settings (theme, icons, diff view, layouts)", shortcut: "" },
-  { id: "quit", section: "View & Theme", label: "Quit Gitty", shortcut: "q" },
+  { id: "stage-toggle", section: "Source control", label: "Stage or unstage selected file", shortcut: "s / Space" },
+  { id: "stage-all", section: "Source control", label: "Stage all changes", shortcut: "S" },
+  { id: "unstage-all", section: "Source control", label: "Unstage all changes", shortcut: "U" },
+  { id: "discard", section: "Source control", label: "Discard unstaged edits or delete untracked", shortcut: "x / d" },
+  { id: "chunk-menu", section: "Source control", label: "Open chunk stage / unstage / revert menu", shortcut: "m" },
+  { id: "undo-chunk", section: "Source control", label: "Undo last chunk stage or unstage", shortcut: "Cmd+z / Ctrl+z" },
+  { id: "focus-commit", section: "Source control", label: "Focus commit message box", shortcut: "C" },
+  { id: "compare-ref", section: "Source control", label: "Compare working tree, branch, or commit", shortcut: "c" },
+  { id: "commit-graph", section: "Source control", label: "Open or close commit graph", shortcut: "Ctrl+G" },
+  { id: "stashes", section: "Source control", label: "Open or close stashes", shortcut: "z" },
+  { id: "quit-stash-mode", section: "Source control", label: "Return to working tree from stash or comparison", shortcut: "q (stash / compare)" },
+  { id: "switch-repo", section: "Source control", label: "Switch repository or submodule", shortcut: "R" },
+  { id: "filter-files", section: "Source control", label: "Filter files by path", shortcut: "/" },
+  { id: "refresh", section: "Source control", label: "Refresh git status and patch", shortcut: "r" },
+  { id: "open-editor", section: "Source control", label: "Open active file in $EDITOR", shortcut: "e" },
+  { id: "reveal-file", section: "Source control", label: "Reveal active file in Finder / file manager", shortcut: "f" },
+  { id: "conflict-accept-current", section: "Merge conflicts", label: "Accept current (HEAD) change in active conflict", shortcut: "1" },
+  { id: "conflict-accept-incoming", section: "Merge conflicts", label: "Accept incoming change in active conflict", shortcut: "2" },
+  { id: "conflict-accept-both", section: "Merge conflicts", label: "Accept both changes in active conflict", shortcut: "3" },
+  { id: "conflict-accept-all-current", section: "Merge conflicts", label: "Accept all current changes in conflicted file", shortcut: "All Current" },
+  { id: "conflict-accept-all-incoming", section: "Merge conflicts", label: "Accept all incoming changes in conflicted file", shortcut: "All Incoming" },
+  { id: "conflict-toggle-view", section: "Merge conflicts", label: "Toggle inline CodeLens / 3-way merge editor", shortcut: "v" },
+  { id: "settings", section: "View & theme", label: "Open settings (theme, icons, diff view, layouts)", shortcut: "" },
+  { id: "quit", section: "View & theme", label: "Quit gitty", shortcut: "q" },
 ]
 
 export function filterCommands(query: string): CommandItem[] {

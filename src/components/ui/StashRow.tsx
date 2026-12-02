@@ -19,7 +19,7 @@ export function StashRow({ row, inverted, width, nerdIcons, theme, onToggleStash
   const color = (token: string) => (inverted ? theme.backgroundPanel : token)
 
   if (row.kind === "stash") {
-    const refTag = `[${row.stash.ref}]`
+    const refTag = row.stash.ref
     // A narrow sidebar keeps the message and leaves out the age.
     const timeWidth = width >= 46 ? Math.min(18, Math.max(8, row.stash.relTime.length)) : 0
     const msgWidth = Math.max(6, width - 3 - refTag.length - (timeWidth ? timeWidth + 2 : 0))

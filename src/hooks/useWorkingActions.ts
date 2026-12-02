@@ -100,7 +100,7 @@ export function useWorkingActions({
     async (entry: GitFileEntry) => {
       blurInputs()
       if (source.mode !== "working") {
-        showToast("Staging only available in Working Tree mode", "error")
+        showToast("Staging only available in working tree mode", "error")
         return
       }
       try {
@@ -134,7 +134,11 @@ export function useWorkingActions({
 
   const handleStageAll = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Staging only available in Working Tree mode", "error")
+      showToast("Staging only available in working tree mode", "error")
+      return
+    }
+    if (files.every((f) => f.section === "staged")) {
+      showToast("Nothing to stage")
       return
     }
     try {
@@ -145,11 +149,15 @@ export function useWorkingActions({
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")
     }
-  }, [refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
+  }, [files, refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
 
   const handleUnstageAll = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Unstaging only available in Working Tree mode", "error")
+      showToast("Unstaging only available in working tree mode", "error")
+      return
+    }
+    if (stagedCount === 0) {
+      showToast("Nothing to unstage")
       return
     }
     try {
@@ -160,7 +168,7 @@ export function useWorkingActions({
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")
     }
-  }, [hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
+  }, [hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode, stagedCount])
 
   const handleRefresh = useCallback(async () => {
     await refreshFiles(true)
@@ -268,7 +276,7 @@ export function useWorkingActions({
       if (action === "open-editor") { onOpenEditor?.(entry); return }
       if (action === "reveal") { onRevealFile?.(entry); return }
       if (source.mode !== "working") {
-        showToast("Chunk staging only available in Working Tree mode", "error")
+        showToast("Chunk staging only available in working tree mode", "error")
         return
       }
       try {
@@ -302,7 +310,7 @@ export function useWorkingActions({
 
   const handleCommit = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Commit only available in Working Tree mode", "error")
+      showToast("Commit only available in working tree mode", "error")
       return
     }
     const msg = commitMessage.trim()

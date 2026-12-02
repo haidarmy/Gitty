@@ -32,9 +32,6 @@ export function ImageDiffPanel({
       minWidth={0}
       minHeight={0}
       flexDirection="column"
-      border={true}
-      borderStyle="rounded"
-      borderColor={accentColor}
       backgroundColor={theme.backgroundPanel}
     >
       <box

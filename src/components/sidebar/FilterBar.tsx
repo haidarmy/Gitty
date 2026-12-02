@@ -22,8 +22,8 @@ export function FilterBar({
       height={1}
       flexShrink={0}
       flexDirection="row"
-      paddingLeft={1}
-      paddingRight={1}
+      paddingLeft={2}
+      paddingRight={2}
       backgroundColor={theme.backgroundElement}
       onMouseDown={(event) => {
         event.stopPropagation()
@@ -33,12 +33,12 @@ export function FilterBar({
       <text selectable={false} fg={theme.primary}>/ </text>
       <input
         value={filterQuery}
-        placeholder="filter files..."
+        placeholder="Filter files"
         focused={filterOpen}
         onInput={onFilterChange}
         onSubmit={() => onFilterSubmit()}
         backgroundColor={theme.backgroundElement}
-        focusedBackgroundColor={theme.backgroundActive}
+        focusedBackgroundColor={theme.backgroundElement}
         textColor={theme.text}
         cursorColor={theme.primary}
         flexGrow={1}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { buildSidebarRows, findNextSelectableIndex } from "../tree/rows"
+import { adjacentFile, buildSidebarRows, findNextSelectableIndex } from "../tree/rows"
 import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
 import type { SidebarRow, SidebarViewMode } from "../tree/types"
 
 export interface UseSidebarNavOptions {
   files: readonly GitFileEntry[]
   sourceMode: DiffSource["mode"]
+  sourceContext?: string
   filterQuery: string
   selectedRowId: string | undefined
   setSelectedRowId: (id: string | undefined) => void
@@ -24,12 +25,14 @@ export interface SidebarNavApi {
   toggleDirCollapse: (section: FileSection, dirPath: string) => void
   handleSelectRow: (row: SidebarRow) => void
   moveSidebarSelection: (delta: 1 | -1) => void
+  selectAdjacentFile: (activeId: string | undefined, delta: 1 | -1) => void
   resetSidebarNav: () => void
 }
 
 export function useSidebarNav({
   files,
   sourceMode,
+  sourceContext,
   filterQuery,
   selectedRowId,
   setSelectedRowId,
@@ -45,12 +48,13 @@ export function useSidebarNav({
     () =>
       buildSidebarRows(files, {
         mode: sourceMode,
+        context: sourceContext,
         viewMode,
         query: filterQuery,
         collapsedSections,
         collapsedDirs,
       }),
-    [files, sourceMode, viewMode, filterQuery, collapsedSections, collapsedDirs],
+    [files, sourceMode, sourceContext, viewMode, filterQuery, collapsedSections, collapsedDirs],
   )
 
   const toggleSectionCollapse = useCallback((section: FileSection) => {
@@ -107,6 +111,16 @@ export function useSidebarNav({
     [rows, selectedRowId, setActiveEntry, setSelectedRowId],
   )
 
+  const selectAdjacentFile = useCallback(
+    (activeId: string | undefined, delta: 1 | -1) => {
+      const entry = adjacentFile(rows, activeId, delta)
+      if (!entry) return
+      setSelectedRowId(entry.id)
+      setActiveEntry(entry)
+    },
+    [rows, setActiveEntry, setSelectedRowId],
+  )
+
   const resetSidebarNav = useCallback(() => {
     setCollapsedDirs(new Set())
   }, [])
@@ -138,6 +152,7 @@ export function useSidebarNav({
     toggleDirCollapse,
     handleSelectRow,
     moveSidebarSelection,
+    selectAdjacentFile,
     resetSidebarNav,
   }
 }

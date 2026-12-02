@@ -59,7 +59,7 @@ export function useChunkUndo({
 
   const handleUndoChunk = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Undo only available in Working Tree mode", "error")
+      showToast("Undo only available in working tree mode", "error")
       return
     }
     const last = chunkUndoStackRef.current.pop()

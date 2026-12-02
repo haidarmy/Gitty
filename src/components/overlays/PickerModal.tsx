@@ -125,8 +125,8 @@ export function PickerModal<T>({
   }, [selectedIndex, selectedItem, flat.length, rowIdPrefix, idOf])
 
   const width = Math.min(maxWidth, Math.max(minWidth, termWidth - 4))
-  const padY = anchor ? 0 : 1
-  const topChrome = 4 + padY * 2 + (search ? 2 : 0) // borders + header + gap (+ vertical padding, search row and gap)
+  const padY = 1
+  const topChrome = 2 + padY * 2 + (search ? 2 : 0) + (footer ? 1 : 0) // header + gap + vertical padding (+ search row and gap, footer)
   const wantedHeight = anchor ? contentRows + topChrome : maxHeight
   const height = Math.max(6, Math.min(wantedHeight, termHeight - 2))
   const left = anchor
@@ -135,7 +135,7 @@ export function PickerModal<T>({
   const top = anchor
     ? Math.max(0, Math.min(anchor.y, termHeight - height))
     : Math.max(1, Math.floor((termHeight - height) / 2))
-  const rowWidth = width - paddingX * 2 - 2
+  const rowWidth = width - paddingX * 2
   const hover = (index: number) => {
     if (!onHoverIndex || selectedIndex === index) return
     fromHoverRef.current = true
@@ -162,7 +162,7 @@ export function PickerModal<T>({
   return (
     <>
       {backdrop && onClose ? (
-        <ModalBackdrop termWidth={termWidth} termHeight={termHeight} onClose={onClose} />
+        <ModalBackdrop theme={theme} termWidth={termWidth} termHeight={termHeight} onClose={onClose} />
       ) : null}
       <box
         position="absolute"
@@ -171,10 +171,7 @@ export function PickerModal<T>({
         width={width}
         height={height}
         zIndex={20}
-        border={true}
-        borderStyle="rounded"
-        borderColor={anchor ? theme.borderSubtle : theme.border}
-        backgroundColor={theme.backgroundPanel}
+        backgroundColor={anchor ? theme.backgroundElement : theme.backgroundPanel}
         paddingTop={padY}
         paddingBottom={padY}
         flexDirection="column"
@@ -187,7 +184,6 @@ export function PickerModal<T>({
           paddingRight={paddingX}
           flexDirection="row"
           justifyContent="space-between"
-          backgroundColor={theme.backgroundPanel}
         >
           <text selectable={false} fg={anchor ? theme.textMuted : theme.text}>
             <b>{title}</b>
@@ -252,7 +248,7 @@ export function PickerModal<T>({
                             ? selectedBg === "primary"
                               ? theme.primary
                               : theme.backgroundActive
-                            : theme.backgroundPanel
+                            : undefined
                         }
                         onMouseOver={(event) => pointerEnter(event.x, event.y, index)}
                         onMouseMove={(event) => pointerEnter(event.x, event.y, index)}

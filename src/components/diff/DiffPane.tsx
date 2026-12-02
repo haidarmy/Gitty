@@ -10,9 +10,9 @@ import { MAX_PATCH_LINES } from "../../git/patch"
 import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
 import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { Theme } from "../../theme"
-import { SECTION_META } from "../../tree/rows"
 import { ConflictPane } from "../conflict/ConflictPane"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
+import { DiffMessage, diffMessage } from "./DiffMessage"
 import { FileHeader } from "./FileHeader"
 import { ImageDiffPair } from "./ImageDiffPair"
 import {
@@ -26,6 +26,11 @@ export interface DiffPaneProps {
   patch: PatchResult | undefined
   loading: boolean
   error: string | undefined
+  width: number
+  compact: boolean
+  hasPrevFile: boolean
+  hasNextFile: boolean
+  onSelectFile: (delta: 1 | -1) => void
   view: "split" | "unified"
   canSplit: boolean
   wrapMode: "none" | "char"
@@ -42,32 +47,8 @@ export interface DiffPaneProps {
   onOpenRefPicker: () => void
   onOpenStashPicker?: () => void
   onJumpHunk: (delta: 1 | -1) => void
-  onOpenChunkMenu: (x: number, y: number) => void
   onChunkContextMenu: (diffRow: number, x: number, y: number) => void
   onFocusDiff?: () => void
-  conflict?: ConflictResolutionApi
-}
-
-export interface DiffHeaderInfo {
-  entry: GitFileEntry | undefined
-  patch: PatchResult | undefined
-  source: DiffSource
-  badge: string
-  view: "split" | "unified"
-  canSplit: boolean
-  effectiveView: "split" | "unified"
-  focused: boolean
-  nerdIcons: boolean
-  hunkIndex: number
-  hunkCount: number
-  hasImageDiff: boolean
-  imageProtocol: ImageRenderProtocol
-  cycleImageProtocol: () => void
-  onToggleView: () => void
-  onOpenRefPicker: () => void
-  onOpenStashPicker?: () => void
-  onJumpHunk: (delta: 1 | -1) => void
-  onOpenChunkMenu: (x: number, y: number) => void
   conflict?: ConflictResolutionApi
 }
 
@@ -79,6 +60,11 @@ export function DiffPane({
   loading,
   error,
   view,
+  width,
+  compact,
+  hasPrevFile,
+  hasNextFile,
+  onSelectFile,
   canSplit,
   wrapMode,
   source,
@@ -94,21 +80,11 @@ export function DiffPane({
   onOpenRefPicker,
   onOpenStashPicker,
   onJumpHunk,
-  onOpenChunkMenu,
   onChunkContextMenu,
   onFocusDiff,
   conflict,
 }: DiffPaneProps) {
   const effectiveView = view === "split" && canSplit ? "split" : "unified"
-  const badge =
-    source.mode === "ref"
-      ? "REF"
-      : source.mode === "stash"
-        ? "STASH"
-        : entry
-          ? SECTION_META[entry.section].badge
-          : "WORKING"
-
   const filetype = entry ? pathToFiletype(entry.path) : undefined
   const inlineTreeSitterClient = getInlineTreeSitterClient()
 
@@ -142,6 +118,8 @@ export function DiffPane({
     })
   }
 
+  const message = diffMessage({ entry, patch, loading, error, theme })
+
   return (
     <box
       flexGrow={1}
@@ -156,8 +134,12 @@ export function DiffPane({
           entry,
           patch,
           source,
-          badge,
           view,
+          width,
+          compact,
+          hasPrevFile,
+          hasNextFile,
+          onSelectFile,
           canSplit,
           effectiveView,
           focused,
@@ -171,7 +153,6 @@ export function DiffPane({
           onOpenRefPicker,
           onOpenStashPicker,
           onJumpHunk,
-          onOpenChunkMenu,
           conflict,
         }}
       />
@@ -193,9 +174,9 @@ export function DiffPane({
         <box
           height={1}
           flexShrink={0}
-          paddingLeft={1}
-          paddingRight={1}
-          backgroundColor={theme.backgroundActive}
+          paddingLeft={2}
+          paddingRight={2}
+          backgroundColor={theme.backgroundElement}
         >
           <text fg={theme.warning}>
             Diff truncated to {MAX_PATCH_LINES} of {patch.totalLines} lines for responsiveness
@@ -222,7 +203,7 @@ export function DiffPane({
           scrollX={wrapMode === "none"}
           verticalScrollbarOptions={{ visible: false }}
           horizontalScrollbarOptions={{ visible: false }}
-          backgroundColor={theme.diffContextBg}
+          backgroundColor={theme.background}
           onMouseDown={(event) => {
             if (
               event.button === 2 &&
@@ -242,28 +223,8 @@ export function DiffPane({
             }
           }}
         >
-          {!entry ? (
-            <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.textMuted}>
-                No changes to display (press c to compare a branch or commit)
-              </text>
-            </box>
-          ) : loading && !patch ? (
-            <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.textMuted}>Loading diff for {entry.path}…</text>
-            </box>
-          ) : error ? (
-            <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.error}>Failed to load diff: {error}</text>
-            </box>
-          ) : entry.binary || patch?.binary ? (
-            <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.warning}>Binary file changed ({entry.path})</text>
-            </box>
-          ) : !patch || patch.empty ? (
-            <box flexGrow={1} justifyContent="center" alignItems="center" padding={2}>
-              <text fg={theme.textMuted}>No textual diff for {entry.path}</text>
-            </box>
+          {message || !entry || !patch ? (
+            <DiffMessage text={message?.text ?? ""} color={message?.color ?? theme.textMuted} />
           ) : (
             <diff
               ref={diffRef}
@@ -279,11 +240,11 @@ export function DiffPane({
               fg={theme.text}
               addedBg={theme.diffAddedBg}
               removedBg={theme.diffRemovedBg}
-              contextBg={theme.diffContextBg}
+              contextBg={theme.background}
               addedSignColor={theme.diffHighlightAdded}
               removedSignColor={theme.diffHighlightRemoved}
               lineNumberFg={theme.diffLineNumber}
-              lineNumberBg={theme.diffContextBg}
+              lineNumberBg={theme.background}
               addedLineNumberBg={theme.diffAddedLineNumberBg}
               removedLineNumberBg={theme.diffRemovedLineNumberBg}
               gutter={{ paddingLeft: 1, paddingRight: 1 }}

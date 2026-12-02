@@ -6,7 +6,7 @@ import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit } from "../src/git/exec"
-import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, inSection, sidebarRow, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -21,29 +21,29 @@ describe("App TUI integration", () => {
     try {
       await waitForUi(setup, (f) => f.includes("alpha.ts") && f.includes("beta.ts"))
 
-      // Right-click staged alpha.ts at row 10 (below framed commit box + button + separator) -> Unstage Changes only
-      await setup.mockMouse.click(4, 10, MouseButtons.RIGHT)
-      const stagedMenu = await waitForUi(setup, (f) => f.includes("Unstage Changes"))
-      expect(stagedMenu).toContain("Open in Editor")
+      // Right-click staged alpha.ts -> Unstage changes only
+      await setup.mockMouse.click(4, sidebarRow(setup.captureCharFrame(), "alpha.ts"), MouseButtons.RIGHT)
+      const stagedMenu = await waitForUi(setup, (f) => f.includes("Unstage changes"))
+      expect(stagedMenu).toContain("Open in editor")
       expect(stagedMenu).toContain(getRevealLabel())
-      expect(stagedMenu).toContain("Copy Relative Path")
+      expect(stagedMenu).toContain("Copy relative path")
       expect(stagedMenu).not.toContain("Discard Changes")
       setup.mockInput.pressEscape()
-      await waitForUi(setup, (f) => !f.includes("Unstage Changes"))
+      await waitForUi(setup, (f) => !f.includes("Unstage changes"))
 
-      // Right-click unstaged beta.ts at row 12 -> Stage Changes + Discard Changes...
-      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      // Right-click unstaged beta.ts -> Stage Changes + Discard Changes...
+      await setup.mockMouse.click(4, sidebarRow(setup.captureCharFrame(), "beta.ts"), MouseButtons.RIGHT)
       const unstagedMenu = await waitForUi(
         setup,
         (f) => f.includes("Stage Changes") && f.includes("Discard Changes..."),
       )
       expect(unstagedMenu).toContain("beta.ts")
       expect(unstagedMenu).toContain("▸ Stage Changes")
-      expect(unstagedMenu).toContain("Open in Editor")
+      expect(unstagedMenu).toContain("Open in editor")
       expect(unstagedMenu).toContain(getRevealLabel())
-      expect(unstagedMenu).toContain("Copy Relative Path")
-      // Hovering over the second menu item (row 16) moves the highlight to Discard Changes...
-      await setup.mockMouse.moveTo(8, 16)
+      expect(unstagedMenu).toContain("Copy relative path")
+      // Hovering over the second menu item moves the highlight to Discard Changes...
+      await setup.mockMouse.moveTo(8, unstagedMenu.split("\n").findIndex((l) => l.includes("Discard Changes...")))
       const hoveredMenu = await waitForUi(setup, (f) => f.includes("▸ Discard Changes..."))
       expect(hoveredMenu).toContain("▸ Discard Changes...")
 
@@ -52,8 +52,8 @@ describe("App TUI integration", () => {
       await waitForUi(setup, (f) => f.includes("Discard unstaged changes?"))
       setup.mockInput.pressEscape()
       await waitForUi(setup, (f) => !f.includes("Discard unstaged changes?"))
-      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
-      await waitForUi(setup, (f) => f.includes("Copy Relative Path"))
+      await setup.mockMouse.click(4, sidebarRow(setup.captureCharFrame(), "beta.ts"), MouseButtons.RIGHT)
+      await waitForUi(setup, (f) => f.includes("Copy relative path"))
       setup.mockInput.pressKey("c")
       await waitForUi(setup, (f) => f.includes("Copied beta.ts"))
     } finally {
@@ -86,27 +86,27 @@ describe("App TUI integration", () => {
       // Select gamma.ts in sidebar (press down until gamma.ts is active in diff header)
       for (let step = 0; step < 8; step++) {
         const frame = setup.captureCharFrame()
-        if (frame.includes("[WORKING]") && frame.includes("gamma.ts +2 -2") && frame.includes("1/2")) break
+        if (inSection(frame, "working") && frame.includes("gamma.ts +2 -2")) break
         setup.mockInput.pressArrow("down")
         await setup.renderOnce()
       }
-      await waitForUi(setup, (f) => f.includes("[WORKING]") && f.includes("gamma.ts +2 -2") && f.includes("[chunk ▾]"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +2 -2") && f.split("\n")[1]!.includes("↑ ↓"))
 
       // Right-click inside diff pane on chunk 1 -> Stage Chunk & Revert Chunk...
-      await setup.mockMouse.click(70, 3, MouseButtons.RIGHT)
+      await setup.mockMouse.click(70, 5, MouseButtons.RIGHT)
       const chunkMenu = await waitForUi(
         setup,
         (f) => f.includes("Chunk 1/2") && f.includes("Stage Chunk") && f.includes("Revert Chunk..."),
       )
       expect(chunkMenu).toContain("▸ Stage Chunk")
-      expect(chunkMenu).toContain("Open in Editor")
+      expect(chunkMenu).toContain("Open in editor")
       expect(chunkMenu).toContain(getRevealLabel())
       // Stage chunk 1 via 's' -> gamma.ts appears in STAGED CHANGES and keeps 1 chunk in CHANGES
       setup.mockInput.pressKey("s")
       await waitForUi(setup, (f) => f.includes("Staged chunk 1 in gamma.ts"))
 
       // Open chunk menu via 'm' on remaining unstaged chunk and trigger Revert Chunk... -> confirm modal
-      await waitForUi(setup, (f) => f.includes("1/1"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +1 -1") && !/ - const v2 = 2/.test(f))
       setup.mockInput.pressKey("m")
       await waitForUi(setup, (f) => f.includes("Revert Chunk..."))
       setup.mockInput.pressKey("x")
@@ -114,31 +114,31 @@ describe("App TUI integration", () => {
       setup.mockInput.pressKey("y")
       await waitForUi(setup, (f) => f.includes("Reverted chunk 1 in gamma.ts"))
 
-      // Switch to staged gamma.ts and test Unstage Chunk
+      // Switch to staged gamma.ts and test Unstage chunk
       setup.mockInput.pressKey("h")
       await setup.renderOnce()
       for (let step = 0; step < 8; step++) {
         const frame = setup.captureCharFrame()
-        if (frame.includes("[STAGED]") && frame.includes("gamma.ts +1 -1")) break
+        if (inSection(frame, "staged") && frame.includes("gamma.ts +1 -1")) break
         setup.mockInput.pressArrow("up")
         await setup.renderOnce()
       }
-      await waitForUi(setup, (f) => f.includes("[STAGED]") && f.includes("gamma.ts +1 -1") && f.includes("[chunk ▾]"))
+      await waitForUi(setup, (f) => inSection(f, "staged") && f.includes("gamma.ts +1 -1") && f.split("\n")[1]!.includes("↑ ↓"))
       setup.mockInput.pressKey("m")
-      const stagedChunkMenu = await waitForUi(setup, (f) => f.includes("Unstage Chunk"))
+      const stagedChunkMenu = await waitForUi(setup, (f) => f.includes("Unstage chunk"))
       expect(stagedChunkMenu).not.toContain("Revert Chunk")
       setup.mockInput.pressKey("s")
       await waitForUi(setup, (f) => f.includes("Unstaged chunk 1 in gamma.ts"))
-      await waitForUi(setup, (f) => f.includes("[WORKING]") && f.includes("gamma.ts +1 -1"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +1 -1"))
 
       // Cmd+z undoes last chunk unstage (re-stages chunk 1), second Cmd+z undoes original chunk stage
       setup.mockInput.pressKey("z", { super: true })
       await waitForUi(setup, (f) => f.includes("Undid unstage of chunk 1 in gamma.ts"))
-      await waitForUi(setup, (f) => f.includes("[STAGED]") && f.includes("gamma.ts +1 -1"))
+      await waitForUi(setup, (f) => inSection(f, "staged") && f.includes("gamma.ts +1 -1"))
 
       setup.mockInput.pressKey("z", { super: true })
       await waitForUi(setup, (f) => f.includes("Undid stage of chunk 1 in gamma.ts"))
-      await waitForUi(setup, (f) => f.includes("[WORKING]") && f.includes("gamma.ts +1 -1"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +1 -1"))
 
       setup.mockInput.pressKey("z", { super: true })
       await waitForUi(setup, (f) => f.includes("Nothing to undo"))
@@ -162,13 +162,13 @@ describe("App TUI integration", () => {
       await waitForUi(setup, (f) => f.includes("alpha.ts") && f.includes("beta.ts"))
 
       // File context menu closes when clicking outside
-      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      await setup.mockMouse.click(4, sidebarRow(setup.captureCharFrame(), "beta.ts"), MouseButtons.RIGHT)
       await waitForUi(setup, (f) => f.includes("Discard Changes..."))
       await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
       await waitForUi(setup, (f) => !f.includes("Discard Changes..."))
 
       // Open DiscardConfirmModal on beta.ts, verify inside click keeps it open, outside click cancels it
-      await setup.mockMouse.click(4, 12, MouseButtons.RIGHT)
+      await setup.mockMouse.click(4, sidebarRow(setup.captureCharFrame(), "beta.ts"), MouseButtons.RIGHT)
       await waitForUi(setup, (f) => f.includes("Discard Changes..."))
       setup.mockInput.pressKey("x")
       const modal = await waitForUi(setup, (f) => f.includes("Discard unstaged changes?"))

@@ -29,11 +29,11 @@ export function ImageDiffPair({
       }
       padding={1}
       gap={1}
-      backgroundColor={theme.diffContextBg}
+      backgroundColor={theme.background}
     >
       {imageDiff.before ? (
         <ImageDiffPanel
-          label={imageDiff.after ? "- BEFORE" : "- DELETED"}
+          label={imageDiff.after ? "- Before" : "- Deleted"}
           side={imageDiff.before}
           accentColor={theme.diffRemoved}
           protocol={imageProtocol}
@@ -44,7 +44,7 @@ export function ImageDiffPair({
       ) : null}
       {imageDiff.after ? (
         <ImageDiffPanel
-          label={imageDiff.before ? "+ AFTER" : "+ ADDED"}
+          label={imageDiff.before ? "+ After" : "+ Added"}
           side={imageDiff.after}
           deltaBytes={
             imageDiff.before ? imageDiff.after.byteSize - imageDiff.before.byteSize : undefined

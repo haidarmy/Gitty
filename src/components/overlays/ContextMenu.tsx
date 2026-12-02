@@ -31,15 +31,15 @@ export function getRevealLabel(platform: NodeJS.Platform = process.platform): st
 
 export function getStashFileContextMenuItems(): ContextMenuItem<StashFileContextMenuActionId>[] {
   return [
-    { id: "apply-file", label: "Apply File Changes", shortcut: "a", danger: false },
-    { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
+    { id: "apply-file", label: "Apply file changes", shortcut: "a", danger: false },
+    { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
   ]
 }
 
 
 function commonFileActions(): ContextMenuItem<ChunkContextMenuActionId>[] {
   return [
-    { id: "open-editor", label: "Open in Editor", shortcut: "e", danger: false },
+    { id: "open-editor", label: "Open in editor", shortcut: "e", danger: false },
     { id: "reveal", label: getRevealLabel(), shortcut: "f", danger: false },
   ]
 }
@@ -47,18 +47,18 @@ function commonFileActions(): ContextMenuItem<ChunkContextMenuActionId>[] {
 export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] {
   if (entry.section === "conflicts") {
     return [
-      { id: "accept-current", label: "Accept All Current", shortcut: "1", danger: false },
-      { id: "accept-incoming", label: "Accept All Incoming", shortcut: "2", danger: false },
-      { id: "stage", label: "Mark Resolved (Stage)", shortcut: "s", danger: false },
-      { id: "discard", label: "Reset Conflict Markers...", shortcut: "x", danger: true },
-      { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
+      { id: "accept-current", label: "Accept all current", shortcut: "1", danger: false },
+      { id: "accept-incoming", label: "Accept all incoming", shortcut: "2", danger: false },
+      { id: "stage", label: "Mark resolved (Stage)", shortcut: "s", danger: false },
+      { id: "discard", label: "Reset conflict Markers…", shortcut: "x", danger: true },
+      { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
       ...commonFileActions(),
     ]
   }
   if (entry.section === "staged") {
     return [
-      { id: "unstage", label: "Unstage Changes", shortcut: "s", danger: false },
-      { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
+      { id: "unstage", label: "Unstage changes", shortcut: "s", danger: false },
+      { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
       ...commonFileActions(),
     ]
   }
@@ -75,7 +75,7 @@ export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] 
       shortcut: "x",
       danger: true,
     },
-    { id: "copy-relative-path", label: "Copy Relative Path", shortcut: "c", danger: false },
+    { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
     ...commonFileActions(),
   ]
 }
@@ -85,7 +85,7 @@ export function getChunkContextMenuItems(
 ): ContextMenuItem<ChunkContextMenuActionId>[] {
   if (entry.section === "staged") {
     return [
-      { id: "unstage", label: "Unstage Chunk", shortcut: "s", danger: false },
+      { id: "unstage", label: "Unstage chunk", shortcut: "s", danger: false },
       ...commonFileActions(),
     ]
   }
@@ -161,7 +161,7 @@ function ContextMenuBox<T extends string>({
           >
             {selected ? `▸ ${item.label}` : `  ${item.label}`}
           </text>
-          <text selectable={false} fg={theme.textMuted}>[{item.shortcut}]</text>
+          <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>
         </>
       )}
     />

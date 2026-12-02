@@ -11,7 +11,7 @@ export function buildRefPickerOptions(refs: readonly GitRefItem[], query: string
   const all: RefPickerOption[] = [
     {
       id: "working",
-      label: "Working Tree (live)",
+      label: "Working tree (live)",
       detail: "Staged, unstaged, and untracked changes",
       kind: "working",
       source: { mode: "working" },
@@ -67,8 +67,8 @@ export function RefPickerModal({
 }: RefPickerModalProps) {
   return (
     <PickerModal
-      title="Compare Branch / Commit"
-      hint="[Enter] Select  [Esc] Close"
+      title="Compare branch or commit"
+      hint="esc"
       theme={theme}
       termWidth={termWidth}
       termHeight={termHeight}
@@ -77,7 +77,7 @@ export function RefPickerModal({
       maxHeight={Math.min(20, Math.max(10, termHeight - 4))}
       search={{
         value: query,
-        placeholder: "filter branches or commits...",
+        placeholder: "filter branches or commits…",
         onChange: onQueryChange,
       }}
       groups={[{ items: options }]}
@@ -89,13 +89,13 @@ export function RefPickerModal({
       onClose={onClose}
       emptyText={loading ? "Loading branches and commits…" : "No matching refs"}
       renderRow={(opt, selected, width) => {
-        const badge = opt.kind === "working" ? "WORK" : opt.kind === "branch" ? "BR" : "SHA"
+        const badge = opt.kind === "working" ? "work" : opt.kind === "branch" ? "branch" : "commit"
         const detailWidth = Math.max(10, Math.floor(width * 0.34))
         return (
           <>
             <text selectable={false}>
               <span fg={selected ? theme.backgroundPanel : theme.textMuted}>
-                {`[${badge.padEnd(4)}] `}
+                {`${badge.padEnd(7)}`}
               </span>
               <span fg={selected ? theme.backgroundPanel : theme.text}>
                 {truncateMiddle(opt.label, Math.floor(width * 0.52))}

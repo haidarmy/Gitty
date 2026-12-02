@@ -1,11 +1,11 @@
 import type { DiffSource, FileSection, GitFileEntry, GitStashItem } from "../git/types"
 import type { FileTreeNode, SidebarRow, SidebarViewMode, StashPickerRow } from "./types"
 
-export const SECTION_META: Record<FileSection, { label: string; badge: string }> = {
-  conflicts: { label: "MERGE CHANGES", badge: "CONFLICT" },
-  staged: { label: "STAGED CHANGES", badge: "STAGED" },
-  changes: { label: "CHANGES", badge: "WORKING" },
-  untracked: { label: "UNTRACKED", badge: "UNTRACKED" },
+export const SECTION_META: Record<FileSection, { label: string }> = {
+  conflicts: { label: "Merge changes" },
+  staged: { label: "Staged" },
+  changes: { label: "Changes" },
+  untracked: { label: "Untracked" },
 }
 
 const SECTION_ORDER: readonly FileSection[] = ["conflicts", "staged", "changes", "untracked"]
@@ -232,6 +232,8 @@ export function buildSidebarRows(
   files: readonly GitFileEntry[],
   opts: {
     mode: DiffSource["mode"]
+    /** Short name of the commit, branch or stash being viewed. */
+    context?: string
     viewMode: SidebarViewMode
     query: string
     collapsedSections: ReadonlySet<FileSection>
@@ -254,12 +256,13 @@ export function buildSidebarRows(
     if (sectionFiles.length === 0) continue
 
     const collapsed = opts.collapsedSections.has(section)
-    const label = isNonWorking ? "CHANGED FILES" : SECTION_META[section].label
+    const label = isNonWorking ? "Files in" : SECTION_META[section].label
     rows.push({
       kind: "section",
       id: `section:${section}`,
       section,
       label,
+      context: isNonWorking ? opts.context : undefined,
       count: sectionFiles.length,
       collapsed,
     })
@@ -297,4 +300,15 @@ export function findNextSelectableIndex(
     return delta > 0 ? 0 : rows.length - 1
   }
   return Math.max(0, Math.min(rows.length - 1, currentIndex + delta))
+}
+
+/** The next or previous visible file, skipping folders and section titles. */
+export function adjacentFile(
+  rows: readonly SidebarRow[],
+  activeId: string | undefined,
+  delta: 1 | -1,
+): GitFileEntry | undefined {
+  const entries = rows.flatMap((row) => (row.kind === "file" ? [row.entry] : []))
+  const index = entries.findIndex((entry) => entry.id === activeId)
+  return index === -1 ? undefined : entries[index + delta]
 }

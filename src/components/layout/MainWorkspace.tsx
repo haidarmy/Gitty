@@ -10,6 +10,7 @@ import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
 import type { StashesApi } from "../../hooks/useStashes"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
+import { adjacentFile } from "../../tree/rows"
 import { DiffPane } from "../diff/DiffPane"
 import type { FocusPane } from "../../keyboard/types"
 import { CommitHistoryPane } from "../sidebar/CommitHistoryPane"
@@ -19,6 +20,11 @@ import { Sidebar } from "../sidebar/Sidebar"
 export interface MainWorkspaceProps {
   /** Terminal columns kept clear on the right edge (Rex widens a background box there). */
   rightGutter: number
+  onHoverExit: (hovering: boolean) => void
+  stats: { files: number; additions: number; deletions: number }
+  /** Short terminal: leave out blank rows. */
+  compact: boolean
+  diffWidth: number
   sidebarVisible: boolean
   sidebarWidth: number
   sidebarResizing: boolean
@@ -57,6 +63,10 @@ export interface MainWorkspaceProps {
 
 export function MainWorkspace({
   rightGutter,
+  onHoverExit,
+  stats,
+  compact,
+  diffWidth,
   sidebarVisible,
   sidebarWidth,
   sidebarResizing,
@@ -94,13 +104,16 @@ export function MainWorkspace({
 }: MainWorkspaceProps) {
   const [resizeHover, setResizeHover] = useState(false)
 
+  const activeId = repoFiles.activeEntry?.id
+
   return (
     <box flexGrow={1} minHeight={0} flexDirection="row" paddingRight={rightGutter}>
       {sidebarVisible ? (
         <Sidebar
           width={sidebarWidth}
+          stats={stats}
+          compact={compact}
           onResizeStart={onSidebarResizeStart}
-          resizeHover={resizeHover}
           history={
             <>
               {commitGraph.layout === "sidebar" ? (
@@ -141,7 +154,8 @@ export function MainWorkspace({
           onSelectRow={nav.handleSelectRow}
           onToggleStage={(entry) => void working.handleToggleStage(entry)}
           onContextMenu={working.handleOpenContextMenu}
-          onToggleViewMode={nav.toggleViewMode}
+          onExitSource={source.mode === "working" ? undefined : stashes.quitStashMode}
+          onHoverExit={onHoverExit}
           showCommitBox={source.mode === "working"}
           commitMessage={commitMessage}
           commitFocused={commitFocused && !overlay && !filterOpen}
@@ -166,6 +180,7 @@ export function MainWorkspace({
           width={1}
           height="100%"
           zIndex={5}
+          backgroundColor={resizeHover || sidebarResizing ? pickers.theme.backgroundActive : undefined}
           flexDirection="column"
           justifyContent="center"
           onMouseOver={(event) => {
@@ -192,6 +207,11 @@ export function MainWorkspace({
         loading={repoFiles.loadingPatch}
         error={repoFiles.patchError}
         view={diffView}
+        width={diffWidth}
+        compact={compact}
+        hasPrevFile={adjacentFile(nav.rows, activeId, -1) !== undefined}
+        hasNextFile={adjacentFile(nav.rows, activeId, 1) !== undefined}
+        onSelectFile={(delta) => nav.selectAdjacentFile(activeId, delta)}
         canSplit={canSplit}
         wrapMode={wrapMode}
         source={source}
@@ -207,7 +227,6 @@ export function MainWorkspace({
         onOpenStashPicker={() => void stashes.openStashPicker()}
         onOpenRefPicker={() => void pickers.openRefPicker()}
         onJumpHunk={repoFiles.jumpHunk}
-        onOpenChunkMenu={(x, y) => working.handleOpenChunkMenu(x, y)}
         onChunkContextMenu={working.handleChunkContextMenu}
         onFocusDiff={() => {
           blurInputs()

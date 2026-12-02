@@ -36,7 +36,7 @@ export function SidebarPanel({
 }: SidebarPanelProps) {
   const [ruleHover, setRuleHover] = useState(false)
 
-  // Like the sidebar divider, the line shows an arrow while it can be dragged.
+  // A blank row until hovered or dragged, when it becomes the resize line.
   const line = "─".repeat(Math.max(1, width - 1))
   const grip = Math.floor(line.length / 2)
   const showGrip = open && (ruleHover || resizing)
@@ -45,16 +45,16 @@ export function SidebarPanel({
     <box
       height={1}
       flexShrink={0}
-      paddingLeft={1}
       backgroundColor={theme.backgroundPanel}
       onMouseDown={(event) => {
         event.stopPropagation()
         onToggle()
       }}
     >
-      <text selectable={false} fg={focused ? theme.primary : theme.textMuted}>
-        <b>{`${open ? "▾" : "▸"} ${title}`}</b>
-        {loading ? " loading…" : ""}
+      <text selectable={false} wrapMode="none">
+        <span fg={theme.textMuted}>{open ? "▾ " : "▸ "}</span>
+        <b fg={focused ? theme.primary : theme.text}>{title}</b>
+        <span fg={theme.textMuted}>{loading ? " loading…" : ""}</span>
       </text>
     </box>
   )
@@ -74,8 +74,8 @@ export function SidebarPanel({
         else onToggle()
       }}
     >
-      <text selectable={false} wrapMode="none" fg={showGrip ? theme.primary : theme.borderSubtle}>
-        {showGrip ? `${line.slice(0, grip)}⇕${line.slice(grip + 1)}` : line}
+      <text selectable={false} wrapMode="none" fg={theme.primary}>
+        {showGrip ? `${line.slice(0, grip)}⇕${line.slice(grip + 1)}` : ""}
       </text>
     </box>
   )
@@ -108,8 +108,8 @@ export function SidebarPanel({
           height={1}
           flexShrink={0}
           flexDirection="row"
-          paddingLeft={1}
-          paddingRight={1}
+          paddingLeft={2}
+          paddingRight={2}
           backgroundColor={theme.backgroundElement}
           onMouseDown={(event) => {
             event.stopPropagation()
@@ -124,7 +124,7 @@ export function SidebarPanel({
             focused={searchFocused}
             onInput={onQueryChange}
             backgroundColor={theme.backgroundElement}
-            focusedBackgroundColor={theme.backgroundActive}
+            focusedBackgroundColor={theme.backgroundElement}
             textColor={theme.text}
             cursorColor={theme.primary}
             flexGrow={1}
@@ -141,7 +141,7 @@ export function SidebarPanel({
           scrollY
           verticalScrollbarOptions={{ visible: false }}
         >
-          {emptyText ? <text selectable={false} fg={theme.textMuted}>{` ${emptyText}`}</text> : null}
+          {emptyText ? <text selectable={false} fg={theme.textMuted}>{`  ${emptyText}`}</text> : null}
           {children}
           {trailing}
         </scrollbox>

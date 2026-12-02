@@ -8,7 +8,8 @@ import { DiscardConfirmModal } from "../overlays/DiscardConfirmModal"
 import { RefPickerModal } from "../overlays/RefPickerModal"
 import { RepoPickerModal } from "../overlays/RepoPickerModal"
 import { ThemePickerModal } from "../overlays/ThemePickerModal"
-import { StashActionModal } from "../overlays/StashActionModal"
+import { StashContextMenu } from "../overlays/StashContextMenu"
+import { STASH_ACTION_ITEMS } from "../../hooks/useStashes"
 import { StashDropConfirmModal } from "../overlays/StashDropConfirmModal"
 import { StashPickerModal } from "../overlays/StashPickerModal"
 import { StashRenameModal } from "../overlays/StashRenameModal"
@@ -200,21 +201,20 @@ export function OverlayStack({
         />
       ) : null}
 
-      {overlay?.kind === "stash-actions" ? (
-        <StashActionModal
+      {overlay?.kind === "stash-menu" ? (
+        <StashContextMenu
           stash={overlay.stash}
-          actions={stashes.filteredActions}
-          selectedIndex={stashes.actionSelectedIndex}
-          query={stashes.actionQuery}
+          actions={STASH_ACTION_ITEMS}
+          x={overlay.x}
+          y={overlay.y}
+          selectedIndex={overlay.selectedIndex}
           termWidth={termWidth}
           termHeight={termHeight}
           theme={theme}
-          onQueryChange={(query) => {
-            stashes.setActionQuery(query)
-            stashes.setActionSelectedIndex(0)
-          }}
+          onHoverIndex={(index) =>
+            setOverlay((prev) => (prev?.kind === "stash-menu" ? { ...prev, selectedIndex: index } : prev))
+          }
           onSelectAction={(id) => void stashes.runStashAction(overlay.stash, id)}
-          onHoverIndex={stashes.setActionSelectedIndex}
           onClose={stashes.backToStashes}
         />
       ) : null}

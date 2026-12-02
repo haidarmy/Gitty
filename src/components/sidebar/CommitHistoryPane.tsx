@@ -17,7 +17,7 @@ export interface CommitHistoryPaneProps {
 
 export function CommitHistoryPane({ graph, resize, width, focused, theme }: CommitHistoryPaneProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
-  const rowWidth = Math.max(10, width - 2)
+  const rowWidth = Math.max(10, width - 4)
   const { selectedSha, filtered, query } = graph
 
   // Only a selection change scrolls: loading more rows must not pull the view back to the selection.
@@ -32,7 +32,7 @@ export function CommitHistoryPane({ graph, resize, width, focused, theme }: Comm
 
   return (
     <SidebarPanel
-      title="GRAPH"
+      title="Graph"
       open={graph.historyOpen}
       loading={graph.loading}
       height={resize.height}
@@ -41,7 +41,7 @@ export function CommitHistoryPane({ graph, resize, width, focused, theme }: Comm
       focused={focused}
       theme={theme}
       query={query}
-      placeholder="search commits..."
+      placeholder="Search commits"
       searchFocused={graph.searchFocused}
       onQueryChange={graph.setQuery}
       onSearchFocus={() => graph.setSearchFocused(true)}
@@ -50,7 +50,7 @@ export function CommitHistoryPane({ graph, resize, width, focused, theme }: Comm
       onResizeStart={resize.startResize}
       scrollRef={scrollRef}
       emptyText={emptyText}
-      trailing={graph.hasMore && graph.loading ? <text selectable={false} fg={theme.textMuted}>{" Loading more…"}</text> : null}
+      trailing={graph.hasMore && graph.loading ? <text selectable={false} fg={theme.textMuted}>{"  Loading more…"}</text> : null}
     >
       {filtered.map((commit) => (
         <box
@@ -58,7 +58,7 @@ export function CommitHistoryPane({ graph, resize, width, focused, theme }: Comm
           id={`history:${commit.sha}`}
           height={1}
           flexShrink={0}
-          paddingLeft={1}
+          paddingLeft={2}
           backgroundColor={
             commit.sha === selectedSha ? (focused ? theme.backgroundActive : theme.backgroundElement) : theme.backgroundPanel
           }

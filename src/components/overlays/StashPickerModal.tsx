@@ -13,7 +13,7 @@ export interface StashPickerModalProps {
 }
 
 const PADDING_X = 2
-const ACTION_HINT = "[Enter] open  [a] apply  [p] pop  [r] rename  [d] drop  [←/→] tree  [/] search"
+const ACTION_HINT = "a apply  p pop  r rename  d drop  ←/→ tree  / search"
 
 export function StashPickerModal({ stashes, nerdIcons, termWidth, termHeight, theme }: StashPickerModalProps) {
   const { stashRows: rows, stashQuery: query } = stashes
@@ -28,10 +28,10 @@ export function StashPickerModal({ stashes, nerdIcons, termWidth, termHeight, th
           {stashes.loadingStashes ? <span fg={theme.textMuted}> loading…</span> : null}
         </>
       }
-      hint="[Esc] Close"
+      hint="esc"
       footer={
         <text selectable={false} wrapMode="none" fg={theme.textMuted}>
-          {truncateMiddle(stashes.searchFocused ? "[Enter] keep results  [Esc] clear search" : ACTION_HINT, contentWidth)}
+          {truncateMiddle(stashes.searchFocused ? "esc clear search" : ACTION_HINT, contentWidth)}
         </text>
       }
       theme={theme}
@@ -63,8 +63,8 @@ export function StashPickerModal({ stashes, nerdIcons, termWidth, termHeight, th
         else if (row.kind === "dir") stashes.toggleStashDir(row.stash.oid, row.dirPath)
         else if (row.kind === "file") stashes.openStashFile(row.stash, row.entry, true)
       }}
-      onContextMenu={(row) => {
-        if (row.kind !== "status") stashes.openStashActions(row.stash)
+      onContextMenu={(row, x, y) => {
+        if (row.kind !== "status") stashes.openStashActions(row.stash, x, y)
       }}
       onClose={stashes.closeStashes}
       emptyText={stashes.loadingStashes ? "Loading stashes…" : stashes.stashes.length === 0 ? "No stashes" : "No matching stashes"}

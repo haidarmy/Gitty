@@ -265,7 +265,7 @@ export function useCommitGraph({
         mode: "ref",
         ref: commit.sha,
         range: commit.sha,
-        label: `${commit.sha.slice(0, 7)} ↔ Working Tree`,
+        label: `${commit.sha.slice(0, 7)} ↔ working tree`,
         kind: "commit",
       })
       setOverlay(null)

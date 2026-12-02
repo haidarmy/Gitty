@@ -1,6 +1,8 @@
 import type { GitStashItem } from "../../git/types"
 import type { Theme } from "../../theme"
-import { ModalBackdrop } from "./ModalBackdrop"
+import { ACCENT_BORDER_CHARS } from "../ui/accentBar"
+import { DialogFrame } from "../ui/DialogFrame"
+import { KeyHint } from "../ui/KeyHint"
 
 export interface StashRenameModalProps {
   stash: GitStashItem
@@ -23,93 +25,45 @@ export function StashRenameModal({
   onSubmit,
   onCancel,
 }: StashRenameModalProps) {
-  const modalWidth = Math.min(68, Math.max(40, termWidth - 6))
-  const modalHeight = 9
-  const left = Math.max(1, Math.floor((termWidth - modalWidth) / 2))
-  const top = Math.max(1, Math.floor((termHeight - modalHeight) / 2))
 
   return (
-    <>
-      <ModalBackdrop termWidth={termWidth} termHeight={termHeight} onClose={onCancel} />
-      <box
-        position="absolute"
-        left={left}
-      top={top}
-      width={modalWidth}
-      height={modalHeight}
-      zIndex={20}
-      border={true}
-      borderStyle="rounded"
-      borderColor={theme.primary}
-      backgroundColor={theme.backgroundPanel}
-      paddingLeft={1}
-      paddingRight={1}
-      flexDirection="column"
-      justifyContent="space-between"
-      onMouseDown={(event) => event.stopPropagation()}
+    <DialogFrame
+      title={`Rename ${stash.ref}`}
+      bodyRows={3}
+      maxWidth={68}
+      termWidth={termWidth}
+      termHeight={termHeight}
+      theme={theme}
+      onClose={onCancel}
+      actions={
+        <>
+          <KeyHint theme={theme} keyName="enter" label="save" fg={theme.primary} onPress={onSubmit} />
+          <KeyHint theme={theme} keyName="esc" label="cancel" onPress={onCancel} />
+        </>
+      }
     >
-      <box flexDirection="row" justifyContent="space-between" height={1}>
-        <text selectable={false} fg={theme.text}>
-          <b>Rename {stash.ref}</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.textMuted}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onCancel()
-          }}
-        >
-          esc
-        </text>
-      </box>
-
       <box
         height={3}
-        border={true}
-        borderStyle="rounded"
-        borderColor={theme.border}
+        justifyContent="center"
         paddingLeft={1}
         paddingRight={1}
-        backgroundColor={theme.backgroundPanel}
+        border={["left"]}
+        customBorderChars={ACCENT_BORDER_CHARS}
+        borderColor={theme.primary}
+        backgroundColor={theme.backgroundElement}
       >
         <input
           value={value}
           focused={true}
-          placeholder="Stash message..."
+          placeholder="Stash message"
           onInput={onChange}
           onSubmit={onSubmit}
-          backgroundColor={theme.backgroundPanel}
-          focusedBackgroundColor={theme.backgroundPanel}
+          backgroundColor={theme.backgroundElement}
+          focusedBackgroundColor={theme.backgroundElement}
           textColor={theme.text}
           cursorColor={theme.primary}
-          flexGrow={1}
         />
       </box>
-
-      <box flexDirection="row" gap={2} height={1}>
-        <text
-          selectable={false}
-          fg={theme.primary}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onSubmit()
-          }}
-        >
-          <b>[Enter] Save</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.textMuted}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onCancel()
-          }}
-        >
-          [Esc] Cancel
-        </text>
-      </box>
-      </box>
-    </>
+    </DialogFrame>
   )
 }

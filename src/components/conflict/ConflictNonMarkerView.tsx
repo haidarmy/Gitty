@@ -5,6 +5,7 @@ import { MAX_PATCH_LINES } from "../../git/patch"
 import type { GitFileEntry } from "../../git/types"
 import type { NonMarkerChoice } from "../../hooks/useConflictResolution"
 import type { Theme } from "../../theme"
+import { KeyHint } from "../ui/KeyHint"
 import { ImageDiffPanel } from "../diff/ImageDiffPanel"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 
@@ -56,76 +57,31 @@ export function ConflictNonMarkerView({
       <box
         height={1}
         flexShrink={0}
-        paddingLeft={1}
-        paddingRight={1}
+        paddingLeft={2}
+        paddingRight={2}
         backgroundColor={theme.backgroundElement}
       >
         <text selectable={false} fg={theme.warning}>
-          <b>[{conflictCode}]</b> <span fg={theme.text}>{desc}</span>
+          <b>{conflictCode}</b> <span fg={theme.text}>{desc}</span>
         </text>
       </box>
       <box
         height={1}
         flexShrink={0}
-        paddingLeft={1}
-        paddingRight={1}
+        paddingLeft={2}
+        paddingRight={2}
         flexDirection="row"
         gap={2}
         backgroundColor={theme.backgroundPanel}
       >
-        <text
-          selectable={false}
-          fg={theme.diffAdded}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onResolveNonMarker("current")
-          }}
-        >
-          <b>{stages.hasCurrent ? "[1: Keep Current]" : "[1: Delete (Current)]"}</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.secondary}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onResolveNonMarker("incoming")
-          }}
-        >
-          <b>{stages.hasIncoming ? "[2: Take Incoming]" : "[2: Delete (Incoming)]"}</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.error}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            onResolveNonMarker("delete")
-          }}
-        >
-          <b>[3: Delete File]</b>
-        </text>
+        <KeyHint theme={theme} keyName="1" label={stages.hasCurrent ? "keep current" : "delete (current)"} fg={theme.diffAdded} onPress={() => onResolveNonMarker("current")} />
+        <KeyHint theme={theme} keyName="2" label={stages.hasIncoming ? "take incoming" : "delete (incoming)"} fg={theme.secondary} onPress={() => onResolveNonMarker("incoming")} />
+        <KeyHint theme={theme} keyName="3" label="delete file" fg={theme.error} onPress={() => onResolveNonMarker("delete")} />
         {stages.hasBase ? (
-          <text
-            selectable={false}
-            fg={theme.info}
-            onMouseDown={(event) => {
-              event.stopPropagation()
-              onResolveNonMarker("base")
-            }}
-          >
-            <b>[4: Restore Base]</b>
-          </text>
+          <KeyHint theme={theme} keyName="4" label="restore base" fg={theme.info} onPress={() => onResolveNonMarker("base")} />
         ) : null}
         {worktreeExists ? (
-          <text
-            selectable={false}
-            fg={theme.primary}
-            onMouseDown={(event) => {
-              event.stopPropagation()
-              onStageResolved()
-            }}
-          >
-            <b>[s: Stage Resolved]</b>
-          </text>
+          <KeyHint theme={theme} keyName="s" label="stage resolved" fg={theme.primary} onPress={() => onStageResolved()} />
         ) : null}
       </box>
 
@@ -138,11 +94,11 @@ export function ConflictNonMarkerView({
           }
           padding={1}
           gap={1}
-          backgroundColor={theme.diffContextBg}
+          backgroundColor={theme.background}
         >
           {imageDiff.before ? (
             <ImageDiffPanel
-              label="CURRENT (HEAD)"
+              label="Current (HEAD)"
               side={imageDiff.before}
               accentColor={theme.diffAdded}
               protocol={imageProtocol}
@@ -153,7 +109,7 @@ export function ConflictNonMarkerView({
           ) : null}
           {imageDiff.after ? (
             <ImageDiffPanel
-              label="INCOMING"
+              label="Incoming"
               side={imageDiff.after}
               deltaBytes={
                 imageDiff.before ? imageDiff.after.byteSize - imageDiff.before.byteSize : undefined
@@ -172,7 +128,7 @@ export function ConflictNonMarkerView({
           justifyContent="center"
           alignItems="center"
           padding={2}
-          backgroundColor={theme.diffContextBg}
+          backgroundColor={theme.background}
         >
           <text selectable={false} fg={theme.textMuted}>
             {entry.path} is deleted in working tree ({conflictCode}) — choose 1/2/3 above to resolve
@@ -184,7 +140,7 @@ export function ConflictNonMarkerView({
           justifyContent="center"
           alignItems="center"
           padding={2}
-          backgroundColor={theme.diffContextBg}
+          backgroundColor={theme.background}
         >
           <text selectable={false} fg={theme.warning}>
             Binary merge conflict in {entry.path} ({conflictCode}) — press 1 for Current, 2 for
@@ -200,7 +156,7 @@ export function ConflictNonMarkerView({
             scrollY
             verticalScrollbarOptions={{ visible: false }}
             horizontalScrollbarOptions={{ visible: false }}
-            backgroundColor={theme.diffContextBg}
+            backgroundColor={theme.background}
           >
             {conflictFile.parsed.lines.slice(0, MAX_PATCH_LINES).map((line, idx) => (
               <box key={`nm-${idx}`} height={1} paddingLeft={1}>

@@ -24,13 +24,13 @@ bun run dev [path] [--ref <ref>]
 ## Features
 
 - **Side-by-Side & Unified Text Diffs**: Tree-sitter syntax-highlighted `<diff>` rendering with synchronized scrolling, automatic narrow-terminal fallback (`< 100` cols), and line-wrap toggle.
-- **Binary Image Diffs**: PNG, JPEG, WebP, and first-frame GIF changes render before/after previews with dimensions and file sizes. Click `[img:auto]` to cycle `auto`, Unicode blocks, Kitty, and Sixel rendering protocols.
+- **Binary Image Diffs**: PNG, JPEG, WebP, and first-frame GIF changes render before/after previews with dimensions and file sizes. Click `image auto` to cycle `auto`, Unicode blocks, Kitty, and Sixel rendering protocols.
 - **Hunk Navigation**: Jump directly between diff hunks with `]` / `[` (`n` / `N`).
-- **Working Tree Staging & Discarding**: Stage/unstage individual files (`s` / `Space`), stage all (`S`), unstage all (`U`), or discard unstaged/untracked changes (`x` / `d`) with safety confirmation.
-- **VSCode-Style Merge Conflict Resolution**: Dedicated `MERGE CHANGES` section for all unmerged git states (`UU`, `AA`, `DD`, `DU`, `UD`, `AU`, `UA`), inline CodeLens actions (`Accept Current`, `Accept Incoming`, `Accept Both`, `Accept Base` / `Swap Both`, plus bulk `All Current` / `All Incoming` / `All Both`), `v` toggle to a 3-way Merge Editor (`Incoming | Current` over live `Result`), `Cmd+z`/`Ctrl+z` undo, and manual `[Stage Resolved]` (`s`) confirmation.
-- **Ref Comparison Picker**: Press `c` to switch between live Working Tree, branches (`<branch>...HEAD`), and recent commits (`<sha>~1..<sha>`).
-- **Commit Graph**: `Ctrl+g` opens searchable history for all refs (local and remote branches, tags, latest stash). It is a collapsible section at the bottom of the sidebar, under your changes, or a modal; switch with "Toggle commit graph layout" in the command palette. Compare with Working Tree, copy hash/message, or check out / cherry-pick after confirmation.
-- **Stash Management**: Press `z` to open the stash list: a collapsible `STASHES` section under the graph in the sidebar (drag its top line to resize), or a modal; switch with "Toggle stash layout" in the command palette. Expand a stash into its changed-file tree, search stashes and files, and open, apply, pop, rename, or drop with single keys (drop asks first). Click nested files to preview their diffs without closing the list; press `q` from stash or compare mode to return to Working Tree.
+- **Working tree Staging & Discarding**: Stage/unstage individual files (`s` / `Space`), stage all (`S`), unstage all (`U`), or discard unstaged/untracked changes (`x` / `d`) with safety confirmation.
+- **VSCode-Style Merge Conflict Resolution**: Dedicated `Merge changes` section for all unmerged git states (`UU`, `AA`, `DD`, `DU`, `UD`, `AU`, `UA`), inline CodeLens actions (`Accept Current`, `Accept Incoming`, `Accept Both`, `Accept Base` / `Swap Both`, plus bulk `All Current` / `All Incoming` / `All Both`), `v` toggle to a 3-way Merge Editor (`Incoming | Current` over live `Result`), `Cmd+z`/`Ctrl+z` undo, and manual `[Stage Resolved]` (`s`) confirmation.
+- **Ref Comparison Picker**: Press `c` to switch between live Working tree, branches (`<branch>...HEAD`), and recent commits (`<sha>~1..<sha>`).
+- **Commit Graph**: `Ctrl+g` opens searchable history for all refs (local and remote branches, tags, latest stash). It is a collapsible section at the bottom of the sidebar, under your changes, or a modal; switch with "Toggle commit graph layout" in the command palette. Compare with Working tree, copy hash/message, or check out / cherry-pick after confirmation.
+- **Stash Management**: Press `z` to open the stash list: a collapsible `Stashes` section under the graph in the sidebar (drag its top line to resize), or a modal; switch with "Toggle stash layout" in the command palette. Expand a stash into its changed-file tree, search stashes and files, and open, apply, pop, rename, or drop with single keys (drop asks first). Click nested files to preview their diffs without closing the list; press `q` from stash or compare mode to return to working tree.
 - **Submodule Repository Switcher**: Switch cleanly between the root repository and initialized submodules via `R` (`Shift+r`) or the `[repo] ▾` selector without mixing submodule files into the root panel.
 - **OpenCode Theme Palette**: Instant toggle (`t`) between OpenCode Dark and Light themes.
 
@@ -60,7 +60,7 @@ bun run dev [path] [--ref <ref>]
 | `c` | Global | Open branch / commit ref comparison picker |
 | `Ctrl+g` | Global | Open or close commit graph |
 | `Enter` | Commit graph | View what the selected commit changed |
-| `w` / `d` / `p` / `h` / `m` | Commit graph | Compare with Working Tree / checkout / cherry-pick / copy hash / copy message |
+| `w` / `d` / `p` / `h` / `m` | Commit graph | Compare with Working tree / checkout / cherry-pick / copy hash / copy message |
 | `/` | Commit graph | Search commits (`Enter` keeps results, `Esc` clears) |
 | `Esc` | Commit graph | Sidebar: back to files. Modal: close |
 | `z` | Global | Open or close the stash list |
@@ -76,7 +76,7 @@ bun run dev [path] [--ref <ref>]
 | `t` | Global | Toggle OpenCode `dark` / `light` theme |
 | `r` | Global | Refresh git status and active diff |
 | `?` | Global | Open searchable command palette (its "Open settings" entry holds theme, icons, diff view, wrap, sidebar and layout options; `Enter` changes the highlighted one, `Esc` goes back) |
-| `q` | Stash / compare mode | Return to Working Tree |
+| `q` | Stash / compare mode | Return to working tree |
 | `q` / `Ctrl+c` | Global | Quit Gitty |
 
 ## Known Issues

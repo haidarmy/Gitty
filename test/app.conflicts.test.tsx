@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, hasState, hasView, inSection, tempDirs, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -98,18 +98,18 @@ describe("App merge conflict resolution TUI", () => {
       const initial = await waitForUi(
         setup,
         (f) =>
-          f.includes("[MERGING: feature]") &&
-          f.includes("MERGE CHANGES") &&
-          f.includes("[CONFLICT]") &&
-          f.includes("[2 left]") &&
-          f.includes("[1: Accept Current]") &&
-          f.includes("[2: Accept Incoming]") &&
-          f.includes("[3: Accept Both]"),
+          hasState(f, "merging feature") &&
+          f.includes("Merge changes") &&
+          inSection(f, "conflict") &&
+          f.includes("2 left") &&
+          f.includes("1 accept current") &&
+          f.includes("2 accept incoming") &&
+          f.includes("3 accept both"),
       )
-      expect(initial).toContain("(1 conflict)")
+      expect(hasState(initial, "1 conflict")).toBe(true)
       expect(initial).toContain("current-title")
       expect(initial).toContain("incoming-title")
-      expect(initial).toContain("[inline]")
+      expect(hasView(initial, "inline")).toBe(true)
 
       // Pressing 's' while conflicts remain blocks staging and shows error toast
       setup.mockInput.pressKey("s")
@@ -120,41 +120,41 @@ describe("App merge conflict resolution TUI", () => {
       const threeWay = await waitForUi(
         setup,
         (f) =>
-          f.includes("[3-way]") &&
-          f.includes("Incoming (feature)") &&
-          f.includes("Current (HEAD)") &&
+          hasView(f, "3-way") &&
+          f.includes("Incoming feature") &&
+          f.includes("Current HEAD") &&
           f.includes("Result (config.ts — 2 left)"),
       )
-      expect(threeWay).toContain("[1: Accept Current]")
-      expect(threeWay).toContain("[2: Accept Incoming]")
+      expect(threeWay).toContain("1 accept current")
+      expect(threeWay).toContain("2 accept incoming")
 
       setup.mockInput.pressKey("v")
-      await waitForUi(setup, (f) => f.includes("[inline]") && f.includes("── Conflict 1/2 ──"))
+      await waitForUi(setup, (f) => hasView(f, "inline") && f.includes("Conflict 1/2"))
 
       // Press '1' to accept Current on Conflict 1 -> 1 left
       setup.mockInput.pressKey("1")
-      await waitForUi(setup, (f) => f.includes("[1 left]") && f.includes("── Conflict 1/1 ──"))
+      await waitForUi(setup, (f) => f.includes("1 left") && f.includes("Conflict 1/1"))
 
       // Press Cmd+z to undo -> back to 2 left
       setup.mockInput.pressKey("z", { ctrl: true })
       await waitForUi(
         setup,
-        (f) => f.includes("Undid conflict 1 (current) in config.ts") && f.includes("[2 left]"),
+        (f) => f.includes("Undid conflict 1 (current) in config.ts") && f.includes("2 left"),
       )
 
       // Resolve conflict 1 with Current ('1') and conflict 2 with Incoming ('2')
       setup.mockInput.pressKey("1")
-      await waitForUi(setup, (f) => f.includes("[1 left]"))
+      await waitForUi(setup, (f) => f.includes("1 left"))
       setup.mockInput.pressKey("2")
       const resolvedFrame = await waitForUi(
         setup,
         (f) =>
           f.includes("All conflicts resolved in config.ts") &&
-          f.includes("[Stage Resolved (s)]") &&
-          f.includes("[Resolved]"),
+          f.includes("s stage resolved") &&
+          f.includes("resolved  stage"),
       )
       // File stays in MERGE CHANGES until manually staged
-      expect(resolvedFrame).toContain("MERGE CHANGES")
+      expect(resolvedFrame).toContain("Merge changes")
       expect(resolvedFrame).toContain("current-title")
       expect(resolvedFrame).toContain("incoming-footer")
 
@@ -164,8 +164,8 @@ describe("App merge conflict resolution TUI", () => {
         setup,
         (f) =>
           f.includes("Marked config.ts as resolved (staged)") &&
-          f.includes("STAGED CHANGES") &&
-          !f.includes("MERGE CHANGES"),
+          f.includes("▾ Staged") &&
+          !f.includes("Merge changes"),
       )
     } finally {
       await setup.dispose()
@@ -183,11 +183,11 @@ describe("App merge conflict resolution TUI", () => {
       await waitForUi(
         setup,
         (f) =>
-          f.includes("MERGE CHANGES") &&
-          f.includes("[DU]") &&
-          f.includes("[1: Delete (Current)]") &&
-          f.includes("[2: Take Incoming]") &&
-          f.includes("[3: Delete File]"),
+          f.includes("Merge changes") &&
+          f.includes("DU Deleted in HEAD") &&
+          f.includes("1 delete (current)") &&
+          f.includes("2 take incoming") &&
+          f.includes("3 delete file"),
       )
 
       // Press '2' to restore Incoming version to worktree (unstaged)
@@ -196,7 +196,7 @@ describe("App merge conflict resolution TUI", () => {
         setup,
         (f) =>
           f.includes("Applied incoming to removed.ts") &&
-          f.includes("[s: Stage Resolved]") &&
+          f.includes("s stage resolved") &&
           f.includes("export const v = 2"),
       )
 
@@ -206,7 +206,7 @@ describe("App merge conflict resolution TUI", () => {
         setup,
         (f) =>
           f.includes("Marked removed.ts as resolved (staged)") &&
-          f.includes("STAGED CHANGES"),
+          f.includes("▾ Staged"),
       )
     } finally {
       await setup.dispose()

@@ -64,7 +64,7 @@ describe("binary commit-to-working comparison", () => {
     const workingEntry = (await loadWorkingFiles(root)).find((entry) => entry.path === "image.png")
     expect(workingEntry?.binary).toBe(true)
 
-    const source = { mode: "ref" as const, ref: sha, range: sha, label: "commit ↔ Working Tree", kind: "commit" as const }
+    const source = { mode: "ref" as const, ref: sha, range: sha, label: "commit ↔ working tree", kind: "commit" as const }
     const entries = await loadRefFiles(root, source)
     expect(entries).toHaveLength(1)
     expect(entries[0]?.binary).toBe(true)

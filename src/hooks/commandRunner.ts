@@ -54,7 +54,7 @@ export interface ExecuteCommandContext {
 
 export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
   ctx.setOverlay(null)
-  const bodyHeight = Math.max(4, ctx.termHeight - 4)
+  const bodyHeight = Math.max(4, ctx.termHeight - 6)
   switch (id) {
     case "nav-down":
       if (ctx.focusPane === "sidebar" && ctx.sidebarVisible) ctx.moveSidebarSelection(1)
@@ -106,7 +106,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "discard":
       if (ctx.sourceMode !== "working") {
-        ctx.showToast("Discard only available in Working Tree mode", "error")
+        ctx.showToast("Discard only available in working tree mode", "error")
         return
       }
       if (!ctx.activeEntry) return
@@ -120,7 +120,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       if (ctx.sourceMode !== "working" || ctx.hunkCount === 0 || ctx.patchTruncated) return
       ctx.handleOpenChunkMenu(
         Math.max(ctx.sidebarVisible ? ctx.sidebarWidth + 2 : 2, ctx.termWidth - 38),
-        2,
+        3,
       )
       return
     case "undo-chunk":
@@ -128,7 +128,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "focus-commit":
       if (ctx.sourceMode !== "working") {
-        ctx.showToast("Commit only available in Working Tree mode", "error")
+        ctx.showToast("Commit only available in working tree mode", "error")
         return
       }
       ctx.focusCommit()
@@ -153,7 +153,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "quit-stash-mode":
       if (ctx.sourceMode !== "working") ctx.quitStashMode()
-      else ctx.showToast("Already in Working Tree", "error")
+      else ctx.showToast("Already in working tree", "error")
       return
     case "switch-repo":
       void ctx.openRepoPicker()

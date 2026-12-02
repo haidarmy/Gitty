@@ -226,7 +226,7 @@ export function usePickers({
       setSource(opt.source)
       showToast(
         opt.source.mode === "working"
-          ? "Switched to Working Tree"
+          ? "Switched to working tree"
           : `Comparing ${opt.source.label}`,
       )
     },

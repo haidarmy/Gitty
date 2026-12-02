@@ -79,3 +79,29 @@ export function deriveWordDiffBg(
   }
   return mixHex(flatBg, targetAccent, 0.18)
 }
+
+export interface Surfaces {
+  background: string
+  backgroundPanel: string
+  backgroundElement: string
+  backgroundActive: string
+}
+
+/** The layout has no borders, so a surface that repeats another one is nudged toward the text color. */
+export function separateSurfaces(surfaces: Surfaces, text: string): Surfaces {
+  const used: string[] = []
+  const distinct = (color: string): string => {
+    let next = color
+    for (let ratio = 0.05; used.includes(next.toLowerCase()) && ratio < 0.5; ratio += 0.05) {
+      next = mixHex(color, text, ratio)
+    }
+    used.push(next.toLowerCase())
+    return next
+  }
+  return {
+    background: distinct(surfaces.background),
+    backgroundPanel: distinct(surfaces.backgroundPanel),
+    backgroundElement: distinct(surfaces.backgroundElement),
+    backgroundActive: distinct(surfaces.backgroundActive),
+  }
+}

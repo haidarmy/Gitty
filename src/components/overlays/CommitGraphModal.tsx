@@ -12,7 +12,7 @@ export interface CommitGraphModalProps {
 }
 
 const PADDING_X = 2
-const ACTION_HINT = "[Enter] view  [w] compare  [d] checkout  [p] pick  [h] hash  [m] message  [/] search"
+const ACTION_HINT = "w compare  d checkout  p pick  h hash  m message  / search"
 
 export function CommitGraphModal({ graph, termWidth, termHeight, theme }: CommitGraphModalProps) {
   const { filtered, query } = graph
@@ -27,10 +27,10 @@ export function CommitGraphModal({ graph, termWidth, termHeight, theme }: Commit
           {graph.loading ? <span fg={theme.textMuted}> loading…</span> : null}
         </>
       }
-      hint="[Esc] Close"
+      hint="esc"
       footer={
         <text selectable={false} wrapMode="none" fg={theme.textMuted}>
-          {truncateMiddle(graph.searchFocused ? "[Enter] keep results  [Esc] clear search" : ACTION_HINT, contentWidth)}
+          {truncateMiddle(graph.searchFocused ? "esc clear search" : ACTION_HINT, contentWidth)}
         </text>
       }
       theme={theme}

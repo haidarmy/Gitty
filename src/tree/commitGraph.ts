@@ -10,11 +10,11 @@ export interface CommitGraphActionItem {
 }
 
 export const COMMIT_GRAPH_ACTIONS: readonly CommitGraphActionItem[] = [
-  { id: "checkout", label: "Checkout (Detached)", shortcut: "d" },
-  { id: "cherry-pick", label: "Cherry Pick", shortcut: "p" },
-  { id: "compare-working", label: "Compare with Working Tree", shortcut: "w" },
-  { id: "copy-hash", label: "Copy Commit Hash", shortcut: "h" },
-  { id: "copy-message", label: "Copy Commit Message", shortcut: "m" },
+  { id: "checkout", label: "Checkout (detached)", shortcut: "d" },
+  { id: "cherry-pick", label: "Cherry pick", shortcut: "p" },
+  { id: "compare-working", label: "Compare with working tree", shortcut: "w" },
+  { id: "copy-hash", label: "Copy commit hash", shortcut: "h" },
+  { id: "copy-message", label: "Copy commit message", shortcut: "m" },
 ]
 
 /** Actions that move HEAD or create commits; they only run from the confirm modal. */

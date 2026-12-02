@@ -90,18 +90,18 @@ describe("App TUI integration", () => {
       const frame = await waitForUi(
         setup,
         (f) =>
-          f.includes("- BEFORE") &&
-          f.includes("+ AFTER") &&
+          f.includes("- Before") &&
+          f.includes("+ After") &&
           f.includes("8×8 · PNG") &&
           f.includes("12×6 · PNG") &&
-          f.includes("[img:auto]") &&
+          f.includes("image auto") &&
           f.includes("█"),
       )
       expect(frame).not.toContain("Binary file changed")
 
       // Toggle split -> stacked layout with 'v'
       setup.mockInput.pressKey("v")
-      await waitForUi(setup, (f) => f.includes("[unified]") && f.includes("- BEFORE") && f.includes("+ AFTER"))
+      await waitForUi(setup, (f) => f.split("\n").findIndex((l) => l.includes("- Before")) !== f.split("\n").findIndex((l) => l.includes("+ After")))
     } finally {
       await setup.dispose()
     }

@@ -7,6 +7,7 @@ import { useFileActions } from "./hooks/useFileActions"
 import { useChunkUndo } from "./hooks/useChunkUndo"
 import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
+import { sourceContext } from "./tree/text"
 import { useLayoutControls } from "./hooks/useLayoutControls"
 import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
@@ -138,6 +139,7 @@ export function App({
   const nav = useSidebarNav({
     files: repoFiles.files,
     sourceMode: source.mode,
+    sourceContext: sourceContext(source),
     filterQuery,
     selectedRowId,
     setSelectedRowId,
@@ -283,7 +285,7 @@ export function App({
       setFilterQuery={setFilterQuery} setCommitMessage={setCommitMessage}
       setFocusPane={setFocusPane} setCommitFocused={setCommitFocused}
       setFilterOpen={setFilterOpen} blurInputs={blurInputs}
-      toggleDiffView={toggleDiffView} onExit={onExit}
+      toggleDiffView={toggleDiffView} toggleSidebar={toggleSidebar} onExit={onExit}
       commitGraph={commitGraph} rightGutter={rightGutter}
     />
   )

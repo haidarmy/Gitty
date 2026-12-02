@@ -29,10 +29,10 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 | `src/tree/*` | Pure sidebar model + chunk math (`rows`, `chunks`, `commitGraph`, `graphLayout` (lanes + colors, drawn from commit parents), `conflicts`, `settings`, `wordDiff`, `text`, `types`) — no renderer imports |
 | `src/theme.ts` | `Theme` tokens, `THEME_FILES`, `getTheme`, `createSyntaxStyle` |
 | `src/themes/*.json` | 34 bundled theme palettes (`opencode` is the default) |
-| `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere); `CommitGraphRow` / `StashRow`: rows shared by the sidebar sections and their modals; `useReachEnd`: loads the next page when a list is scrolled near its end |
-| `src/components/layout/*` | `AppView`, `TopBar`, `MainWorkspace`, `OverlayStack`, `Footer`, `StatusHints` |
+| `src/components/ui/*` | `ScrollIndicator` + `useScrollThumb`: the one overlay scrollbar (native bars are disabled everywhere); `CommitGraphRow` / `StashRow`: rows shared by the sidebar sections and their modals; `TextButton` / `KeyHint`: clickable word / bright key + dim label; `DialogFrame`: confirm and input dialogs; `accentBar`: the `▌` marker; `useReachEnd`: loads the next page when a list is scrolled near its end |
+| `src/components/layout/*` | `AppView`, `MainWorkspace`, `OverlayStack`, `Footer` (the one bar: repo, branch, state as a muted hint-style label, key hints; fitted by `tree/statusBar`, which keeps a gap before the hints and never drops the state or the `? commands` hint), `StatusHints` |
 | `src/components/sidebar/*` | `Sidebar` shell + `FilterBar`, `CommitBox`, `SidebarPanel` (collapsible, resizable section shell) with `CommitHistoryPane` and `StashPane`, `FileRow`, `SectionRow`, `colors` |
-| `src/components/diff/*` | `DiffPane` shell + `FileHeader`, `ImageDiffPanel`, `format` |
+| `src/components/diff/*` | `DiffPane` shell + `FileHeader` (file arrows + path), `DiffToolbar` (conflict and image options only; commit, stash and comparison names live in the sidebar title and the bottom bar), `DiffMessage`, `ImageDiffPanel`, `format` |
 | `src/components/overlays/*` | `PickerModal` (shared picker surface: frame, header, search, list, hover/scroll arbitration) + `CommandPalette`, `RepoPickerModal`, `ThemePickerModal`, `RefPickerModal`, `DiscardConfirmModal`, `SettingsModal` (opened from the palette; options map to the palette commands they share, see `tree/settings`), `CommitGraphModal`, `StashPickerModal`, `CommitActionConfirmModal`, `ContextMenu` |
 | `test/*.test.ts(x)` | Unit, real-git integration (temp repos), and `testRender` TUI frames; shared harness in `test/helpers.ts` |
 
@@ -40,12 +40,13 @@ Both `bun run typecheck` and `bun test` must stay green. Never ship a change wit
 
 - **One `useKeyboard` call, in `src/hooks/useKeyboardRouting.ts`.** Components render; they never install `useKeyboard`. Per-mode branches live in `src/keyboard/{normal,overlays}.ts`; overlay precedence is decided in that single route — add new modal cases there, not in the component.
 - **New popups compose `PickerModal`.** `src/components/overlays/PickerModal.tsx` owns the command-picker surface (frame, header, search row, list, hover/scroll arbitration) and is used by the palette, repo/ref/theme pickers and both context menus. Pass a `renderRow` for content; never hand-roll another absolute `box` + `scrollbox` list, and never re-add bare `onMouseOver` hover — the coordinate guard lives in `PickerModal`.
-- **Sidebar width comes from `useSidebarResize`.** Drag starts on the sidebar's right border column (`event.x >= width - 1`) and is tracked by handlers on the `AppView` root, because the pointer leaves the sidebar during the drag. `MainWorkspace` overlays a 1-column strip on that border: it shows `⇔` and tints the border on hover, then starts the drag. Never hardcode a width.
+- **Sidebar width comes from `useSidebarResize`.** Drag starts on the sidebar's last column (`event.x >= width - 1`) and is tracked by handlers on the `AppView` root, because the pointer leaves the sidebar during the drag. `MainWorkspace` overlays a 1-column strip on that column: it shows `⇔` and tints it on hover, then starts the drag. Never hardcode a width.
 - **Scrolling surfaces use `ScrollIndicator`.** Pass the same `scrollRef` to `<scrollbox verticalScrollbarOptions={{ visible: false }}>…` and the indicator; never re-enable a native bar. Thumb color comes from `theme.borderSubtle` / `theme.borderActive`, so it follows the theme.
 - **No truthiness guards on `clearTimeout`/`clearInterval`.** Call them directly.
 - **Preserve scroll + hunk state across refreshes.** `refreshFiles` runs in silent mode on watcher events; `loadedPatchKeyRef` decides whether to reset scroll/hunk index. Resetting on a same-file refresh is a bug.
 - **Pure helpers go in `src/tree/*`.** Anything derivable from state without a renderer belongs there and gets a unit test.
 - **Git access is argv-only** via `execGit` — never shell interpolation. Read-only paths pass `GIT_OPTIONAL_LOCKS=0`.
+- **Flat look.** Background colors separate areas, not borders; `getTheme` keeps the four surface colors distinct (`separateSurfaces`); no `[brackets]` around labels or keys; titles and menu labels in sentence case (`Cherry pick`, not `Cherry Pick`), `…` rather than `...`. Use `TextButton`, `KeyHint` and `DialogFrame` instead of restyling text by hand.
 - **Theme everything through `theme.*` tokens.** No hardcoded hex in components, no third-party editor branding.
 
 ## Rules (never break these)
@@ -79,9 +80,9 @@ Hard caps. Exceeding one means split the file — not "it's fine for now".
 
 | Kind | Cap | Largest today |
 | --- | --- | --- |
-| Module (`src/**/*.ts`) | 400 | `usePickers.ts` 395, `theme.ts` 363 |
-| Component / screen (`src/App.tsx`, `src/components/**`) | 300 | `App.tsx` 294, `CommandPalette.tsx` 281 |
-| Test file | 500 | `git.test.ts` 397 |
+| Module (`src/**/*.ts`) | 400 | `usePickers.ts` 395, `theme.ts` 392 |
+| Component / screen (`src/App.tsx`, `src/components/**`) | 300 | `App.tsx` 290, `OverlayStack.tsx` 283 |
+| Test file | 500 | `git.test.ts` 479 |
 | Any file | 600 | — |
 
 Nothing is currently over cap. Keep it that way: if a change would push a file past its cap, split first.

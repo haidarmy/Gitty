@@ -2,7 +2,7 @@ import { RGBA, SyntaxStyle, type CliRenderer } from "@opentui/core"
 import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { deriveWordDiffBg, ensureLineNumberContrast } from "./themeColor"
+import { deriveWordDiffBg, ensureLineNumberContrast, separateSurfaces } from "./themeColor"
 import opencodeJson from "./themes/opencode.json"
 
 export type ThemeMode = "dark" | "light"
@@ -185,10 +185,7 @@ export function getTheme(name: string, mode: ThemeMode = "dark"): Theme {
   const diffRemovedBg = resolveHex(json, t.diffRemovedBg, mode, fb.diffRemovedBg)
 
   return {
-    background,
-    backgroundPanel,
-    backgroundElement,
-    backgroundActive,
+    ...separateSurfaces({ background, backgroundPanel, backgroundElement, backgroundActive }, text),
     border: resolveHex(json, t.border, mode, fb.border),
     borderActive: resolveHex(json, t.borderActive, mode, fb.borderActive),
     borderSubtle,

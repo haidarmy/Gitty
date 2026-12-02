@@ -16,16 +16,17 @@ export type StashActionId = "open" | "apply" | "pop" | "rename" | "drop"
 export interface StashActionItem {
   id: StashActionId
   label: string
-  detail: string
+  /** Key that runs the action while the menu is open. */
+  shortcut: string
   destructive?: boolean
 }
 
 export const STASH_ACTION_ITEMS: readonly StashActionItem[] = [
-  { id: "open", label: "Open all changes", detail: "Inspect stash diff" },
-  { id: "apply", label: "Apply stash", detail: "Apply & keep stash" },
-  { id: "pop", label: "Pop stash", detail: "Apply & drop stash" },
-  { id: "rename", label: "Rename stash...", detail: "Update message" },
-  { id: "drop", label: "Drop stash...", detail: "Delete stash", destructive: true },
+  { id: "open", label: "Open all changes", shortcut: "o" },
+  { id: "apply", label: "Apply stash", shortcut: "a" },
+  { id: "pop", label: "Pop stash", shortcut: "p" },
+  { id: "rename", label: "Rename stash…", shortcut: "r" },
+  { id: "drop", label: "Drop stash…", shortcut: "d", destructive: true },
 ]
 
 export interface UseStashesOptions {
@@ -54,11 +55,6 @@ export interface StashesApi extends StashFileActionsApi, Pick<StashTreeApi, "tog
   setStashQuery: (query: string) => void
   stashSelectedIndex: number
   setStashSelectedIndex: (value: number | ((prev: number) => number)) => void
-  filteredActions: StashActionItem[]
-  actionQuery: string
-  setActionQuery: (query: string) => void
-  actionSelectedIndex: number
-  setActionSelectedIndex: (value: number | ((prev: number) => number)) => void
   renameValue: string
   setRenameValue: (value: string) => void
   layout: CommitGraphLayout
@@ -71,9 +67,9 @@ export interface StashesApi extends StashFileActionsApi, Pick<StashTreeApi, "tog
   closeStashes: () => void
   focusStashes: () => void
   toggleStashLayout: () => void
-  /** Returns to the list from a menu, rename or drop modal. */
+  /** Returns to the list from the menu, rename or drop dialog. */
   backToStashes: () => void
-  openStashActions: (stash: GitStashItem) => void
+  openStashActions: (stash: GitStashItem, x: number, y: number) => void
   openStashFile: (stash: GitStashItem, entry: GitFileEntry, keepPickerOpen?: boolean) => void
   quitStashMode: () => void
   runStashAction: (stash: GitStashItem, actionId: StashActionId) => Promise<void>
@@ -104,8 +100,6 @@ export function useStashes({
   const [loadingStashes, setLoadingStashes] = useState<boolean>(false)
   const [stashQuery, setStashQuery] = useState<string>("")
   const [stashSelectedIndex, setStashSelectedIndex] = useState<number>(0)
-  const [actionQuery, setActionQuery] = useState<string>("")
-  const [actionSelectedIndex, setActionSelectedIndex] = useState<number>(0)
   const [renameValue, setRenameValue] = useState<string>("")
   const [layout, setLayout] = useState<CommitGraphLayout>(() => resolveCommitGraphLayout(loadUserConfig().stashLayout))
   const [panelOpen, setPanelOpen] = useState(false)
@@ -128,8 +122,6 @@ export function useStashes({
     setLoadingStashes(false)
     setStashQuery("")
     setStashSelectedIndex(0)
-    setActionQuery("")
-    setActionSelectedIndex(0)
     setRenameValue("")
   }, [repoRoot, tree.reset])
 
@@ -145,23 +137,9 @@ export function useStashes({
     [stashes, stashQuery, tree.expandedStashes, tree.stashFilesByOid, tree.loadingStashOids, tree.collapsedStashDirs],
   )
 
-  const filteredActions = useMemo(() => {
-    const q = actionQuery.trim().toLowerCase()
-    if (!q) return [...STASH_ACTION_ITEMS]
-    return STASH_ACTION_ITEMS.filter(
-      (item) => item.label.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
-    )
-  }, [actionQuery])
-
   useEffect(() => {
     if (stashSelectedIndex >= stashRows.length) setStashSelectedIndex(Math.max(0, stashRows.length - 1))
   }, [stashRows.length, stashSelectedIndex])
-  useEffect(() => {
-    if (actionSelectedIndex >= filteredActions.length) {
-      setActionSelectedIndex(Math.max(0, filteredActions.length - 1))
-    }
-  }, [actionSelectedIndex, filteredActions.length])
-
   const reloadStashes = useCallback(
     async (silent = false): Promise<GitStashItem[]> => {
       const reqId = ++stashReqIdRef.current
@@ -259,10 +237,8 @@ export function useStashes({
   }, [files, reloadStashes, source.mode])
 
   const openStashActions = useCallback(
-    (stash: GitStashItem) => {
-      setActionQuery("")
-      setActionSelectedIndex(0)
-      setOverlay({ kind: "stash-actions", stash })
+    (stash: GitStashItem, x: number, y: number) => {
+      setOverlay({ kind: "stash-menu", stash, x, y, selectedIndex: 0 })
     },
     [setOverlay],
   )
@@ -279,7 +255,7 @@ export function useStashes({
 
   const quitStashMode = useCallback(() => {
     setSource({ mode: "working" })
-    showToast("Returned to Working Tree")
+    showToast("Returned to working tree")
   }, [setSource, showToast])
 
   const runStashAction = useCallback(
@@ -377,7 +353,6 @@ export function useStashes({
   return {
     ...stashFileActions,
     stashes, stashRows, loadingStashes, stashQuery, setStashQuery, stashSelectedIndex, setStashSelectedIndex,
-    filteredActions, actionQuery, setActionQuery, actionSelectedIndex, setActionSelectedIndex,
     renameValue, setRenameValue, layout, panelOpen, searchFocused, setSearchFocused: setSearchActive,
     openStashPicker, closeStashes, focusStashes, toggleStashLayout, backToStashes, openStashActions,
     toggleStashExpanded: tree.toggleStashExpanded, toggleStashDir: tree.toggleStashDir,

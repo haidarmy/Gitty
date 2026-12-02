@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit } from "../src/git/exec"
-import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, inSection, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -23,7 +23,7 @@ describe("App TUI integration", () => {
       setup.mockInput.pressArrow("down")
       await setup.renderOnce()
       setup.mockInput.pressArrow("down")
-      await waitForUi(setup, (f) => f.includes("[WORKING]") && f.includes("beta.ts") && f.includes("'new'"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("beta.ts") && f.includes("'new'"))
 
       // External editor modifies active beta.ts and creates untracked delta.ts
       writeFileSync(join(repo.root, "beta.ts"), "export const beta = 'external-edit'\n")
@@ -85,7 +85,6 @@ describe("App TUI integration", () => {
       await waitForUi(
         setup,
         (f) =>
-          f.includes("[submodule]") &&
           f.includes("/packages/sub-ui") &&
           f.includes("sub-widget.ts") &&
           f.includes("from-submodule"),

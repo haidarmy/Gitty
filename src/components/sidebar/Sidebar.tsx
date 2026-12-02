@@ -11,6 +11,9 @@ import { DirRow, SectionRow } from "./SectionRow"
 
 export interface SidebarProps {
   width: number
+  stats: { files: number; additions: number; deletions: number }
+  /** Short terminal: leave out blank rows. */
+  compact: boolean
   rows: readonly SidebarRow[]
   selectedRowId: string | undefined
   activeFileId: string | undefined
@@ -25,7 +28,6 @@ export interface SidebarProps {
   onSelectRow: (row: SidebarRow) => void
   onToggleStage: (entry: GitFileEntry) => void
   onContextMenu?: (entry: GitFileEntry, x: number, y: number) => void
-  onToggleViewMode?: () => void
   showCommitBox?: boolean
   commitMessage?: string
   commitFocused?: boolean
@@ -36,13 +38,17 @@ export interface SidebarProps {
   onBlurCommit?: () => void
   onFocusFilter?: () => void
   onResizeStart?: () => void
-  resizeHover?: boolean
+  /** Back to the working tree from a commit, comparison or stash. */
+  onExitSource?: () => void
+  onHoverExit?: (hovering: boolean) => void
   /** Commit graph section pinned under the file list. */
   history?: ReactNode
 }
 
 export function Sidebar({
   width,
+  stats,
+  compact,
   rows,
   selectedRowId,
   activeFileId,
@@ -57,7 +63,6 @@ export function Sidebar({
   onSelectRow,
   onToggleStage,
   onContextMenu,
-  onToggleViewMode,
   showCommitBox = false,
   commitMessage = "",
   commitFocused = false,
@@ -68,7 +73,8 @@ export function Sidebar({
   onBlurCommit,
   onFocusFilter,
   onResizeStart,
-  resizeHover = false,
+  onExitSource,
+  onHoverExit,
   history,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
@@ -100,9 +106,8 @@ export function Sidebar({
       flexShrink={0}
       flexDirection="column"
       backgroundColor={theme.backgroundPanel}
-      border={["right"]}
-      borderStyle="single"
-      borderColor={resizeHover ? theme.primary : focused ? theme.borderActive : theme.borderSubtle}
+      paddingTop={compact ? 0 : 1}
+      paddingBottom={compact ? 0 : 1}
       onMouseDown={(event) => {
         if (!onResizeStart || event.x < width - 1) return
         event.stopPropagation()
@@ -115,21 +120,22 @@ export function Sidebar({
         flexShrink={0}
         flexDirection="row"
         justifyContent="space-between"
-        paddingLeft={1}
-        paddingRight={1}
-        backgroundColor={theme.backgroundPanel}
+        paddingLeft={2}
+        paddingRight={2}
+        marginBottom={compact ? 0 : 1}
       >
-        <text selectable={false} fg={theme.textMuted}>
-          <b>SOURCE CONTROL</b>
-        </text>
-        <text selectable={false} fg={theme.secondary} onMouseDown={onToggleViewMode}>
-          [{viewMode}]
+        <text selectable={false} wrapMode="none">
+          <b fg={focused ? theme.primary : theme.text}>Files</b>
+          <span fg={theme.textMuted}>{` ${stats.files} `}</span>
+          <span fg={theme.diffAdded}>{` +${stats.additions}`}</span>
+          <span fg={theme.diffRemoved}>{` -${stats.deletions}`}</span>
         </text>
       </box>
 
       {showCommitBox && (
         <CommitBox
           theme={theme}
+          compact={compact}
           commitMessage={commitMessage}
           commitFocused={commitFocused}
           stagedCount={stagedCount}
@@ -154,13 +160,13 @@ export function Sidebar({
       <box flexGrow={1} minHeight={0} position="relative">
         <scrollbox ref={scrollRef} flexGrow={1} minHeight={0} scrollY verticalScrollbarOptions={{ visible: false }}>
         {rows.length === 0 ? (
-          <box padding={1}>
+          <box paddingLeft={2} paddingRight={2}>
             <text selectable={false} fg={theme.textMuted}>
               {filterQuery ? "No matching files" : "Working tree clean"}
             </text>
           </box>
         ) : (
-          rows.map((row) => {
+          rows.map((row, rowIndex) => {
             const rowBg =
               row.id === selectedRowId
                 ? focused
@@ -174,8 +180,11 @@ export function Sidebar({
                   key={row.id}
                   row={row}
                   rowBg={rowBg}
+                  gapAbove={rowIndex > 0 && !compact}
                   theme={theme}
                   onSelectRow={onSelectRow}
+                  onExit={onExitSource}
+                  onHoverExit={onHoverExit}
                 />
               )
             }

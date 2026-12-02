@@ -8,6 +8,8 @@ export type SidebarRow =
       id: string
       section: FileSection
       label: string
+      /** Commit, branch or stash the files belong to, shown after the label. */
+      context?: string
       count: number
       collapsed: boolean
     }

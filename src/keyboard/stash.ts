@@ -1,4 +1,4 @@
-import type { StashActionId } from "../hooks/useStashes"
+import { STASH_ACTION_ITEMS, type StashActionId } from "../hooks/useStashes"
 import { isPlain, type KeyEvent, type KeyboardContext } from "./types"
 
 const PAGE_STEP = 10
@@ -115,29 +115,20 @@ export function handleStashOverlayKey(ctx: KeyboardContext, key: KeyEvent): bool
     return true
   }
 
-  if (overlay?.kind === "stash-actions") {
+  if (overlay?.kind === "stash-menu") {
+    key.preventDefault()
+    const count = STASH_ACTION_ITEMS.length
     if (key.name === "escape") {
-      key.preventDefault()
       ctx.stashes.backToStashes()
-      return true
-    }
-    if (key.name === "up") {
-      key.preventDefault()
-      ctx.stashes.setActionSelectedIndex((idx) => Math.max(0, idx - 1))
-      return true
-    }
-    if (key.name === "down") {
-      key.preventDefault()
-      ctx.stashes.setActionSelectedIndex((idx) =>
-        Math.min(Math.max(0, ctx.stashes.filteredActions.length - 1), idx + 1),
-      )
-      return true
-    }
-    if (key.name === "return" || key.name === "enter") {
-      key.preventDefault()
-      const chosen = ctx.stashes.filteredActions[ctx.stashes.actionSelectedIndex]
+    } else if (key.name === "up" || key.name === "k") {
+      ctx.setOverlay({ ...overlay, selectedIndex: (overlay.selectedIndex - 1 + count) % count })
+    } else if (key.name === "down" || key.name === "j") {
+      ctx.setOverlay({ ...overlay, selectedIndex: (overlay.selectedIndex + 1) % count })
+    } else {
+      const chosen = isEnter(key)
+        ? STASH_ACTION_ITEMS[overlay.selectedIndex]
+        : STASH_ACTION_ITEMS.find((item) => isPlain(key, item.shortcut))
       if (chosen) void ctx.stashes.runStashAction(overlay.stash, chosen.id)
-      return true
     }
     return true
   }

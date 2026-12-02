@@ -54,7 +54,7 @@ export function RepoPickerModal({
           {loading ? <span fg={theme.textMuted}> syncing…</span> : null}
         </>
       }
-      hint="[Enter] Switch  [Esc] Close"
+      hint="esc"
       theme={theme}
       termWidth={termWidth}
       termHeight={termHeight}
@@ -63,7 +63,7 @@ export function RepoPickerModal({
       maxHeight={Math.min(18, Math.max(10, termHeight - 4))}
       search={{
         value: query,
-        placeholder: "filter repositories and submodules...",
+        placeholder: "filter repositories and submodules…",
         onChange: onQueryChange,
       }}
       groups={[{ items: repos }]}

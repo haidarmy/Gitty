@@ -33,8 +33,8 @@ export function ThemePickerModal({
 }: ThemePickerModalProps) {
   return (
     <PickerModal
-      title={`Select Theme (${themes.length})`}
-      hint="[Enter] Apply  [Esc] Revert"
+      title={`Select theme (${themes.length})`}
+      hint="esc"
       theme={theme}
       termWidth={termWidth}
       termHeight={termHeight}

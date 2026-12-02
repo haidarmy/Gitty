@@ -1,4 +1,6 @@
 import type { Theme } from "../../theme"
+import { ACCENT_BAR } from "../ui/accentBar"
+import { KeyHint } from "../ui/KeyHint"
 import type { ConflictChoice, ConflictRegion } from "../../tree/conflicts"
 
 export interface ConflictBlockProps {
@@ -27,7 +29,7 @@ function renderSideLines(
     return (
       <box height={1} paddingLeft={1} backgroundColor={bgColor}>
         <text selectable={false} fg={theme.textMuted}>
-          {"     ║ (empty)"}
+          {"     │ (empty)"}
         </text>
       </box>
     )
@@ -38,7 +40,7 @@ function renderSideLines(
         <span fg={theme.diffLineNumber}>
           {startLineNo !== null ? `${formatConflictLineNo(startLineNo + idx)} ` : "     "}
         </span>
-        <span fg={railColor}>║ </span>
+        <span fg={railColor}>│ </span>
         <span fg={textColor}>{line}</span>
       </text>
     </box>
@@ -58,12 +60,12 @@ export function ConflictBlock({
     <box flexDirection="column" onMouseDown={onSelect}>
       <box height={1} flexDirection="row" backgroundColor={theme.backgroundPanel}>
         <text selectable={false} fg={isActive ? theme.primary : theme.borderSubtle}>
-          {isActive ? "┃" : " "}
+          {isActive ? ACCENT_BAR : " "}
         </text>
         <text selectable={false} fg={isActive ? theme.warning : theme.textMuted}>
           <b>
             {" "}
-            ── Conflict {region.index + 1}/{total} ──
+            Conflict {region.index + 1}/{total}
           </b>
         </text>
       </box>
@@ -75,51 +77,15 @@ export function ConflictBlock({
         paddingLeft={2}
         backgroundColor={theme.backgroundElement}
       >
-        <text
-          selectable={false}
-          fg={theme.diffAdded}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            onResolve("current")
-          }}
-        >
-          <b>[1: Accept Current]</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.secondary}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            onResolve("incoming")
-          }}
-        >
-          <b>[2: Accept Incoming]</b>
-        </text>
-        <text
-          selectable={false}
-          fg={theme.accent}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            onResolve("both")
-          }}
-        >
-          <b>[3: Accept Both]</b>
-        </text>
-        <text
-          selectable={false}
-          fg={hasBase ? theme.info : theme.textMuted}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            onResolve(hasBase ? "base" : "both-reverse")
-          }}
-        >
-          <b>{hasBase ? "[4: Accept Base]" : "[4: Swap Both]"}</b>
-        </text>
+        <KeyHint theme={theme} keyName="1" label="accept current" fg={theme.diffAdded} onPress={() => onResolve("current")} />
+        <KeyHint theme={theme} keyName="2" label="accept incoming" fg={theme.secondary} onPress={() => onResolve("incoming")} />
+        <KeyHint theme={theme} keyName="3" label="accept both" fg={theme.accent} onPress={() => onResolve("both")} />
+        <KeyHint theme={theme} keyName="4" label={hasBase ? "accept base" : "swap both"} fg={hasBase ? theme.info : theme.textMuted} onPress={() => onResolve(hasBase ? "base" : "both-reverse")} />
       </box>
 
       <box height={1} paddingLeft={1} backgroundColor={theme.diffAddedBg}>
         <text selectable={false} fg={theme.diffAdded}>
-          <b>╔═ Current Change ({region.currentLabel})</b>
+          <b>Current · {region.currentLabel}</b>
         </text>
       </box>
 
@@ -137,7 +103,7 @@ export function ConflictBlock({
         <>
           <box height={1} paddingLeft={1} backgroundColor={theme.backgroundElement}>
             <text selectable={false} fg={theme.info}>
-              <b>╟─ Base ({region.baseLabel ?? "Base"})</b>
+              <b>Base · {region.baseLabel ?? "Base"}</b>
             </text>
           </box>
           {renderSideLines(
@@ -154,7 +120,7 @@ export function ConflictBlock({
 
       <box height={1} paddingLeft={1} backgroundColor={theme.backgroundPanel}>
         <text selectable={false} fg={theme.border}>
-          ╟────────────────────
+          {""}
         </text>
       </box>
 
@@ -170,7 +136,7 @@ export function ConflictBlock({
 
       <box height={1} paddingLeft={1} backgroundColor={theme.backgroundActive}>
         <text selectable={false} fg={theme.secondary}>
-          <b>╚═ Incoming Change ({region.incomingLabel})</b>
+          <b>Incoming · {region.incomingLabel}</b>
         </text>
       </box>
     </box>

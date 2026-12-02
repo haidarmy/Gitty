@@ -29,16 +29,15 @@ export function CommitGraphContextMenu({
   onSelectAction,
   onClose,
 }: CommitGraphContextMenuProps) {
-  const maxWidth = Math.max(1, termWidth - 2)
+  const maxWidth = Math.max(1, Math.min(36, termWidth - 2))
 
   return (
     <PickerModal
       title={<span fg={theme.textMuted}>Commit {commit.sha.slice(0, 7)}</span>}
-      hint="[Enter] Run  [Esc] Back"
       theme={theme}
       termWidth={termWidth}
       termHeight={termHeight}
-      minWidth={Math.min(34, maxWidth)}
+      minWidth={Math.min(26, maxWidth)}
       maxWidth={maxWidth}
       paddingX={1}
       anchor={{ x, y }}
@@ -56,7 +55,7 @@ export function CommitGraphContextMenu({
           <text selectable={false} fg={selected ? theme.primary : theme.text}>
             {truncateMiddle(item.label, Math.max(0, width - 4))}
           </text>
-          <text selectable={false} fg={theme.textMuted}>[{item.shortcut}]</text>
+          <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>
         </>
       )}
     />

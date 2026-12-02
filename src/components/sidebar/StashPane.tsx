@@ -19,8 +19,8 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const { stashRows, stashSelectedIndex, stashQuery } = stashes
   const selectedId = stashRows[stashSelectedIndex]?.id
-  // Minus the sidebar border and the row padding.
-  const rowWidth = Math.max(10, width - 4)
+  // Minus the drag column and the row padding.
+  const rowWidth = Math.max(10, width - 5)
 
   useEffect(() => {
     if (selectedId) scrollRef.current?.scrollChildIntoView(`stash-pane:${selectedId}`)
@@ -31,7 +31,7 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
 
   return (
     <SidebarPanel
-      title="STASHES"
+      title="Stashes"
       open={stashes.panelOpen}
       loading={stashes.loadingStashes}
       height={resize.height}
@@ -40,7 +40,7 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
       focused={focused}
       theme={theme}
       query={stashQuery}
-      placeholder="search stashes..."
+      placeholder="Search stashes"
       searchFocused={stashes.searchFocused}
       onQueryChange={(query) => {
         stashes.setStashQuery(query)
@@ -61,8 +61,8 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
           flexShrink={0}
           flexDirection="row"
           justifyContent="space-between"
-          paddingLeft={1}
-          paddingRight={1}
+          paddingLeft={2}
+          paddingRight={2}
           backgroundColor={
             index === stashSelectedIndex ? (focused ? theme.backgroundActive : theme.backgroundElement) : theme.backgroundPanel
           }
@@ -70,7 +70,7 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
             event.stopPropagation()
             stashes.focusStashes()
             stashes.setStashSelectedIndex(index)
-            if (event.button === 2 && row.kind !== "status") stashes.openStashActions(row.stash)
+            if (event.button === 2 && row.kind !== "status") stashes.openStashActions(row.stash, event.x, event.y)
             else if (row.kind === "stash") void stashes.toggleStashExpanded(row.stash)
             else if (row.kind === "dir") stashes.toggleStashDir(row.stash.oid, row.dirPath)
             else if (row.kind === "file") stashes.openStashFile(row.stash, row.entry, true)

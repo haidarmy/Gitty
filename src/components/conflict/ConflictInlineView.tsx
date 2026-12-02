@@ -4,6 +4,7 @@ import type { LoadedConflictFile } from "../../git/conflicts"
 import { MAX_PATCH_LINES } from "../../git/patch"
 import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
+import { KeyHint } from "../ui/KeyHint"
 import type { ConflictChoice } from "../../tree/conflicts"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 import { ConflictBlock, formatConflictLineNo } from "./ConflictBlock"
@@ -45,8 +46,8 @@ export function ConflictInlineView({
       <box
         height={1}
         flexShrink={0}
-        paddingLeft={1}
-        paddingRight={1}
+        paddingLeft={2}
+        paddingRight={2}
         flexDirection="row"
         justifyContent="space-between"
         backgroundColor={theme.backgroundElement}
@@ -56,56 +57,20 @@ export function ConflictInlineView({
             <text selectable={false} fg={theme.success}>
               <b>✓ All conflicts resolved in {entry.path}</b>
             </text>
-            <text
-              selectable={false}
-              fg={theme.primary}
-              onMouseDown={(e) => {
-                e.stopPropagation()
-                onStageResolved()
-              }}
-            >
-              <b>[Stage Resolved (s)]</b>
-            </text>
+            <KeyHint theme={theme} keyName="s" label="stage resolved" fg={theme.primary} onPress={() => onStageResolved()} />
           </>
         ) : (
           <>
             <text selectable={false} fg={theme.warning}>
               <b>
                 {total} conflict{total === 1 ? "" : "s"}
-              </b>{" "}
-              <span fg={theme.textMuted}>(1:current 2:incoming 3:both ]/[ jump v:3-way)</span>
+              </b>
             </text>
-            <box flexDirection="row" gap={2}>
-              <text
-                selectable={false}
-                fg={theme.diffAdded}
-                onMouseDown={(e) => {
-                  e.stopPropagation()
-                  onResolveAll("current")
-                }}
-              >
-                <b>[All Current]</b>
-              </text>
-              <text
-                selectable={false}
-                fg={theme.secondary}
-                onMouseDown={(e) => {
-                  e.stopPropagation()
-                  onResolveAll("incoming")
-                }}
-              >
-                <b>[All Incoming]</b>
-              </text>
-              <text
-                selectable={false}
-                fg={theme.accent}
-                onMouseDown={(e) => {
-                  e.stopPropagation()
-                  onResolveAll("both")
-                }}
-              >
-                <b>[All Both]</b>
-              </text>
+            <box flexDirection="row" flexShrink={0} gap={2}>
+              <text selectable={false} fg={theme.textMuted}>use for all</text>
+              <KeyHint theme={theme} keyName="current" label="" fg={theme.diffAdded} onPress={() => onResolveAll("current")} />
+              <KeyHint theme={theme} keyName="incoming" label="" fg={theme.secondary} onPress={() => onResolveAll("incoming")} />
+              <KeyHint theme={theme} keyName="both" label="" fg={theme.accent} onPress={() => onResolveAll("both")} />
             </box>
           </>
         )}
@@ -128,7 +93,7 @@ export function ConflictInlineView({
           scrollX={wrapMode === "none"}
           verticalScrollbarOptions={{ visible: false }}
           horizontalScrollbarOptions={{ visible: false }}
-          backgroundColor={theme.diffContextBg}
+          backgroundColor={theme.background}
         >
           {parsed.segments.map((seg, sIdx) =>
             seg.kind === "common" ? (

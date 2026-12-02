@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, hasState, inWorkingMode, isHighlighted, tempDirs, waitForUi } from "./helpers"
 
 afterEach(async () => {
   delete process.env.GITTY_CONFIG_PATH
@@ -15,11 +15,11 @@ afterEach(async () => {
 })
 
 const menuLabels = [
-  "Checkout (Detached)",
-  "Cherry Pick",
-  "Compare with Working Tree",
-  "Copy Commit Hash",
-  "Copy Commit Message",
+  "Checkout (detached)",
+  "Cherry pick",
+  "Compare with working tree",
+  "Copy commit hash",
+  "Copy commit message",
 ]
 
 async function createHistoryRepo() {
@@ -65,7 +65,7 @@ async function openGraph(setup: TestRendererSetup, subject: string) {
   setup.mockInput.pressKey("g", { ctrl: true })
   // Opened and finished loading (a short sidebar clips long subjects, so wait on state, not on text).
   return waitForUi(setup, (frame) =>
-    /Commit Graph|▾ GRAPH/.test(frame) && !frame.includes("oading") && frame.includes(subject.slice(0, 7)))
+    /Commit Graph|▾ Graph/.test(frame) && !frame.includes("oading") && frame.includes(subject.slice(0, 7)))
 }
 
 async function rightClickCommit(setup: TestRendererSetup, subject: string) {
@@ -118,12 +118,12 @@ for (const layout of layouts) {
         await rightClickCommit(setup, "Graph base commit")
         setup.mockInput.pressKey("w")
         const compared = await waitForUi(setup, (frame) =>
-          frame.includes(`[${baseSha.slice(0, 7)} ↔ Working Tree]`) &&
+          hasState(frame, `${baseSha.slice(0, 7)} ↔ working tree`) &&
           frame.includes("base-value") && frame.includes("working-value"))
         expect(compared).not.toContain("Commit Graph")
         setup.mockInput.pressKey("q")
-        const returned = await waitForUi(setup, (frame) => frame.includes("[working]") && !frame.includes("Commit Graph"))
-        expect(returned).toContain("Returned to Working Tree")
+        const returned = await waitForUi(setup, (frame) => inWorkingMode(frame) && !frame.includes("Commit Graph"))
+        expect(returned).toContain("Returned to working tree")
         expect(exitCount).toBe(0)
       } finally {
         await setup.dispose()
@@ -188,9 +188,9 @@ for (const layout of layouts) {
         setup.mockInput.pressEnter()
         await setup.renderOnce()
         setup.mockInput.pressKey("g", { ctrl: true })
-        await waitForUi(setup, (frame) => !/Commit Graph|▾ GRAPH/.test(frame))
+        await waitForUi(setup, (frame) => !/Commit Graph|▾ Graph/.test(frame))
         setup.mockInput.pressKey("g", { ctrl: true })
-        await waitForUi(setup, (frame) => /Commit Graph|▾ GRAPH/.test(frame) && onlyMatch(frame))
+        await waitForUi(setup, (frame) => /Commit Graph|▾ Graph/.test(frame) && onlyMatch(frame))
       } finally {
         await setup.dispose()
       }
@@ -208,9 +208,9 @@ test("graph section sits under the changes, opens commits on Enter, and follows 
   let exitCount = 0
   const setup: TestRendererSetup = await testRender(<App repo={repo} onExit={() => { exitCount++ }} />, { width: 140, height: 32 })
   try {
-    await waitForUi(setup, (frame) => frame.includes("▸ GRAPH") && frame.includes("untracked.txt"))
+    await waitForUi(setup, (frame) => frame.includes("▸ Graph") && frame.includes("untracked.txt"))
     const open = await openGraph(setup, "Working tree target")
-    expect(open.indexOf("untracked.txt")).toBeLessThan(open.indexOf("▾ GRAPH"))
+    expect(open.indexOf("untracked.txt")).toBeLessThan(open.indexOf("▾ Graph"))
 
     setup.mockInput.pressKey("/")
     await setup.renderOnce()
@@ -218,16 +218,16 @@ test("graph section sits under the changes, opens commits on Enter, and follows 
     await waitForUi(setup, (frame) => !frame.includes("Graph ba"))
     setup.mockInput.pressEnter()
     await setup.renderOnce()
-    expect(setup.captureCharFrame()).toContain("[working]")
+    expect(inWorkingMode(setup.captureCharFrame())).toBe(true)
     setup.mockInput.pressEnter()
     await waitForUi(setup, (frame) => frame.includes("feature-payload"))
 
     setup.mockInput.pressEscape()
-    await waitForUi(setup, (frame) => frame.includes("SIDEBAR"))
+    await waitForUi(setup, () => isHighlighted(setup, 1, "Files"))
     setup.mockInput.pressKey("d")
     await waitForUi(setup, (frame) => frame.includes("Discard only available"))
     setup.mockInput.pressKey("q")
-    await waitForUi(setup, (frame) => frame.includes("[working]") && frame.includes("▾ GRAPH") && frame.includes("untracked.txt"))
+    await waitForUi(setup, (frame) => inWorkingMode(frame) && frame.includes("▾ Graph") && frame.includes("untracked.txt"))
     expect(exitCount).toBe(0)
 
     await execGit(root, ["add", "untracked.txt"], { readonly: false })
@@ -269,8 +269,8 @@ test("palette toggle switches an open graph to the modal and saves the choice", 
     await setup.mockInput.typeText("commit graph")
     await waitForUi(setup, (frame) => !frame.includes("Stashes (sidebar"))
     setup.mockInput.pressEnter()
-    const modal = await waitForUi(setup, (frame) => frame.includes("Commit Graph") && frame.includes("[w] compare"))
-    expect(modal).not.toContain("GRAPH")
+    const modal = await waitForUi(setup, (frame) => frame.includes("Commit Graph") && frame.includes("w compare"))
+    expect(modal).not.toContain("▾ Graph")
     expect(await Bun.file(configPath).json()).toMatchObject({ commitGraphLayout: "modal" })
   } finally {
     await setup.dispose()
@@ -357,7 +357,7 @@ test("dragging the rule above the graph resizes the section", async () => {
   try {
     const rowOf = (frame: string, text: string) => frame.split("\n").findIndex((line) => line.includes(text))
     const frame = await openGraph(setup, "Working tree target")
-    const header = rowOf(frame, "▾ GRAPH")
+    const header = rowOf(frame, "▾ Graph")
     // Like the sidebar divider, the line shows a resize arrow only while the pointer is on it.
     expect(frame).not.toContain("⇕")
     await setup.mockMouse.moveTo(5, header - 1)
@@ -365,17 +365,17 @@ test("dragging the rule above the graph resizes the section", async () => {
     await setup.mockMouse.moveTo(60, 5)
     await waitForUi(setup, (value) => !value.includes("⇕"))
     await setup.mockMouse.drag(5, header - 1, 5, header - 4)
-    const taller = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") === header - 3)
+    const taller = await waitForUi(setup, (value) => rowOf(value, "▾ Graph") === header - 3)
     expect(taller).toContain("Working tree target")
 
     await setup.mockMouse.drag(5, header - 4, 5, header + 3)
-    const shorter = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") === header + 4)
-    expect(shorter).toContain("▾ GRAPH")
+    const shorter = await waitForUi(setup, (value) => rowOf(value, "▾ Graph") === header + 4)
+    expect(shorter).toContain("▾ Graph")
 
     // Dragging far past either end keeps the file list and the graph usable.
     await setup.mockMouse.drag(5, header + 3, 5, 1)
-    const clamped = await waitForUi(setup, (value) => rowOf(value, "▾ GRAPH") >= 0 && rowOf(value, "▾ GRAPH") < header - 3)
-    expect(rowOf(clamped, "▾ GRAPH")).toBeGreaterThan(8)
+    const clamped = await waitForUi(setup, (value) => rowOf(value, "▾ Graph") >= 0 && rowOf(value, "▾ Graph") < header - 3)
+    expect(rowOf(clamped, "▾ Graph")).toBeGreaterThan(8)
   } finally {
     await setup.dispose()
   }

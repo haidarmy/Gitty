@@ -23,6 +23,12 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     return true
   }
 
+  if (key.name === "escape" && ctx.focusPane === "sidebar" && ctx.source.mode !== "working") {
+    key.preventDefault()
+    ctx.stashes.quitStashMode()
+    return true
+  }
+
   if (key.sequence === "?" || (key.name === "/" && key.shift)) {
     ctx.openCommandPalette()
     return true
@@ -84,7 +90,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
 
   if (isShift(key, "c")) {
     if (ctx.source.mode !== "working") {
-      ctx.showToast("Commit only available in Working Tree mode", "error")
+      ctx.showToast("Commit only available in working tree mode", "error")
       return true
     }
     key.preventDefault()
@@ -145,18 +151,20 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
       else ctx.toggleDirCollapse(currentRow.section, currentRow.dirPath)
       return true
     }
-    if (ctx.activeEntry) {
-      void ctx.handleToggleStage(ctx.activeEntry)
-    }
+    if (ctx.activeEntry) void ctx.handleToggleStage(ctx.activeEntry)
+    else ctx.showToast("No file selected")
     return true
   }
 
   if (isPlain(key, "x") || isPlain(key, "d")) {
     if (ctx.source.mode !== "working") {
-      ctx.showToast("Discard only available in Working Tree mode", "error")
+      ctx.showToast("Discard only available in working tree mode", "error")
       return true
     }
-    if (!ctx.activeEntry) return true
+    if (!ctx.activeEntry) {
+      ctx.showToast("No file selected")
+      return true
+    }
     if (ctx.activeEntry.section === "staged") {
       ctx.showToast("Unstage first before discarding", "error")
       return true
@@ -166,16 +174,22 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
 
   if (isPlain(key, "m")) {
-    if (
-      ctx.source.mode !== "working" ||
-      !ctx.activeEntry ||
-      ctx.hunkCount === 0 ||
-      ctx.patchTruncated
-    ) {
+    const blocked =
+      ctx.source.mode !== "working"
+        ? "Chunk actions only available in working tree mode"
+        : !ctx.activeEntry
+          ? "No file selected"
+          : ctx.patchTruncated
+            ? "Diff too large for chunk actions"
+            : ctx.hunkCount === 0
+              ? "No chunks in this file"
+              : null
+    if (blocked) {
+      ctx.showToast(blocked)
       return true
     }
     const menuX = Math.max(ctx.sidebarVisible ? ctx.sidebarWidth + 2 : 2, ctx.termWidth - 38)
-    ctx.handleOpenChunkMenu(menuX, 2)
+    ctx.handleOpenChunkMenu(menuX, 3)
     return true
   }
 
@@ -243,7 +257,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     return false
   }
 
-  const bodyHeight = Math.max(4, ctx.termHeight - 4)
+  const bodyHeight = Math.max(4, ctx.termHeight - 6)
   if (isPlain(key, "j") || key.name === "down") {
     ctx.diffScrollRef.current?.scrollBy(1)
     return true

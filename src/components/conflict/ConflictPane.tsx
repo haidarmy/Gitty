@@ -37,7 +37,7 @@ export function ConflictPane({
         justifyContent="center"
         alignItems="center"
         padding={2}
-        backgroundColor={theme.diffContextBg}
+        backgroundColor={theme.background}
       >
         <text selectable={false} fg={theme.textMuted}>
           Loading merge conflict for {entry.path}…
@@ -53,7 +53,7 @@ export function ConflictPane({
         justifyContent="center"
         alignItems="center"
         padding={2}
-        backgroundColor={theme.diffContextBg}
+        backgroundColor={theme.background}
       >
         <text selectable={false} fg={theme.error}>
           Failed to load conflict: {conflictError}
@@ -69,7 +69,7 @@ export function ConflictPane({
         justifyContent="center"
         alignItems="center"
         padding={2}
-        backgroundColor={theme.diffContextBg}
+        backgroundColor={theme.background}
       >
         <text selectable={false} fg={theme.textMuted}>
           Inspecting conflict state for {entry.path}…

@@ -18,7 +18,7 @@ export type OverlayState =
   | { kind: "repo-picker" }
   | { kind: "theme-picker"; previousTheme: string }
   | { kind: "stash-picker" }
-  | { kind: "stash-actions"; stash: GitStashItem }
+  | { kind: "stash-menu"; stash: GitStashItem; x: number; y: number; selectedIndex: number }
   | { kind: "stash-rename"; stash: GitStashItem }
   | { kind: "stash-drop"; stash: GitStashItem }
   | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk }

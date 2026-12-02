@@ -4,7 +4,7 @@ import { testRender } from "@opentui/react/test-utils"
 import { afterEach, describe, expect, test } from "bun:test"
 import { App } from "../src/App"
 import { getTheme } from "../src/theme"
-import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, footerLine, hasView, panelMatches, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -17,16 +17,17 @@ describe("App TUI integration", () => {
     })
 
     try {
-      await waitForUi(setup, (f) => f.includes("[?] command") && f.includes("[split]"))
+      await waitForUi(setup, (f) => f.includes("? commands") && hasView(f, "split"))
 
-      // Click '[?] command' in bottom navbar to open command palette
-      await setup.mockMouse.click(4, 31, MouseButtons.LEFT)
+      // Click '? commands' in bottom navbar to open command palette
+      const footer = footerLine(setup.captureCharFrame())
+      await setup.mockMouse.click(footer.indexOf("? commands") + 2, 31, MouseButtons.LEFT)
       const paletteFrame = await waitForUi(
         setup,
         (f) =>
           f.includes("Commands") &&
           f.includes("Navigation") &&
-          f.includes("Source Control") &&
+          f.includes("Source control") &&
           f.includes("Move selection or scroll down"),
       )
       // Overlay scrollbar: solid theme-tinted column, no glyphs, draggable without text selection
@@ -37,9 +38,9 @@ describe("App TUI integration", () => {
       const spansFrame = setup.captureSpans()
       const charLines = scrolled.split("\n")
       const contentY = charLines.findIndex((l) => l.includes("Move selection or scroll down"))
-      const rightBorderX = charLines[contentY]!.lastIndexOf("│")
-      expect(rightBorderX).toBeGreaterThan(0)
-      const thumbX = rightBorderX - 1
+      expect(contentY).toBeGreaterThan(0)
+      // The bar sits in the last column of the centered 72-column dialog.
+      const thumbX = (140 - 72) / 2 + 72 - 1
       const cellBg = (y: number, x: number) => {
         let offset = 0
         for (const span of spansFrame.lines[y]!.spans) {
@@ -54,13 +55,13 @@ describe("App TUI integration", () => {
       await setup.mockMouse.drag(thumbX, thumbY, thumbX - 8, thumbY + 11, MouseButtons.LEFT)
       await setup.renderOnce()
       expect(setup.renderer.getSelection()).toBeNull()
-      await waitForUi(setup, (f) => f.includes("Quit Gitty") && !f.includes("Move selection or scroll down"))
+      await waitForUi(setup, (f) => f.includes("Quit gitty") && !f.includes("Move selection or scroll down"))
       await setup.mockMouse.drag(thumbX, thumbY + 11, thumbX, thumbY, MouseButtons.LEFT)
       await waitForUi(setup, (f) => f.includes("Move selection or scroll down"))
       const paletteLines = paletteFrame.split("\n")
       const searchIdx = paletteLines.findIndex((line) => line.includes("Search"))
       const navIdx = paletteLines.findIndex((line) => line.includes("Navigation"))
-      const sourceIdx = paletteLines.findIndex((line) => line.includes("Source Control"))
+      const sourceIdx = paletteLines.findIndex((line) => line.includes("Source control"))
       expect(navIdx - searchIdx).toBe(2)
       expect(paletteLines[sourceIdx - 1]).not.toContain("────")
       const sectionLine = paletteLines[navIdx]!
@@ -117,7 +118,10 @@ describe("App TUI integration", () => {
       const rowY = rows.findIndex((line) => line.includes("Diff view (split / unified)"))
       await setup.mockMouse.click(rows[rowY]!.indexOf("Diff view") + 2, rowY, MouseButtons.LEFT)
       // The menu stays open and shows the new value.
-      const changed = await waitForUi(setup, (f) => f.includes("[unified]") && f.includes("Settings"))
+      const changed = await waitForUi(
+        setup,
+        (f) => f.includes("Settings") && (f.split("\n").find((line) => line.includes("Diff view (split")) ?? "").includes("unified"),
+      )
       expect(changed.split("\n").find((line) => line.includes("Diff view (split"))).toContain("unified")
 
       // Esc goes back to the palette, a second Esc closes it
@@ -129,7 +133,7 @@ describe("App TUI integration", () => {
       setup.mockInput.pressKey("?")
       await waitForUi(setup, (f) => f.includes("Commands") && f.includes("Navigation"))
       await setup.mockInput.typeText("quit")
-      await waitForUi(setup, (f) => f.includes("Quit Gitty") && !f.includes("Move selection"))
+      await waitForUi(setup, (f) => f.includes("Quit gitty") && !f.includes("Move selection"))
       setup.mockInput.pressEnter()
     } finally {
       await setup.dispose()
@@ -183,7 +187,7 @@ describe("App TUI integration", () => {
     })
 
     try {
-      await waitForUi(setup, (f) => f.includes("[opencode]"))
+      await waitForUi(setup, () => panelMatches(setup, "opencode"))
 
       // Command palette stays open when clicking title, closes on outside click
       setup.mockInput.pressKey("?")
@@ -198,9 +202,9 @@ describe("App TUI integration", () => {
 
       // Ref picker closes on outside click
       setup.mockInput.pressKey("c")
-      await waitForUi(setup, (f) => f.includes("Compare Branch / Commit"))
+      await waitForUi(setup, (f) => f.includes("Compare branch or commit"))
       await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
-      await waitForUi(setup, (f) => !f.includes("Compare Branch / Commit"))
+      await waitForUi(setup, (f) => !f.includes("Compare branch or commit"))
 
       // Repo picker closes on outside click
       setup.mockInput.pressKey("R")
@@ -210,15 +214,16 @@ describe("App TUI integration", () => {
 
       // Theme picker closes AND reverts live-previewed theme on outside click
       setup.mockInput.pressKey("p")
-      await waitForUi(setup, (f) => f.includes("Select Theme"))
+      await waitForUi(setup, (f) => f.includes("Select theme"))
       await setup.mockInput.typeText("dracula")
-      await waitForUi(setup, (f) => f.includes("[dracula]"))
+      await waitForUi(setup, (f) => f.includes("dracula"))
       await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
       const reverted = await waitForUi(
         setup,
-        (f) => !f.includes("Select Theme") && f.includes("[opencode]"),
+        (f) => !f.includes("Select theme") && panelMatches(setup, "opencode"),
       )
-      expect(reverted).toContain("[opencode]")
+      expect(panelMatches(setup, "opencode")).toBe(true)
+      expect(reverted).not.toContain("dracula")
     } finally {
       await setup.dispose()
     }

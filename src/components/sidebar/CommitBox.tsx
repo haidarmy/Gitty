@@ -1,9 +1,13 @@
 import type { InputRenderable } from "@opentui/core"
 import type { RefObject } from "react"
 import type { Theme } from "../../theme"
+import { ACCENT_BORDER_CHARS } from "../ui/accentBar"
+import { TextButton } from "../ui/TextButton"
 
 export interface CommitBoxProps {
   theme: Theme
+  /** Short terminal: leave out blank rows. */
+  compact: boolean
   commitMessage: string
   commitFocused: boolean
   stagedCount: number
@@ -15,6 +19,7 @@ export interface CommitBoxProps {
 
 export function CommitBox({
   theme,
+  compact,
   commitMessage,
   commitFocused,
   stagedCount,
@@ -23,67 +28,48 @@ export function CommitBox({
   onCommitSubmit,
   onFocusCommit,
 }: CommitBoxProps) {
+  const ready = stagedCount > 0
   return (
     <box
+      height={compact ? 2 : 4}
       flexShrink={0}
       flexDirection="column"
+      justifyContent="center"
+      marginBottom={compact ? 0 : 1}
       paddingLeft={1}
-      paddingRight={1}
-      paddingBottom={0}
-      border={["bottom"]}
-      borderStyle="single"
-      borderColor={theme.borderSubtle}
-      backgroundColor={theme.backgroundPanel}
+      paddingRight={2}
+      border={["left"]}
+      customBorderChars={ACCENT_BORDER_CHARS}
+      borderColor={commitFocused ? theme.primary : theme.borderSubtle}
+      backgroundColor={theme.backgroundElement}
+      onMouseDown={(event) => {
+        event.stopPropagation()
+        onFocusCommit?.()
+      }}
     >
+      <input
+        ref={inputRef}
+        value={commitMessage}
+        placeholder="Commit message"
+        focused={commitFocused}
+        onInput={(val) => onCommitMessageChange?.(val)}
+        onSubmit={() => onCommitSubmit?.()}
+        backgroundColor={theme.backgroundElement}
+        focusedBackgroundColor={theme.backgroundElement}
+        textColor={theme.text}
+        cursorColor={theme.primary}
+      />
       <box
-        height={3}
+        height={1}
         flexShrink={0}
-        flexDirection="row"
-        alignItems="center"
-        paddingLeft={1}
-        paddingRight={1}
-        border={true}
-        borderStyle="rounded"
-        borderColor={commitFocused ? theme.primary : theme.border}
-        backgroundColor={theme.backgroundPanel}
-        onMouseDown={(event) => {
-          event.stopPropagation()
-          onFocusCommit?.()
-        }}
-      >
-        <input
-          ref={inputRef}
-          value={commitMessage}
-          placeholder="Message (Enter to commit)"
-          focused={commitFocused}
-          onInput={(val) => onCommitMessageChange?.(val)}
-          onSubmit={() => onCommitSubmit?.()}
-          backgroundColor={theme.backgroundPanel}
-          focusedBackgroundColor={theme.backgroundPanel}
-          textColor={theme.text}
-          cursorColor={theme.primary}
-          flexGrow={1}
-        />
-      </box>
-      <box
-        width="100%"
-        height={3}
-        flexShrink={0}
-        flexDirection="row"
-        justifyContent="center"
-        alignItems="center"
-        border={true}
-        borderStyle="rounded"
-        borderColor={stagedCount > 0 ? theme.primary : theme.borderSubtle}
-        backgroundColor={theme.backgroundPanel}
         onMouseDown={(event) => {
           event.stopPropagation()
           onCommitSubmit?.()
         }}
       >
-        <text selectable={false} fg={stagedCount > 0 ? theme.primary : theme.textMuted}>
-          <b>✓ Commit{stagedCount > 0 ? ` (${stagedCount} staged)` : ""}</b>
-        </text>
+        <TextButton theme={theme} fg={ready ? theme.primary : theme.textMuted} bold={ready}>
+          {ready ? `Commit ${stagedCount} staged` : "Commit"}
+        </TextButton>
       </box>
     </box>
   )

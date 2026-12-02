@@ -2,10 +2,23 @@ import { useCallback, useRef, useState } from "react"
 
 /** Rule + header + three commits. */
 export const GRAPH_MIN_HEIGHT = 5
-/** Rows kept above the lower sections: the commit box takes about 9, the rest is for files. */
-export const FILES_MIN_HEIGHT = 16
-/** Rows used by the top bar and the footer. */
-const CHROME_ROWS = 2
+/** Rows kept above the lower sections: title and commit box take about 8, the rest is for files. */
+export const FILES_MIN_HEIGHT = 14
+
+/** Short terminals drop the blank rows between blocks. */
+export function isCompactHeight(termHeight: number): boolean {
+  return termHeight < 24
+}
+
+/** Blank row under the sidebar sections, like the one above its title. */
+export function sidebarBottomRows(termHeight: number): number {
+  return isCompactHeight(termHeight) ? 0 : 1
+}
+
+/** Rows of the bottom bar: its text, plus a blank row above when there is room. */
+export function footerRows(termHeight: number): number {
+  return isCompactHeight(termHeight) ? 1 : 2
+}
 
 export interface GraphResizeApi {
   height: number
@@ -16,7 +29,7 @@ export interface GraphResizeApi {
 }
 
 export function clampGraphHeight(height: number, termHeight: number, reserved = 0): number {
-  const max = Math.max(GRAPH_MIN_HEIGHT, termHeight - CHROME_ROWS - FILES_MIN_HEIGHT - reserved)
+  const max = Math.max(GRAPH_MIN_HEIGHT, termHeight - footerRows(termHeight) - sidebarBottomRows(termHeight) - FILES_MIN_HEIGHT - reserved)
   return Math.max(GRAPH_MIN_HEIGHT, Math.min(max, Math.round(height)))
 }
 
@@ -42,7 +55,7 @@ export function useGraphResize(termHeight: number, reserved = 0, below = 0): Gra
     (y: number) => {
       if (!draggingRef.current) return
       // The pointer row becomes the rule, so the graph spans from there down to the footer row.
-      setOverride(clampGraphHeight(termHeight - 1 - below - y, termHeight, reserved))
+      setOverride(clampGraphHeight(termHeight - footerRows(termHeight) - sidebarBottomRows(termHeight) - below - y, termHeight, reserved))
     },
     [below, reserved, termHeight],
   )
@@ -52,6 +65,6 @@ export function useGraphResize(termHeight: number, reserved = 0, below = 0): Gra
     setResizing(false)
   }, [])
 
-  const fallback = Math.floor((termHeight - CHROME_ROWS) * 0.4)
+  const fallback = Math.floor((termHeight - footerRows(termHeight) - sidebarBottomRows(termHeight)) * 0.4)
   return { height: clampGraphHeight(override ?? fallback, termHeight, reserved), resizing, startResize, resizeTo, endResize }
 }
