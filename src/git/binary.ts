@@ -112,18 +112,22 @@ export async function loadBinaryImageDiff(
   if (source.mode === "ref") {
     const separator = source.range.includes("...") ? "..." : ".."
     const splitAt = source.range.indexOf(separator)
-    if (splitAt === -1) throw new Error(`Invalid diff range: ${source.range}`)
-    const left = source.range.slice(0, splitAt)
-    const right = source.range.slice(splitAt + separator.length)
-    let oldRev = left
-    if (separator === "...") {
-      const mb = await execGit(root, ["merge-base", left, right], { allowExitCodes: [0, 1, 128] })
-      if (mb.exitCode === 0 && mb.stdout.trim()) {
-        oldRev = mb.stdout.trim()
+    if (splitAt === -1) {
+      if (entry.status !== "A") before = await readGitBlob(root, `${source.ref}:${oldPath}`)
+      if (entry.status !== "D") after = await readWorkingBlob(root, path)
+    } else {
+      const left = source.range.slice(0, splitAt)
+      const right = source.range.slice(splitAt + separator.length)
+      let oldRev = left
+      if (separator === "...") {
+        const mb = await execGit(root, ["merge-base", left, right], { allowExitCodes: [0, 1, 128] })
+        if (mb.exitCode === 0 && mb.stdout.trim()) {
+          oldRev = mb.stdout.trim()
+        }
       }
+      if (entry.status !== "A") before = await readGitBlob(root, `${oldRev}:${oldPath}`)
+      if (entry.status !== "D") after = await readGitBlob(root, `${right}:${path}`)
     }
-    if (entry.status !== "A") before = await readGitBlob(root, `${oldRev}:${oldPath}`)
-    if (entry.status !== "D") after = await readGitBlob(root, `${right}:${path}`)
   } else if (source.mode === "stash") {
     if (entry.section === "untracked") {
       before = undefined
