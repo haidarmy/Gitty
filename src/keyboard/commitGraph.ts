@@ -1,4 +1,5 @@
 import { COMMIT_GRAPH_ACTIONS, type CommitGraphAction } from "../tree/commitGraph"
+import { handleDialogKey } from "./dialog"
 import { isPlain, type KeyEvent, type KeyboardContext } from "./types"
 
 const PAGE_STEP = 10
@@ -70,9 +71,8 @@ export function handleCommitGraphOverlayKey(ctx: KeyboardContext, key: KeyEvent)
   }
 
   if (overlay?.kind === "commit-graph-confirm") {
-    key.preventDefault()
-    if (isPlain(key, "y") || isEnter(key)) void commitGraph.confirmAction(overlay.commit, overlay.action)
-    else if (isPlain(key, "n") || key.name === "escape") commitGraph.backToGraph()
+    handleDialogKey(key, overlay.choice, (choice) => setOverlay({ ...overlay, choice }),
+      () => void commitGraph.confirmAction(overlay.commit, overlay.action), commitGraph.backToGraph)
     return true
   }
 

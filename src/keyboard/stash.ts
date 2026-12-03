@@ -1,4 +1,5 @@
 import { STASH_ACTION_ITEMS, type StashActionId } from "../hooks/useStashes"
+import { handleDialogKey } from "./dialog"
 import { isPlain, type KeyEvent, type KeyboardContext } from "./types"
 
 const PAGE_STEP = 10
@@ -148,12 +149,8 @@ export function handleStashOverlayKey(ctx: KeyboardContext, key: KeyEvent): bool
   }
 
   if (overlay?.kind === "stash-drop") {
-    key.preventDefault()
-    if (key.name === "y" || key.name === "return" || key.name === "enter") {
-      void ctx.stashes.confirmDrop()
-    } else if (key.name === "n" || key.name === "escape") {
-      ctx.stashes.backToStashes()
-    }
+    handleDialogKey(key, overlay.choice, (choice) => ctx.setOverlay({ ...overlay, choice }),
+      () => void ctx.stashes.confirmDrop(), ctx.stashes.backToStashes)
     return true
   }
 

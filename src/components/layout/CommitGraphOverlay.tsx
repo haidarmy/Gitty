@@ -34,6 +34,7 @@ export function CommitGraphOverlay({
         termWidth={termWidth}
         termHeight={termHeight}
         theme={theme}
+        choice={overlay.choice ?? "confirm"}
         onConfirm={() => void commitGraph.confirmAction(overlay.commit, overlay.action)}
         onCancel={commitGraph.backToGraph}
       />
