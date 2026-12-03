@@ -128,10 +128,6 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       void ctx.handleUndoChunk()
       return
     case "focus-commit":
-      if (ctx.sourceMode !== "working") {
-        ctx.showToast("Commit only available in working tree mode", "error")
-        return
-      }
       ctx.focusCommit()
       return
     case "commit-graph":

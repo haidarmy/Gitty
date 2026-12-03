@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, footerLine, inSection, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, inSection, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -56,7 +56,7 @@ describe("Stash sidebar section", () => {
       setup.mockInput.pressEnter()
       await setup.renderOnce()
       setup.mockInput.pressEnter()
-      const viewing = await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 42") && f.includes("extra.ts"))
+      const viewing = await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 42"))
       expect(viewing).toContain("▾ Stashes")
 
       // Focus is still on the section, so letters act on the selected stash.
@@ -183,44 +183,49 @@ describe("Stash sidebar section", () => {
     }
   })
 
-  test("a viewed stash is named in the file list title, with a way back to the working tree", async () => {
+  test("a viewed stash is named in the bottom bar while the list keeps showing the working tree", async () => {
     const repo = await createStashRepo()
+    writeFileSync(join(repo.root, "local.txt"), "local-line\n")
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 40 })
-    const openStash = async () => {
+    try {
+      await waitForUi(setup, (f) => f.includes("z stashes") && f.includes("local.txt"))
+      setup.mockInput.pressKey("z")
+      await waitForUi(setup, (f) => f.includes("hotfix-wip"))
       const lines = setup.captureCharFrame().split("\n")
       const y = lines.findIndex((line) => line.slice(0, 40).includes("stash@{0}"))
       await setup.mockMouse.click(lines[y]!.indexOf("stash@{0}"), y, MouseButtons.RIGHT)
       await waitForUi(setup, (f) => f.includes("Open all changes"))
       setup.mockInput.pressKey("o")
+
+      const viewing = await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 99"))
+      expect(viewing).toContain("local.txt")
+      expect(viewing).not.toContain("Files in")
+      expect(viewing).not.toContain("↩")
+
+      // Picking a working file leaves the stash.
+      const row = viewing.split("\n").findIndex((line) => line.slice(0, 40).includes("local.txt"))
+      await setup.mockMouse.click(viewing.split("\n")[row]!.indexOf("local.txt"), row, MouseButtons.LEFT)
+      await waitForUi(setup, (f) => !inSection(f, "stash") && f.includes("local-line"))
+    } finally {
+      await setup.dispose()
     }
+  })
+
+  test("an expanded stash lists its files itself, so the Files panel stays out of the way", async () => {
+    const repo = await createStashRepo()
+    const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 40 })
     try {
       await waitForUi(setup, (f) => f.includes("z stashes"))
       setup.mockInput.pressKey("z")
-      await waitForUi(setup, (f) => f.includes("hotfix-wip"))
-      await openStash()
-      const frame = await waitForUi(setup, (f) => f.includes("Files in stash@{0}"))
-      const lines = frame.split("\n")
-      const y = lines.findIndex((row) => row.includes("Files in stash@{0}"))
-      expect(lines[y]!.trimEnd().endsWith("↩")).toBe(true)
-
-      // Hovering the arrow explains it on the right of the bottom bar; clicking it returns to the working tree.
-      const x = lines[y]!.indexOf("↩")
-      await setup.mockMouse.moveTo(x, y)
-      const hint = await waitForUi(setup, (f) => f.includes("back to working tree"))
-      expect(footerLine(hint).indexOf("back to working tree")).toBeGreaterThan(70)
-      await setup.mockMouse.click(x, y)
-      await waitForUi(setup, (f) => !f.includes("Files in stash@{0}"))
-
-      // So does Esc once the file list has focus (the first Esc leaves the stash section).
-      await openStash()
-      await waitForUi(setup, (f) => f.includes("Files in stash@{0}"))
-      setup.mockInput.pressEscape()
-      for (let i = 0; i < 4 && setup.captureCharFrame().includes("Files in stash@{0}"); i++) {
-        setup.mockInput.pressEscape()
-        await Bun.sleep(50)
-        await setup.renderOnce()
-      }
-      await waitForUi(setup, (f) => !f.includes("Files in stash@{0}"))
+      const open = await waitForUi(setup, (f) => f.includes("hotfix-wip") && f.includes("feature-wip"))
+      const lines = open.split("\n")
+      const y = lines.findIndex((line) => line.includes("feature-wip"))
+      await setup.mockMouse.click(lines[y]!.indexOf("feature-wip"), y, MouseButtons.LEFT)
+      const expanded = await waitForUi(setup, (f) => f.includes("extra.ts") && f.includes("▾ stash@{1}"))
+      const fileY = expanded.split("\n").findIndex((line, index) => index > y && line.includes("extra.ts"))
+      await setup.mockMouse.click(expanded.split("\n")[fileY]!.indexOf("extra.ts"), fileY, MouseButtons.LEFT)
+      const viewing = await waitForUi(setup, (f) => f.includes("stashed"))
+      expect(viewing).not.toContain("Files in")
     } finally {
       await setup.dispose()
     }

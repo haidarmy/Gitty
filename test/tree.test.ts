@@ -49,7 +49,6 @@ const SAMPLE_FILES: GitFileEntry[] = [
 describe("buildSidebarRows", () => {
   test("groups sections in order staged -> changes -> untracked and compacts single-child dirs", () => {
     const rows = buildSidebarRows(SAMPLE_FILES, {
-      mode: "working",
       viewMode: "tree",
       query: "",
       collapsedSections: new Set(),
@@ -74,7 +73,6 @@ describe("buildSidebarRows", () => {
 
   test("omits empty sections and filters case-insensitively", () => {
     const rows = buildSidebarRows(SAMPLE_FILES, {
-      mode: "working",
       viewMode: "tree",
       query: "DEEP",
       collapsedSections: new Set(),
@@ -90,7 +88,6 @@ describe("buildSidebarRows", () => {
 
   test("hides descendants when a directory or section is collapsed", () => {
     const dirCollapsed = buildSidebarRows(SAMPLE_FILES, {
-      mode: "working",
       viewMode: "tree",
       query: "",
       collapsedSections: new Set(["untracked"]),
@@ -108,7 +105,6 @@ describe("buildSidebarRows", () => {
 
   test("renders flat list mode without directory rows", () => {
     const rows = buildSidebarRows(SAMPLE_FILES, {
-      mode: "working",
       viewMode: "list",
       query: "",
       collapsedSections: new Set(),
@@ -246,7 +242,6 @@ describe("buildStashPickerRows", () => {
 describe("tree utilities", () => {
   test("findNextSelectableIndex clamps within bounds", () => {
     const rows = buildSidebarRows(SAMPLE_FILES, {
-      mode: "working",
       viewMode: "list",
       query: "",
       collapsedSections: new Set(),

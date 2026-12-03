@@ -21,10 +21,6 @@ export interface FooterProps {
   conflictCount: number
   hasMultipleRepos: boolean
   toast: { text: string; kind: "info" | "error" } | null
-  /** Full name of the commit, stash or comparison while the pointer is on its hash; takes the room of the key hints. */
-  hoverHint?: string
-  /** The pointer is on the back arrow: the right side explains it instead of the key hints. */
-  hoverBack?: boolean
   focusPane: FocusPane
   onOpenRepoPicker: () => void
   onOpenBranchPicker: () => void
@@ -49,7 +45,7 @@ export function Footer(props: FooterProps) {
   const merging = source.mode === "working" ? mergeState : undefined
   const state = merging
     ? `${MERGE_KIND_LABEL[merging.kind]} ${merging.incomingLabel}`
-    : (props.hoverHint ?? "")
+    : source.mode === "working" ? "" : source.label
   const conflicts = conflictCount > 0 ? `${conflictCount} conflict${conflictCount === 1 ? "" : "s"}` : ""
   const syncing = props.loadingFiles ? "syncing…" : ""
   const totals = stats ? [`${stats.files} files`, `+${stats.additions}`, `-${stats.deletions}`] : []
@@ -73,7 +69,6 @@ export function Footer(props: FooterProps) {
     state,
     fixedWidth: fixed.reduce((sum, part) => sum + part.length + STATUS_GAP, 0),
     hints,
-    stateIsHint: !merging && Boolean(props.hoverHint),
   })
   // A message takes the room of the hints and the theme, and at least half the bar.
   const toastWidth = Math.floor(barWidth / 2)
@@ -114,9 +109,7 @@ export function Footer(props: FooterProps) {
         ))}
       </box>
 
-      {!toast && props.hoverBack ? (
-        <text selectable={false} flexShrink={0} wrapMode="none" fg={theme.text}>{truncateEnd("↩ back to working tree", toastWidth)}</text>
-      ) : toast ? (
+      {toast ? (
         <text selectable={false} flexShrink={0} wrapMode="none" fg={toast.kind === "error" ? theme.error : theme.info}>
           {truncateEnd(toast.text, toastWidth)}
         </text>

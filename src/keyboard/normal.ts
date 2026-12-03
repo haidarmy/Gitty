@@ -89,10 +89,6 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
 
   if (isShift(key, "c")) {
-    if (ctx.source.mode !== "working") {
-      ctx.showToast("Commit only available in working tree mode", "error")
-      return true
-    }
     key.preventDefault()
     ctx.focusCommit()
     return true

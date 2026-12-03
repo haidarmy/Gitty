@@ -15,8 +15,6 @@ export interface StatusBarInput {
   /** Width of text that must stay: conflict count, submodule tag, sync state, totals (with gaps). */
   fixedWidth: number
   hints: readonly StatusHint[]
-  /** The state is a commit, stash or comparison name: it takes the room of the hints too. */
-  stateIsHint?: boolean
 }
 
 export interface StatusBarFit {
@@ -38,15 +36,13 @@ export function hintWidth(hint: StatusHint): number {
 }
 
 /**
- * The state label gets all the room the repo, branch and hints leave (all of the right side when it
- * is a commit, stash or comparison name, which hides the hints), so a commit subject shows in
+ * The state label gets all the room the repo, branch and hints leave, so a commit subject shows in
  * full when it fits. It always keeps a gap before the hints. Narrow bars lose the extra hints, then
  * the branch and repo; the state and the first hint (how to open the commands) always stay.
  */
-export function fitStatusBar({ width, repo, branch, state, fixedWidth, hints, stateIsHint = false }: StatusBarInput): StatusBarFit {
+export function fitStatusBar({ width, repo, branch, state, fixedWidth, hints }: StatusBarInput): StatusBarFit {
   const stateMin = state ? Math.min(state.length, MIN_STATE) : 0
-  const showHints = !(stateIsHint && state)
-  const first = showHints && hints[0] ? hintWidth(hints[0]) + STATUS_GAP : 0
+  const first = hints[0] ? hintWidth(hints[0]) + STATUS_GAP : 0
   let room = width - fixedWidth - first - (state ? stateMin + STATUS_GAP : 0)
   const take = (name: string): string => {
     const space = Math.min(MAX_NAME, room - STATUS_GAP)
@@ -58,8 +54,8 @@ export function fitStatusBar({ width, repo, branch, state, fixedWidth, hints, st
   const repoText = take(repo)
   const branchText = take(branch)
 
-  let hintCount = showHints && hints.length > 0 ? 1 : 0
-  for (const hint of showHints ? hints.slice(1) : []) {
+  let hintCount = hints.length > 0 ? 1 : 0
+  for (const hint of hints.slice(1)) {
     const cost = hintWidth(hint) + STATUS_GAP
     if (cost > room) break
     room -= cost

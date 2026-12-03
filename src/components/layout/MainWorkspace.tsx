@@ -10,19 +10,15 @@ import type { RepoFilesApi } from "../../hooks/useRepoFiles"
 import type { SidebarNavApi } from "../../hooks/useSidebarNav"
 import type { StashesApi } from "../../hooks/useStashes"
 import type { WorkingActionsApi } from "../../hooks/useWorkingActions"
-import { adjacentFile } from "../../tree/rows"
 import { DiffPane } from "../diff/DiffPane"
 import type { FocusPane } from "../../keyboard/types"
 import { CommitHistoryPane } from "../sidebar/CommitHistoryPane"
 import { StashPane } from "../sidebar/StashPane"
 import { Sidebar } from "../sidebar/Sidebar"
-import { sourceHint } from "../../tree/text"
 
 export interface MainWorkspaceProps {
   /** Terminal columns kept clear on the right edge (Rex widens a background box there). */
   rightGutter: number
-  onHoverHint: (text: string | undefined) => void
-  onHoverBack: (hovering: boolean) => void
   stats: { files: number; additions: number; deletions: number }
   /** Short terminal: leave out blank rows. */
   compact: boolean
@@ -65,8 +61,6 @@ export interface MainWorkspaceProps {
 
 export function MainWorkspace({
   rightGutter,
-  onHoverHint,
-  onHoverBack,
   stats,
   compact,
   diffWidth,
@@ -125,6 +119,7 @@ export function MainWorkspace({
                   resize={graphResize}
                   width={sidebarWidth}
                   focused={focusPane === "history" && !overlay}
+                  nerdIcons={pickers.nerdIcons}
                   theme={pickers.theme}
                 />
               ) : null}
@@ -155,13 +150,8 @@ export function MainWorkspace({
             setFocusPane("sidebar")
           }}
           onSelectRow={nav.handleSelectRow}
-          onToggleStage={(entry) => void working.handleToggleStage(entry)}
-          onContextMenu={working.handleOpenContextMenu}
-          onExitSource={source.mode === "working" ? undefined : stashes.quitStashMode}
-          sourceLabel={sourceHint(source)}
-          onHoverHint={onHoverHint}
-          onHoverBack={onHoverBack}
-          showCommitBox={source.mode === "working"}
+          onToggleStage={(entry) => (source.mode === "working" ? void working.handleToggleStage(entry) : nav.openFile(entry))}
+          onContextMenu={source.mode === "working" ? working.handleOpenContextMenu : (entry) => nav.openFile(entry)}
           commitMessage={commitMessage}
           commitFocused={commitFocused && !overlay && !filterOpen}
           stagedCount={working.stagedCount}
@@ -214,8 +204,8 @@ export function MainWorkspace({
         view={diffView}
         width={diffWidth}
         compact={compact}
-        hasPrevFile={adjacentFile(nav.rows, activeId, -1) !== undefined}
-        hasNextFile={adjacentFile(nav.rows, activeId, 1) !== undefined}
+        hasPrevFile={nav.adjacentFile(activeId, -1) !== undefined}
+        hasNextFile={nav.adjacentFile(activeId, 1) !== undefined}
         onSelectFile={(delta) => nav.selectAdjacentFile(activeId, delta)}
         canSplit={canSplit}
         wrapMode={wrapMode}

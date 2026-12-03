@@ -28,7 +28,6 @@ export interface SidebarProps {
   onSelectRow: (row: SidebarRow) => void
   onToggleStage: (entry: GitFileEntry) => void
   onContextMenu?: (entry: GitFileEntry, x: number, y: number) => void
-  showCommitBox?: boolean
   commitMessage?: string
   commitFocused?: boolean
   stagedCount?: number
@@ -38,11 +37,6 @@ export interface SidebarProps {
   onBlurCommit?: () => void
   onFocusFilter?: () => void
   onResizeStart?: () => void
-  /** Back to the working tree from a commit, comparison or stash. */
-  onExitSource?: () => void
-  sourceLabel?: string
-  onHoverHint?: (text: string | undefined) => void
-  onHoverBack?: (hovering: boolean) => void
   /** Commit graph section pinned under the file list. */
   history?: ReactNode
 }
@@ -65,7 +59,6 @@ export function Sidebar({
   onSelectRow,
   onToggleStage,
   onContextMenu,
-  showCommitBox = false,
   commitMessage = "",
   commitFocused = false,
   stagedCount = 0,
@@ -75,10 +68,6 @@ export function Sidebar({
   onBlurCommit,
   onFocusFilter,
   onResizeStart,
-  onExitSource,
-  sourceLabel,
-  onHoverHint,
-  onHoverBack,
   history,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
@@ -92,7 +81,7 @@ export function Sidebar({
     return () => {
       input.off("blurred", handleBlur)
     }
-  }, [onBlurCommit, showCommitBox])
+  }, [onBlurCommit])
 
   useEffect(() => {
     if (selectedRowId && scrollRef.current) {
@@ -136,19 +125,17 @@ export function Sidebar({
         </text>
       </box>
 
-      {showCommitBox && (
-        <CommitBox
-          theme={theme}
-          compact={compact}
-          commitMessage={commitMessage}
-          commitFocused={commitFocused}
-          stagedCount={stagedCount}
-          inputRef={commitInputRef}
-          onCommitMessageChange={onCommitMessageChange}
-          onCommitSubmit={onCommitSubmit}
-          onFocusCommit={onFocusCommit}
-        />
-      )}
+      <CommitBox
+        theme={theme}
+        compact={compact}
+        commitMessage={commitMessage}
+        commitFocused={commitFocused}
+        stagedCount={stagedCount}
+        inputRef={commitInputRef}
+        onCommitMessageChange={onCommitMessageChange}
+        onCommitSubmit={onCommitSubmit}
+        onFocusCommit={onFocusCommit}
+      />
 
       {showFilter && (
         <FilterBar
@@ -187,10 +174,6 @@ export function Sidebar({
                   gapAbove={rowIndex > 0 && !compact}
                   theme={theme}
                   onSelectRow={onSelectRow}
-                  onExit={onExitSource}
-                  contextHint={sourceLabel}
-                  onHoverHint={onHoverHint}
-                  onHoverBack={onHoverBack}
                 />
               )
             }

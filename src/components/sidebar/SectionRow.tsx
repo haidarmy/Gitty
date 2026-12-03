@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { getFolderIcon } from "../../icons"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
@@ -13,23 +12,9 @@ export interface SectionRowProps {
   gapAbove: boolean
   theme: Theme
   onSelectRow: (row: SidebarRow) => void
-  /** Only given while the list shows a commit, comparison or stash. */
-  onExit?: () => void
-  /** Full name of the commit, stash or comparison, explained in the bottom bar while the pointer is on it. */
-  contextHint?: string
-  /** Text for the bottom bar while the pointer is on the hash; undefined when it leaves. */
-  onHoverHint?: (text: string | undefined) => void
-  /** The pointer is on the back arrow; the bottom bar explains it on its right. */
-  onHoverBack?: (hovering: boolean) => void
 }
 
-export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow, onExit, contextHint, onHoverHint, onHoverBack }: SectionRowProps) {
-  const [hoverExit, setHoverExit] = useState(false)
-  const hover = (on: boolean) => {
-    setHoverExit(on)
-    onHoverBack?.(on)
-  }
-  const hoverContext = (on: boolean) => onHoverHint?.(on ? contextHint : undefined)
+export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow }: SectionRowProps) {
   return (
     <box
       id={row.id}
@@ -38,7 +23,6 @@ export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow, onExit, c
       marginTop={gapAbove ? 1 : 0}
       flexDirection="row"
       paddingRight={2}
-      justifyContent="space-between"
       backgroundColor={rowBg}
       onMouseDown={() => onSelectRow(row)}
     >
@@ -47,41 +31,8 @@ export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow, onExit, c
           <span fg={theme.textMuted}>{row.collapsed ? "▸ " : "▾ "}</span>
           <b fg={row.section === "conflicts" ? theme.error : theme.text}>{row.label}</b>
         </text>
-        {row.context ? (
-          <text
-            selectable={false}
-            wrapMode="none"
-            flexShrink={0}
-            fg={theme.primary}
-            onMouseOver={(event) => {
-              if (!event.isDragging) hoverContext(true)
-            }}
-            onMouseOut={() => hoverContext(false)}
-          >
-            <b>{` ${row.context}`}</b>
-          </text>
-        ) : null}
         <text selectable={false} wrapMode="none" flexShrink={0} fg={theme.textMuted}>{` ${row.count}`}</text>
       </box>
-      {onExit ? (
-        <text
-          selectable={false}
-          wrapMode="none"
-          flexShrink={0}
-          fg={hoverExit ? theme.text : theme.textMuted}
-          onMouseOver={(event) => {
-            if (!event.isDragging) hover(true)
-          }}
-          onMouseOut={() => hover(false)}
-          onMouseDown={(event) => {
-            event.stopPropagation()
-            hover(false)
-            onExit()
-          }}
-        >
-          ↩
-        </text>
-      ) : null}
     </box>
   )
 }

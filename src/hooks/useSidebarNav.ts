@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { adjacentFile, buildSidebarRows, findNextSelectableIndex } from "../tree/rows"
+import { adjacentEntry, adjacentFile, buildSidebarRows, findNextSelectableIndex } from "../tree/rows"
 import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
 import type { SidebarRow, SidebarViewMode } from "../tree/types"
 
 export interface UseSidebarNavOptions {
+  /** The working tree, which the list shows whatever is being viewed. */
   files: readonly GitFileEntry[]
+  /** Files of the viewed commit, comparison or stash, for stepping through them. */
+  sourceFiles: readonly GitFileEntry[]
   sourceMode: DiffSource["mode"]
-  sourceContext?: string
+  setSource: (source: DiffSource) => void
+  setNextPreferredId: (id: string | undefined) => void
   filterQuery: string
   selectedRowId: string | undefined
   setSelectedRowId: (id: string | undefined) => void
@@ -24,15 +28,20 @@ export interface SidebarNavApi {
   toggleSectionCollapse: (section: FileSection) => void
   toggleDirCollapse: (section: FileSection, dirPath: string) => void
   handleSelectRow: (row: SidebarRow) => void
+  /** Shows a working-tree file, leaving a viewed commit, comparison or stash. */
+  openFile: (entry: GitFileEntry) => void
   moveSidebarSelection: (delta: 1 | -1) => void
+  adjacentFile: (activeId: string | undefined, delta: 1 | -1) => GitFileEntry | undefined
   selectAdjacentFile: (activeId: string | undefined, delta: 1 | -1) => void
   resetSidebarNav: () => void
 }
 
 export function useSidebarNav({
   files,
+  sourceFiles,
   sourceMode,
-  sourceContext,
+  setSource,
+  setNextPreferredId,
   filterQuery,
   selectedRowId,
   setSelectedRowId,
@@ -47,14 +56,12 @@ export function useSidebarNav({
   const rows = useMemo(
     () =>
       buildSidebarRows(files, {
-        mode: sourceMode,
-        context: sourceContext,
         viewMode,
         query: filterQuery,
         collapsedSections,
         collapsedDirs,
       }),
-    [files, sourceMode, sourceContext, viewMode, filterQuery, collapsedSections, collapsedDirs],
+    [files, viewMode, filterQuery, collapsedSections, collapsedDirs],
   )
 
   const toggleSectionCollapse = useCallback((section: FileSection) => {
@@ -80,6 +87,19 @@ export function useSidebarNav({
     setViewMode((m) => (m === "tree" ? "list" : "tree"))
   }, [])
 
+  // The list is the working tree, so picking a file while a commit, comparison or stash is viewed leaves it.
+  const openFile = useCallback(
+    (entry: GitFileEntry) => {
+      if (sourceMode === "working") {
+        setActiveEntry(entry)
+        return
+      }
+      setNextPreferredId(entry.id)
+      setSource({ mode: "working" })
+    },
+    [setActiveEntry, setNextPreferredId, setSource, sourceMode],
+  )
+
   const handleSelectRow = useCallback(
     (row: SidebarRow) => {
       blurInputs()
@@ -90,10 +110,10 @@ export function useSidebarNav({
       } else if (row.kind === "dir") {
         toggleDirCollapse(row.section, row.dirPath)
       } else {
-        setActiveEntry(row.entry)
+        openFile(row.entry)
       }
     },
-    [blurInputs, setActiveEntry, setFocusPane, setSelectedRowId, toggleDirCollapse, toggleSectionCollapse],
+    [blurInputs, openFile, setFocusPane, setSelectedRowId, toggleDirCollapse, toggleSectionCollapse],
   )
 
   const moveSidebarSelection = useCallback(
@@ -105,29 +125,37 @@ export function useSidebarNav({
       if (!nextRow) return
       setSelectedRowId(nextRow.id)
       if (nextRow.kind === "file") {
-        setActiveEntry(nextRow.entry)
+        openFile(nextRow.entry)
       }
     },
-    [rows, selectedRowId, setActiveEntry, setSelectedRowId],
+    [openFile, rows, selectedRowId, setSelectedRowId],
+  )
+
+  // The list shows the working tree, so a viewed commit, comparison or stash is stepped through by its own files.
+  const sortedSource = useMemo(() => [...sourceFiles].sort((a, b) => a.path.localeCompare(b.path)), [sourceFiles])
+  const adjacent = useCallback(
+    (activeId: string | undefined, delta: 1 | -1) =>
+      sourceMode === "working" ? adjacentFile(rows, activeId, delta) : adjacentEntry(sortedSource, activeId, delta),
+    [rows, sortedSource, sourceMode],
   )
 
   const selectAdjacentFile = useCallback(
     (activeId: string | undefined, delta: 1 | -1) => {
-      const entry = adjacentFile(rows, activeId, delta)
+      const entry = adjacent(activeId, delta)
       if (!entry) return
       setSelectedRowId(entry.id)
       setActiveEntry(entry)
     },
-    [rows, setActiveEntry, setSelectedRowId],
+    [adjacent, setActiveEntry, setSelectedRowId],
   )
 
   const resetSidebarNav = useCallback(() => {
     setCollapsedDirs(new Set())
   }, [])
 
-  // Keep selection valid when filtering or collapsing rows
+  // Keep selection valid when filtering or collapsing rows (a viewed source selects its own files)
   useEffect(() => {
-    if (rows.length === 0) {
+    if (sourceMode !== "working" || rows.length === 0) {
       return
     }
     if (!selectedRowId || !rows.some((r) => r.id === selectedRowId)) {
@@ -140,7 +168,7 @@ export function useSidebarNav({
         setActiveEntry(firstFile.entry)
       }
     }
-  }, [rows, selectedRowId, setActiveEntry, setSelectedRowId])
+  }, [rows, selectedRowId, setActiveEntry, setSelectedRowId, sourceMode])
 
   return {
     rows,
@@ -151,7 +179,9 @@ export function useSidebarNav({
     toggleSectionCollapse,
     toggleDirCollapse,
     handleSelectRow,
+    openFile,
     moveSidebarSelection,
+    adjacentFile: adjacent,
     selectAdjacentFile,
     resetSidebarNav,
   }

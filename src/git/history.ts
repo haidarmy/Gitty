@@ -1,6 +1,22 @@
 import { execGit } from "./exec"
 import { layoutGraph } from "../tree/graphLayout"
-import type { GitCommitGraphItem } from "./types"
+import type { DiffSource, GitCommitGraphItem } from "./types"
+
+/** The diff of one commit against its parent. */
+export function commitSource(commit: Pick<GitCommitGraphItem, "sha" | "subject">): Extract<DiffSource, { mode: "ref" }> {
+  return {
+    mode: "ref",
+    ref: commit.sha,
+    range: `${commit.sha}~1..${commit.sha}`,
+    label: `${commit.sha.slice(0, 7)} ${commit.subject}`,
+    kind: "commit",
+  }
+}
+
+/** True while the diff shows exactly one commit's own changes (not a comparison with the working tree). */
+export function isCommitView(source: DiffSource): source is Extract<DiffSource, { mode: "ref" }> {
+  return source.mode === "ref" && source.kind === "commit" && source.range === `${source.ref}~1..${source.ref}`
+}
 
 export async function loadCommitGraph(
   root: string,

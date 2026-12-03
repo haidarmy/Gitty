@@ -30,7 +30,10 @@ export type RefreshFiles = (
 ) => Promise<void>
 
 export interface RepoFilesApi {
+  /** Files of the diff source: the working tree, or the commit, comparison or stash being viewed. */
   files: GitFileEntry[]
+  /** The working tree, which the sidebar lists whatever is being viewed. */
+  workingFiles: GitFileEntry[]
   mergeState: MergeState | undefined
   loadingFiles: boolean
   activeEntry: GitFileEntry | undefined
@@ -64,6 +67,7 @@ export function useRepoFiles({
   showToast,
 }: UseRepoFilesOptions): RepoFilesApi {
   const [files, setFiles] = useState<GitFileEntry[]>([])
+  const [workingFiles, setWorkingFiles] = useState<GitFileEntry[]>([])
   const [mergeState, setMergeState] = useState<MergeState | undefined>(repo.mergeState)
   const [loadingFiles, setLoadingFiles] = useState<boolean>(true)
   const [activeEntry, setActiveEntry] = useState<GitFileEntry | undefined>(undefined)
@@ -89,14 +93,21 @@ export function useRepoFiles({
         setLoadingFiles(true)
       }
       try {
-        const [loaded, nextMergeState] =
+        const viewed =
           targetSource.mode === "working"
-            ? await Promise.all([loadWorkingFiles(repo.root), loadMergeState(repo.root)])
+            ? undefined
             : targetSource.mode === "stash"
-              ? [await loadStashFiles(repo.root, targetSource), undefined]
-              : [await loadRefFiles(repo.root, targetSource), undefined]
+              ? loadStashFiles(repo.root, targetSource)
+              : loadRefFiles(repo.root, targetSource)
+        const [nextWorking, nextMergeState, loadedViewed] = await Promise.all([
+          loadWorkingFiles(repo.root),
+          targetSource.mode === "working" ? loadMergeState(repo.root) : undefined,
+          viewed,
+        ])
+        const loaded = loadedViewed ?? nextWorking
         if (reqId !== filesReqIdRef.current) return
         setFiles(loaded)
+        setWorkingFiles(nextWorking)
         setMergeState(nextMergeState)
 
         const prevEntry = preserveSelection ? activeEntryRef.current : undefined
@@ -242,6 +253,7 @@ export function useRepoFiles({
 
   return {
     files,
+    workingFiles,
     mergeState,
     loadingFiles,
     activeEntry,

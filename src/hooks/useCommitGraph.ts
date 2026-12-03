@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { resolveRepo } from "../git/exec"
-import { checkoutCommit, cherryPickCommit, loadCommitGraph, loadCommitMessage } from "../git/history"
+import { checkoutCommit, cherryPickCommit, commitSource, loadCommitGraph, loadCommitMessage } from "../git/history"
 import type { DiffSource, GitCommitGraphItem, GitFileEntry, RepoContext } from "../git/types"
 import { loadUserConfig, saveUserConfig } from "../icons"
 import type { FocusPane } from "../keyboard/types"
@@ -12,7 +12,9 @@ import {
   type CommitGraphAction,
   type CommitGraphLayout,
 } from "../tree/commitGraph"
+import type { GraphRow } from "../tree/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
+import { useCommitTree, type CommitTreeApi } from "./useCommitTree"
 import type { RefreshFiles } from "./useRepoFiles"
 
 export interface UseCommitGraphOptions {
@@ -25,6 +27,7 @@ export interface UseCommitGraphOptions {
   setRepo: (repo: RepoContext) => void
   setHasCommits: (hasCommits: boolean) => void
   setSource: (source: DiffSource) => void
+  setNextPreferredId: (id: string | undefined) => void
   setOverlay: SetOverlay
   setFocusPane: (pane: FocusPane) => void
   setSidebarOverride: (value: boolean | null) => void
@@ -35,7 +38,7 @@ export interface UseCommitGraphOptions {
   showToast: ShowToast
 }
 
-export interface CommitGraphApi {
+export interface CommitGraphApi extends Omit<CommitTreeApi, "reset"> {
   commits: GitCommitGraphItem[]
   filtered: GitCommitGraphItem[]
   query: string
@@ -43,6 +46,11 @@ export interface CommitGraphApi {
   searchFocused: boolean
   setSearchFocused: (focused: boolean) => void
   selectedSha: string | undefined
+  /** The highlighted row of the sidebar graph: a commit or one of its files. */
+  selectedRowId: string | undefined
+  selectRow: (row: GraphRow) => void
+  /** Enter: the sidebar acts on the row (view, fold, open file); the modal views the commit. */
+  activateSelected: () => void
   selectCommit: (commit: GitCommitGraphItem) => void
   moveSelection: (delta: number) => void
   viewSelected: () => void
@@ -71,13 +79,14 @@ function errorMessage(error: unknown): string {
 }
 
 export function useCommitGraph({
-  repo, source, files, overlay, focusPane, sidebarVisible, setRepo, setHasCommits, setSource, setOverlay,
+  repo, source, files, overlay, focusPane, sidebarVisible, setRepo, setHasCommits, setSource, setNextPreferredId, setOverlay,
   setFocusPane, setSidebarOverride, blurInputs, refreshFiles, reloadPatch, copyText, showToast,
 }: UseCommitGraphOptions): CommitGraphApi {
   const [commits, setCommits] = useState<GitCommitGraphItem[]>([])
   const [query, setQueryState] = useState("")
   const [searchActive, setSearchActive] = useState(false)
   const [selectedSha, setSelectedSha] = useState<string | undefined>(undefined)
+  const [selectedRowId, setSelectedRowId] = useState<string | undefined>(undefined)
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -91,6 +100,7 @@ export function useCommitGraph({
   const rootRef = useRef(repo.root)
   const commitCountRef = useRef(0)
   const selectedShaRef = useRef<string | undefined>(undefined)
+  const selectedRowIdRef = useRef<string | undefined>(undefined)
   const historyOpenRef = useRef(false)
 
   historyOpenRef.current = historyOpen
@@ -98,10 +108,16 @@ export function useCommitGraph({
   const filtered = useMemo(() => filterCommits(commits, query), [commits, query])
   const searchFocused = searchActive && (overlay?.kind === "commit-graph" || (historyOpen && focusPane === "history" && !overlay))
 
-  const select = useCallback((sha: string | undefined) => {
+  const tree = useCommitTree({ repoRoot: repo.root, commits: filtered, source, setSource, setNextPreferredId, showToast })
+
+  const select = useCallback((sha: string | undefined, rowId = sha && `commit:${sha}`) => {
     selectedShaRef.current = sha
+    selectedRowIdRef.current = rowId
     setSelectedSha(sha)
+    setSelectedRowId(rowId)
   }, [])
+
+  const selectRow = useCallback((row: GraphRow) => select(row.commit.sha, row.id), [select])
 
   const selectCommit = useCallback((commit: GitCommitGraphItem) => {
     select(commit.sha)
@@ -197,11 +213,12 @@ export function useCommitGraph({
     loadingRef.current = false
     setLoading(false)
     setCommits([])
+    tree.reset()
     setHasMore(false)
     setQueryState("")
     select(undefined)
     closeGraph()
-  }, [closeGraph, repo.root, select])
+  }, [closeGraph, repo.root, select, tree.reset])
 
   // The panel stays open while working, so follow commits made here or in another terminal.
   useEffect(() => {
@@ -218,23 +235,32 @@ export function useCommitGraph({
   }, [commits, selectCommit])
 
   const moveSelection = useCallback((delta: number) => {
+    if (historyOpenRef.current) {
+      const at = tree.rows.findIndex((row) => row.id === selectedRowIdRef.current)
+      const next = tree.rows[Math.max(0, Math.min(tree.rows.length - 1, at < 0 ? 0 : at + delta))]
+      if (next) selectRow(next)
+      if (delta > 0 && (!next || next === tree.rows[tree.rows.length - 1])) void loadMore()
+      return
+    }
     const next = stepCommit(filtered, selectedShaRef.current, delta)
     if (next) selectCommit(next)
     if (delta > 0 && (!next || next.sha === filtered[filtered.length - 1]?.sha)) void loadMore()
-  }, [filtered, loadMore, selectCommit])
+  }, [filtered, loadMore, selectCommit, selectRow, tree.rows])
 
   const viewSelected = useCallback(() => {
     const commit = filtered.find((item) => item.sha === selectedShaRef.current)
     if (!commit) return
-    setSource({
-      mode: "ref",
-      ref: commit.sha,
-      range: `${commit.sha}~1..${commit.sha}`,
-      label: `${commit.sha.slice(0, 7)} ${commit.subject}`,
-      kind: "commit",
-    })
+    setSource(commitSource(commit))
     if (!historyOpenRef.current) closeGraph()
   }, [closeGraph, filtered, setSource])
+
+  const activateSelected = useCallback(() => {
+    const row = historyOpenRef.current ? tree.rows.find((item) => item.id === selectedRowIdRef.current) : undefined
+    if (!row) viewSelected()
+    else if (row.kind === "commit") tree.activateCommit(row.commit)
+    else if (row.kind === "dir") tree.toggleCommitDir(row.commit.sha, row.dirPath)
+    else if (row.kind === "file") tree.openCommitFile(row.commit, row.entry)
+  }, [tree, viewSelected])
 
   const backToGraph = useCallback(() => {
     setOverlay(historyOpenRef.current ? null : { kind: "commit-graph" })
@@ -320,7 +346,9 @@ export function useCommitGraph({
 
   return {
     commits, filtered, query, setQuery, searchFocused, setSearchFocused: setSearchActive, selectedSha,
-    selectCommit, moveSelection, viewSelected, loading, hasMore, loadMore, layout, toggleLayout,
+    selectedRowId, selectRow, activateSelected, rows: tree.rows,
+    activateCommit: tree.activateCommit, toggleCommitExpanded: tree.toggleCommitExpanded,
+    toggleCommitDir: tree.toggleCommitDir, openCommitFile: tree.openCommitFile, selectCommit, moveSelection, viewSelected, loading, hasMore, loadMore, layout, toggleLayout,
     historyOpen, focusHistory, toggleCommitGraph, closeGraph, openMenu, backToGraph, requestAction,
     confirmAction,
   }

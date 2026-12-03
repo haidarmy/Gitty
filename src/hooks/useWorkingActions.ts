@@ -24,6 +24,8 @@ export interface UseWorkingActionsOptions {
   repoRoot: string
   source: DiffSource
   files: readonly GitFileEntry[]
+  /** The working tree, which the commit box counts whatever diff is shown. */
+  workingFiles: readonly GitFileEntry[]
   activeEntry: GitFileEntry | undefined
   patch: PatchResult | undefined
   loadingPatch: boolean
@@ -77,7 +79,7 @@ export interface WorkingActionsApi {
 }
 
 export function useWorkingActions({
-  repoRoot, source, files, activeEntry, patch, loadingPatch, diffChunks, hunkIndex,
+  repoRoot, source, files, workingFiles, activeEntry, patch, loadingPatch, diffChunks, hunkIndex,
   setHunkIndex, hasCommits, setHasCommits, sidebarVisible, sidebarWidth, termWidth,
   overlay, setOverlay, commitMessage, setCommitMessage, commitFocused, setCommitFocused,
   setSidebarOverride, setFilterOpen, setFocusPane, blurInputs, showToast, refreshFiles,
@@ -85,8 +87,8 @@ export function useWorkingActions({
   onOpenEditor, onRevealFile, onCopyRelativePath,
 }: UseWorkingActionsOptions): WorkingActionsApi {
   const stagedCount = useMemo(
-    () => files.filter((f) => f.section === "staged").length,
-    [files],
+    () => workingFiles.filter((f) => f.section === "staged").length,
+    [workingFiles],
   )
 
   const focusCommit = useCallback(() => {
@@ -209,11 +211,7 @@ export function useWorkingActions({
   const handleOpenContextMenu = useCallback(
     (entry: GitFileEntry, x: number, y: number) => {
       blurInputs()
-      if (source.mode === "stash") {
-        setOverlay({ kind: "stash-file-context-menu", entry, x, y, selectedIndex: 0 })
-      } else if (source.mode === "working") {
-        setOverlay({ kind: "context-menu", entry, x, y, selectedIndex: 0 })
-      }
+      if (source.mode === "working") setOverlay({ kind: "context-menu", entry, x, y, selectedIndex: 0 })
     },
     [blurInputs, setOverlay, source.mode],
   )
@@ -309,10 +307,6 @@ export function useWorkingActions({
   )
 
   const handleCommit = useCallback(async () => {
-    if (source.mode !== "working") {
-      showToast("Commit only available in working tree mode", "error")
-      return
-    }
     const msg = commitMessage.trim()
     if (!msg) {
       focusCommit()
@@ -345,7 +339,6 @@ export function useWorkingActions({
     setHasCommits,
     setCommitMessage,
     showToast,
-    source.mode,
     stagedCount,
   ])
 

@@ -1,4 +1,4 @@
-import type { FileSection, GitFileEntry, GitStashItem } from "../git/types"
+import type { FileSection, GitCommitGraphItem, GitFileEntry, GitStashItem } from "../git/types"
 
 export type SidebarViewMode = "tree" | "list"
 
@@ -8,8 +8,6 @@ export type SidebarRow =
       id: string
       section: FileSection
       label: string
-      /** Commit, branch or stash the files belong to, shown after the label. */
-      context?: string
       count: number
       collapsed: boolean
     }
@@ -99,3 +97,27 @@ export interface DiffChunk {
   deletions: number
   patch: string
 }
+
+/** A row of the sidebar commit graph: a commit, or one of the changed-file rows under an expanded commit. */
+export type GraphRow =
+  | { kind: "commit"; id: string; commit: GitCommitGraphItem; expanded: boolean; loading: boolean }
+  | {
+      kind: "dir"
+      id: string
+      commit: GitCommitGraphItem
+      dirPath: string
+      name: string
+      depth: number
+      collapsed: boolean
+      parentId: string
+    }
+  | {
+      kind: "file"
+      id: string
+      commit: GitCommitGraphItem
+      entry: GitFileEntry
+      depth: number
+      displayName: string
+      parentId: string
+    }
+  | { kind: "status"; id: string; commit: GitCommitGraphItem; text: string; parentId: string }

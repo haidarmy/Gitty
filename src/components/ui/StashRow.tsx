@@ -1,8 +1,7 @@
-import { getFileIcon, getFolderIcon } from "../../icons"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import type { StashPickerRow } from "../../tree/types"
-import { statusColor } from "../sidebar/colors"
+import { TreeChildRow } from "./TreeChildRow"
 
 export interface StashRowProps {
   row: StashPickerRow
@@ -52,43 +51,5 @@ export function StashRow({ row, inverted, width, nerdIcons, theme, onToggleStash
     )
   }
 
-  if (row.kind === "dir") {
-    const rails = "│ ".repeat(row.depth)
-    const glyph = row.collapsed ? "▸ " : "▾ "
-    const folderIcon = getFolderIcon(row.collapsed, row.name, nerdIcons)
-    const prefixCols = rails.length + glyph.length + (folderIcon.glyph ? 2 : 0)
-    return (
-      <text selectable={false}>
-        <span fg={color(theme.borderSubtle)}>{rails}</span>
-        <span fg={color(theme.textMuted)}>{glyph}</span>
-        {folderIcon.glyph ? <span fg={color(folderIcon.color)}>{folderIcon.glyph} </span> : null}
-        <span fg={color(theme.textMuted)}>{truncateMiddle(row.name, Math.max(6, width - prefixCols))}</span>
-      </text>
-    )
-  }
-
-  if (row.kind === "file") {
-    const rails = "│ ".repeat(row.depth)
-    const fileIcon = getFileIcon(row.entry.path, nerdIcons)
-    const prefixCols = rails.length + (fileIcon.glyph ? 2 : 0)
-    return (
-      <>
-        <text selectable={false}>
-          <span fg={color(theme.borderSubtle)}>{rails}</span>
-          {fileIcon.glyph ? <span fg={color(fileIcon.color)}>{fileIcon.glyph} </span> : null}
-          <span fg={color(theme.text)}>{truncateMiddle(row.displayName, Math.max(6, width - prefixCols - 3))}</span>
-        </text>
-        <text selectable={false} fg={color(statusColor(row.entry.status, theme))}>
-          <b>{row.entry.status}</b>
-        </text>
-      </>
-    )
-  }
-
-  return (
-    <text selectable={false}>
-      <span fg={color(theme.borderSubtle)}>│ </span>
-      <span fg={color(theme.textMuted)}>{truncateMiddle(row.text, Math.max(6, width - 2))}</span>
-    </text>
-  )
+  return <TreeChildRow row={row} inverted={inverted} width={width} nerdIcons={nerdIcons} theme={theme} />
 }

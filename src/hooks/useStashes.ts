@@ -71,6 +71,8 @@ export interface StashesApi extends StashFileActionsApi, Pick<StashTreeApi, "tog
   backToStashes: () => void
   openStashActions: (stash: GitStashItem, x: number, y: number) => void
   openStashFile: (stash: GitStashItem, entry: GitFileEntry, keepPickerOpen?: boolean) => void
+  /** Views the file in its stash and opens the menu for applying it. */
+  openStashFileMenu: (stash: GitStashItem, entry: GitFileEntry, x: number, y: number) => void
   quitStashMode: () => void
   runStashAction: (stash: GitStashItem, actionId: StashActionId) => Promise<void>
   submitRename: () => Promise<void>
@@ -253,6 +255,14 @@ export function useStashes({
     [setNextPreferredId, setOverlay, setSource, showToast],
   )
 
+  const openStashFileMenu = useCallback(
+    (stash: GitStashItem, entry: GitFileEntry, x: number, y: number) => {
+      openStashFile(stash, entry, true)
+      setOverlay({ kind: "stash-file-context-menu", entry, x, y, selectedIndex: 0 })
+    },
+    [openStashFile, setOverlay],
+  )
+
   const quitStashMode = useCallback(() => {
     setSource({ mode: "working" })
     showToast("Returned to working tree")
@@ -354,7 +364,7 @@ export function useStashes({
     ...stashFileActions,
     stashes, stashRows, loadingStashes, stashQuery, setStashQuery, stashSelectedIndex, setStashSelectedIndex,
     renameValue, setRenameValue, layout, panelOpen, searchFocused, setSearchFocused: setSearchActive,
-    openStashPicker, closeStashes, focusStashes, toggleStashLayout, backToStashes, openStashActions,
+    openStashPicker, closeStashes, focusStashes, toggleStashLayout, backToStashes, openStashActions, openStashFileMenu,
     toggleStashExpanded: tree.toggleStashExpanded, toggleStashDir: tree.toggleStashDir,
     openStashFile, quitStashMode, runStashAction, submitRename, confirmDrop,
   }

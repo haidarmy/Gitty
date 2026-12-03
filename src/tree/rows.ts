@@ -1,4 +1,4 @@
-import type { DiffSource, FileSection, GitFileEntry, GitStashItem } from "../git/types"
+import type { FileSection, GitFileEntry, GitStashItem } from "../git/types"
 import type { FileTreeNode, SidebarRow, SidebarViewMode, StashPickerRow } from "./types"
 
 export const SECTION_META: Record<FileSection, { label: string }> = {
@@ -24,7 +24,7 @@ function splitPath(p: string): { dir: string; base: string; parts: string[] } {
   return { dir, base, parts }
 }
 
-function buildFileTreeNodes(
+export function buildFileTreeNodes(
   entries: readonly GitFileEntry[],
   isCollapsedDir: (dirPath: string) => boolean,
 ): FileTreeNode[] {
@@ -231,9 +231,6 @@ export function buildStashPickerRows(
 export function buildSidebarRows(
   files: readonly GitFileEntry[],
   opts: {
-    mode: DiffSource["mode"]
-    /** Short name of the commit, branch or stash being viewed. */
-    context?: string
     viewMode: SidebarViewMode
     query: string
     collapsedSections: ReadonlySet<FileSection>
@@ -248,21 +245,17 @@ export function buildSidebarRows(
     : files
 
   const rows: SidebarRow[] = []
-  const isNonWorking = opts.mode !== "working"
-  const sections: readonly FileSection[] = isNonWorking ? ["changes"] : SECTION_ORDER
 
-  for (const section of sections) {
-    const sectionFiles = isNonWorking ? filtered : filtered.filter((f) => f.section === section)
+  for (const section of SECTION_ORDER) {
+    const sectionFiles = filtered.filter((f) => f.section === section)
     if (sectionFiles.length === 0) continue
 
     const collapsed = opts.collapsedSections.has(section)
-    const label = isNonWorking ? "Files in" : SECTION_META[section].label
     rows.push({
       kind: "section",
       id: `section:${section}`,
       section,
-      label,
-      context: isNonWorking ? opts.context : undefined,
+      label: SECTION_META[section].label,
       count: sectionFiles.length,
       collapsed,
     })
@@ -302,13 +295,21 @@ export function findNextSelectableIndex(
   return Math.max(0, Math.min(rows.length - 1, currentIndex + delta))
 }
 
+/** The file before or after the active one in a list of entries. */
+export function adjacentEntry(
+  entries: readonly GitFileEntry[],
+  activeId: string | undefined,
+  delta: 1 | -1,
+): GitFileEntry | undefined {
+  const index = entries.findIndex((entry) => entry.id === activeId)
+  return index === -1 ? undefined : entries[index + delta]
+}
+
 /** The next or previous visible file, skipping folders and section titles. */
 export function adjacentFile(
   rows: readonly SidebarRow[],
   activeId: string | undefined,
   delta: 1 | -1,
 ): GitFileEntry | undefined {
-  const entries = rows.flatMap((row) => (row.kind === "file" ? [row.entry] : []))
-  const index = entries.findIndex((entry) => entry.id === activeId)
-  return index === -1 ? undefined : entries[index + delta]
+  return adjacentEntry(rows.flatMap((row) => (row.kind === "file" ? [row.entry] : [])), activeId, delta)
 }

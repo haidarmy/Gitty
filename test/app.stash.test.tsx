@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, footerOnSourceHash, footerLine, hasState, inSection, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, footerLine, inSection, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -99,12 +99,9 @@ describe("App stash workflow (modal)", () => {
         setup,
         (f) =>
           inSection(f, "stash") &&
-          f.includes("Files in stash@{1}") &&
-          f.includes("alpha.ts") &&
-          f.includes("extra.ts") &&
           f.includes("alpha = 42"),
       )
-      expect(await footerOnSourceHash(setup)).toContain("stash@{1}:")
+      expect(footerLine(stashDiffFrame)).toContain("stash@{1}:")
 
       // Footer click on z stashes opens Stashes modal when in stash view
       await setup.mockInput.typeText("") // noop flush
@@ -127,6 +124,7 @@ describe("App stash workflow (modal)", () => {
   })
 
   test("opens stash-only sidebar context menu and applies one file", async () => {
+    useTestConfig({ stashLayout: "sidebar" })
     const repo = await createStashRepo()
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, {
       width: 140,
@@ -137,20 +135,12 @@ describe("App stash workflow (modal)", () => {
       await waitForUi(setup, (f) => f.includes("z stashes"))
       setup.mockInput.pressKey("z")
       await waitForUi(setup, (f) => f.includes("feature-wip") && f.includes("hotfix-wip"))
-      setup.mockInput.pressKey("/")
-      await setup.renderOnce()
-      await setup.mockInput.typeText("feature")
-      await waitForUi(setup, (f) => f.includes("feature-wip") && !f.includes("hotfix-wip"))
-      setup.mockInput.pressEnter()
-      await waitForUi(setup, (f) => f.includes("a apply"))
-      setup.mockInput.pressEnter()
-      await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 42") && f.includes("extra.ts"))
-
-      const frame = setup.captureCharFrame()
-      const alphaRow = frame.split("\n").findIndex((line) => {
-        const alphaColumn = line.indexOf("alpha.ts")
-        return alphaColumn >= 0 && alphaColumn < 30
-      })
+      // Expand the stash in the sidebar section, then right-click one of its files.
+      const listed = setup.captureCharFrame().split("\n")
+      const stashRow = listed.findIndex((line) => line.includes("feature-wip"))
+      await setup.mockMouse.click(listed[stashRow]!.indexOf("feature-wip"), stashRow, MouseButtons.LEFT)
+      const expanded = await waitForUi(setup, (f) => f.includes("extra.ts"))
+      const alphaRow = expanded.split("\n").findIndex((line, index) => index > stashRow && line.includes("alpha.ts"))
       expect(alphaRow).toBeGreaterThanOrEqual(0)
       await setup.mockMouse.click(4, alphaRow, MouseButtons.RIGHT)
       const menu = await waitForUi(setup, (f) => f.includes("Apply file changes"))
@@ -218,8 +208,8 @@ describe("App stash workflow (modal)", () => {
 
       await waitForUi(setup, (f) => f.includes("Stashes") && f.includes("Dropped stash@{0}"))
       setup.mockInput.pressEscape()
-      const backToWorking = await waitForUi(setup, (f) => !inSection(f, "stash") && f.includes("Working tree clean"))
-      expect(inSection(backToWorking, "stash")).toBe(false)
+      const backToWorking = await waitForUi(setup, (f) => f.includes("No file selected") && f.includes("Working tree clean"))
+      expect(backToWorking).toContain("Working tree clean")
       expect(await loadStashes(repo.root)).toHaveLength(1)
     } finally {
       await setup.dispose()
@@ -351,15 +341,12 @@ describe("App stash workflow (modal)", () => {
           f.includes("deep = 'after'") &&
           !f.includes("a apply"),
       )
-      expect(await footerOnSourceHash(setup)).toContain("stash@{1}:")
+      expect(footerLine(openedFrame)).toContain("stash@{1}:")
       expect(openedFrame).toContain("deep.ts")
 
       // Press q in stash mode returns to working tree instead of exiting Gitty
       setup.mockInput.pressKey("q")
-      const exitedStashFrame = await waitForUi(
-        setup,
-        (f) => inWorkingMode(f) && !inSection(f, "stash"),
-      )
+      const exitedStashFrame = await waitForUi(setup, (f) => f.includes("Returned to working tree"))
       expect(exitedStashFrame).toContain("Returned to working tree")
       expect(exitCount).toBe(0)
 

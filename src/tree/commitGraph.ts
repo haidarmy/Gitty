@@ -1,4 +1,6 @@
-import type { GitCommitGraphItem } from "../git/types"
+import type { GitCommitGraphItem, GitFileEntry } from "../git/types"
+import { buildFileTreeNodes } from "./rows"
+import type { GraphRow } from "./types"
 
 export type CommitGraphAction = "checkout" | "cherry-pick" | "compare-working" | "copy-hash" | "copy-message"
 export type CommitGraphLayout = "sidebar" | "modal"
@@ -69,4 +71,72 @@ export function stepCommit(
   const index = commits.findIndex((commit) => commit.sha === selectedSha)
   if (index < 0) return commits[0]
   return commits[Math.max(0, Math.min(commits.length - 1, index + delta))]
+}
+
+const CONTINUES: Record<string, string> = { "│": "│", "┤": "│", "├": "│", "╮": "│", "╭": "│", "┼": "│", "┬": "│" }
+
+/** The lanes that run on below a commit's row, for the file rows drawn under it. */
+export function continuingLanes(commit: Pick<GitCommitGraphItem, "graph" | "graphColors" | "parents">): {
+  text: string
+  colors: number[]
+} {
+  const chars = [...commit.graph].map((char, index) => {
+    if (index % 2 === 1) return " "
+    if (char === "●" || char === "◉") return commit.parents.length > 0 ? "│" : " "
+    return CONTINUES[char] ?? " "
+  })
+  return { text: chars.join("").trimEnd(), colors: commit.graphColors }
+}
+
+export function buildGraphRows(
+  commits: readonly GitCommitGraphItem[],
+  opts: {
+    expanded: ReadonlySet<string>
+    filesBySha: Readonly<Record<string, readonly GitFileEntry[]>>
+    loading: ReadonlySet<string>
+    collapsedDirs: ReadonlySet<string>
+  },
+): GraphRow[] {
+  const rows: GraphRow[] = []
+  for (const commit of commits) {
+    const id = `commit:${commit.sha}`
+    const files = opts.filesBySha[commit.sha]
+    const expanded = opts.expanded.has(commit.sha)
+    const loading = opts.loading.has(commit.sha)
+    rows.push({ kind: "commit", id, commit, expanded, loading })
+    if (!expanded) continue
+
+    if (!files) {
+      rows.push({ kind: "status", id: `commit-status:${commit.sha}`, commit, text: "Loading files…", parentId: id })
+    } else if (files.length === 0) {
+      rows.push({ kind: "status", id: `commit-status:${commit.sha}`, commit, text: "No changed files", parentId: id })
+    } else {
+      for (const node of buildFileTreeNodes(files, (dirPath) => opts.collapsedDirs.has(`${commit.sha}:${dirPath}`))) {
+        const parentId = node.parentDirPath ? `commit-dir:${commit.sha}:${node.parentDirPath}` : id
+        rows.push(
+          node.kind === "dir"
+            ? {
+                kind: "dir",
+                id: `commit-dir:${commit.sha}:${node.dirPath}`,
+                commit,
+                dirPath: node.dirPath,
+                name: node.name,
+                depth: node.depth + 1,
+                collapsed: node.collapsed,
+                parentId,
+              }
+            : {
+                kind: "file",
+                id: `commit-file:${commit.sha}:${node.entry.id}`,
+                commit,
+                entry: node.entry,
+                depth: node.depth + 1,
+                displayName: node.displayName,
+                parentId,
+              },
+        )
+      }
+    }
+  }
+  return rows
 }

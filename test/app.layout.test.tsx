@@ -7,7 +7,6 @@ import { getTheme, THEME_NAMES } from "../src/theme"
 import { adjacentFile, buildSidebarRows } from "../src/tree/rows"
 import { fitStatusBar, hintWidth } from "../src/tree/statusBar"
 import { terminalTitle } from "../src/hooks/useTerminalTitle"
-import { sourceHint } from "../src/tree/text"
 import type { GitFileEntry } from "../src/git/types"
 import { cleanupTestHarness, createSampleRepo, footerLine, inSection, sidebarRow, waitForUi } from "./helpers"
 
@@ -20,7 +19,7 @@ const entry = (path: string, section: GitFileEntry["section"]): GitFileEntry => 
 test("adjacentFile skips section titles and folders and stops at both ends", () => {
   const files = [entry("src/a.ts", "staged"), entry("lib/b.ts", "changes")]
   const rows = buildSidebarRows(files, {
-    mode: "working", viewMode: "tree", query: "", collapsedSections: new Set(), collapsedDirs: new Set(),
+    viewMode: "tree", query: "", collapsedSections: new Set(), collapsedDirs: new Set(),
   })
   expect(adjacentFile(rows, "staged:src/a.ts", 1)?.path).toBe("lib/b.ts")
   expect(adjacentFile(rows, "changes:lib/b.ts", -1)?.path).toBe("src/a.ts")
@@ -54,15 +53,6 @@ test("the bottom bar drops hints first, and always keeps the state", () => {
   expect(long).toMatchObject({ repo: "my-repo", branch: "main", hintCount: 2 })
   const used = "my-repo".length + "main".length + long.state.length + hints.reduce((sum, h) => sum + hintWidth(h), 0)
   expect(140 - used).toBeGreaterThanOrEqual(2 * (2 + hints.length))
-
-  // A commit name is a hint: it takes the room of the key hints too, and shows in full when it fits.
-  const subject = "67466f6 refactor(task/BRIMO300-29695-dashboard-v2-s38-integration): centralize types"
-  const asHint = fitStatusBar({ width: 140, repo: "brimod-monorepo", branch: "release/s38-3.10.0", state: subject, fixedWidth: 0, hints, stateIsHint: true })
-  expect(asHint).toMatchObject({ hintCount: 0, state: subject })
-  const tight = fitStatusBar({ width: 100, repo: "brimod-monorepo", branch: "release/s38-3.10.0", state: subject, fixedWidth: 0, hints, stateIsHint: true })
-  expect(tight.hintCount).toBe(0)
-  expect(tight.state.endsWith("…")).toBe(true)
-  expect(tight.repo.length + tight.branch.length + tight.state.length + 6).toBeLessThanOrEqual(100)
 
   // A short label shows in full.
   expect(fitStatusBar({ width: 140, repo: "r", branch: "b", state: "eeba2be second", fixedWidth: 0, hints }).state).toBe("eeba2be second")
@@ -141,14 +131,6 @@ describe("layout", () => {
       await setup.dispose()
     }
   })
-})
-
-test("the hover hint leaves out the hash, which the title already shows", () => {
-  const commit = (label: string) => ({ mode: "ref" as const, ref: "abc1234", range: "abc1234", label, kind: "commit" as const })
-  expect(sourceHint(commit("abc1234 refactor(task): centralize types"))).toBe("refactor(task): centralize types")
-  expect(sourceHint(commit("abc1234 ↔ working tree"))).toBe("abc1234 ↔ working tree")
-  expect(sourceHint({ mode: "stash", ref: "stash@{0}", oid: "x", label: "stash@{0}: On main: wip" })).toBe("stash@{0}: On main: wip")
-  expect(sourceHint({ mode: "working" })).toBeUndefined()
 })
 
 test("the terminal title is short: the app and the repository", () => {

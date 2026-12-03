@@ -7,7 +7,6 @@ import { useFileActions } from "./hooks/useFileActions"
 import { useChunkUndo } from "./hooks/useChunkUndo"
 import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
-import { sourceContext } from "./tree/text"
 import { useTerminalTitle } from "./hooks/useTerminalTitle"
 import { useLayoutControls } from "./hooks/useLayoutControls"
 import { useBranchPicker } from "./hooks/useBranchPicker"
@@ -111,7 +110,7 @@ export function App({
   const copyRelativePath = useCopyRelativePath(renderer, showToast)
   const commitGraph = useCommitGraph({
     repo, source, files: repoFiles.files, overlay, focusPane, sidebarVisible, setRepo, setHasCommits, setSource, setOverlay,
-    setFocusPane, setSidebarOverride, blurInputs, refreshFiles: repoFiles.refreshFiles,
+    setNextPreferredId: repoFiles.setNextPreferredId, setFocusPane, setSidebarOverride, blurInputs, refreshFiles: repoFiles.refreshFiles,
     reloadPatch: repoFiles.reloadPatch, copyText, showToast,
   })
 
@@ -139,9 +138,7 @@ export function App({
   })
 
   const nav = useSidebarNav({
-    files: repoFiles.files,
-    sourceMode: source.mode,
-    sourceContext: sourceContext(source),
+    files: repoFiles.workingFiles, sourceFiles: repoFiles.files, sourceMode: source.mode, setSource, setNextPreferredId: repoFiles.setNextPreferredId,
     filterQuery,
     selectedRowId,
     setSelectedRowId,
@@ -153,7 +150,7 @@ export function App({
   const working = useWorkingActions({
     repoRoot: repo.root,
     source,
-    files: repoFiles.files,
+    files: repoFiles.files, workingFiles: repoFiles.workingFiles,
     activeEntry: repoFiles.activeEntry,
     patch: repoFiles.patch,
     loadingPatch: repoFiles.loadingPatch,

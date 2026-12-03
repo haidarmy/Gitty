@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, footerOnSourceHash, inWorkingMode, isHighlighted, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, footerLine, inWorkingMode, isHighlighted, tempDirs, waitForUi } from "./helpers"
 
 afterEach(async () => {
   delete process.env.GITTY_CONFIG_PATH
@@ -118,11 +118,10 @@ for (const layout of layouts) {
         await rightClickCommit(setup, "Graph base commit")
         setup.mockInput.pressKey("w")
         const compared = await waitForUi(setup, (frame) =>
-          frame.includes(`Files in ${baseSha.slice(0, 7)}`) && frame.includes("base-value") && frame.includes("working-value"))
+          footerLine(frame).includes(`${baseSha.slice(0, 7)} ↔ working tree`) && frame.includes("base-value") && frame.includes("working-value"))
         expect(compared).not.toContain("Commit Graph")
-        expect(await footerOnSourceHash(setup)).toContain(`${baseSha.slice(0, 7)} ↔ working tree`)
         setup.mockInput.pressKey("q")
-        const returned = await waitForUi(setup, (frame) => inWorkingMode(frame) && !frame.includes("Commit Graph"))
+        const returned = await waitForUi(setup, (frame) => frame.includes("Returned to working tree") && !frame.includes("Commit Graph"))
         expect(returned).toContain("Returned to working tree")
         expect(exitCount).toBe(0)
       } finally {

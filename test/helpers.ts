@@ -78,31 +78,30 @@ export function hasState(frame: string, state: string): boolean {
 }
 
 const SECTION_NAMES: Record<string, string> = {
-  Staged: "staged", Changes: "working", Untracked: "untracked", "Merge changes": "conflict", "Files in": "changed",
+  Staged: "staged", Changes: "working", Untracked: "untracked", "Merge changes": "conflict",
 }
 
-/** The section of the selected sidebar file: staged, working, untracked, conflict, or changed (comparison or stash). */
+/** The section of the selected sidebar file: staged, working, untracked or conflict. A viewed commit or stash selects none. */
 export function activeSection(frame: string): string | undefined {
   const lines = frame.split("\n").map((line) => line.slice(0, 40))
   const row = lines.findIndex((line) => /^▌ (?!Commit)\S/.test(line))
   for (let i = row; i >= 0; i--) {
-    const title = /^[▾▸] (Staged|Changes|Untracked|Merge changes|Files in)\b/.exec(lines[i]!)
+    const title = /^[▾▸] (Staged|Changes|Untracked|Merge changes)\b/.exec(lines[i]!)
     if (title) return SECTION_NAMES[title[1]!]
   }
   return undefined
 }
 
-/** True when the selected file is in this section; "stash" means the toolbar names a stash. */
+/** True when the selected file is in this section; "stash" means the bottom bar names a stash. */
 export function inSection(frame: string, section: string): boolean {
-  // The toolbar names the stash; the bottom bar may only be showing a message about one.
-  if (section === "stash") return frame.split("\n").slice(0, 5).some((row) => row.includes("stash@{"))
+  // The bottom bar names the viewed stash.
+  if (section === "stash") return footerLine(frame).includes("stash@{")
   return activeSection(frame) === section
 }
 
 /** True in the normal working-tree mode: the selected file is in a working-tree section. */
 export function inWorkingMode(frame: string): boolean {
-  const section = activeSection(frame)
-  return section !== undefined && section !== "changed"
+  return activeSection(frame) !== undefined
 }
 
 /** Diff lines show a line number and a sign; a split view has two of them side by side. */
@@ -136,20 +135,4 @@ export function isHighlighted(setup: Awaited<ReturnType<typeof testRender>>, row
   const primary = RGBA.fromHex(getTheme("opencode", "dark").primary)
   const spans = setup.captureSpans().lines[row]?.spans ?? []
   return spans.some((span) => span.text.trim() === word && span.fg.equals(primary))
-}
-
-/** The bottom bar while the pointer is on the hash next to "Files in"; the pointer moves away after. */
-export async function footerOnSourceHash(setup: Awaited<ReturnType<typeof testRender>>): Promise<string> {
-  const lines = setup.captureCharFrame().split("\n")
-  const y = lines.findIndex((line) => /^▾ Files in /.test(line))
-  if (y < 0) return ""
-  await setup.mockMouse.moveTo(lines[y]!.indexOf("Files in") + 10, y)
-  for (let i = 0; i < 6; i++) {
-    await Bun.sleep(30)
-    await setup.renderOnce()
-  }
-  const footer = footerLine(setup.captureCharFrame())
-  await setup.mockMouse.moveTo(setup.captureCharFrame().split("\n")[0]!.length - 2, 0)
-  await setup.renderOnce()
-  return footer
 }

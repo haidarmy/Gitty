@@ -46,7 +46,7 @@ function handleGraphKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
   if (isEnter(key)) {
     key.preventDefault()
-    graph.viewSelected()
+    graph.activateSelected()
     return true
   }
   if (key.sequence === "/" && !key.ctrl && !key.meta) {
@@ -98,10 +98,32 @@ export function handleCommitGraphOverlayKey(ctx: KeyboardContext, key: KeyEvent)
 /** Sidebar graph section: its keys apply only while it has focus. */
 export function handleCommitHistoryKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   if (!ctx.commitGraph.historyOpen || ctx.focusPane !== "history" || !ctx.sidebarVisible) return false
+  const graph = ctx.commitGraph
   if (handleGraphKey(ctx, key)) return true
-  if (key.name === "left") return true
-  if (key.name === "right" || isPlain(key, "l")) {
-    ctx.setFocusPane("diff")
+  const { rows, selectedRowId } = ctx.commitGraph
+  const at = rows.findIndex((item) => item.id === selectedRowId)
+  const row = rows[at]
+  const next = rows[at + 1]
+  const parent = row && row.kind !== "commit" ? rows.find((item) => item.id === row.parentId) : undefined
+  if (key.name === "left" || key.name === "right" || isPlain(key, "l")) {
+    key.preventDefault()
+    if (!row || graph.query.trim() !== "") {
+      if (key.name !== "left") ctx.setFocusPane("diff")
+      return true
+    }
+    if (key.name === "left") {
+      if (row.kind === "commit" && row.expanded) void graph.toggleCommitExpanded(row.commit)
+      else if (row.kind === "dir" && !row.collapsed) graph.toggleCommitDir(row.commit.sha, row.dirPath)
+      else if (parent) graph.selectRow(parent)
+    } else if (row.kind === "commit") {
+      if (!row.expanded) void graph.toggleCommitExpanded(row.commit)
+      else if (next && next.commit.sha === row.commit.sha) graph.selectRow(next)
+    } else if (row.kind === "dir") {
+      if (row.collapsed) graph.toggleCommitDir(row.commit.sha, row.dirPath)
+      else if (next && "parentId" in next && next.parentId === row.id) graph.selectRow(next)
+    } else {
+      ctx.setFocusPane("diff")
+    }
     return true
   }
   return false
