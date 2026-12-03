@@ -1,6 +1,7 @@
 import type { BranchPickerApi } from "../../hooks/useBranchPicker"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
+import { ActiveDot } from "../ui/ActiveDot"
 import { PickerModal } from "./PickerModal"
 
 export interface BranchPickerModalProps {
@@ -37,7 +38,7 @@ export function BranchPickerModal({ api, termWidth, termHeight, theme, onClose }
         return (
           <>
             <text selectable={false}>
-              <span fg={selected ? theme.backgroundPanel : theme.primary}>{b.current ? "● " : "  "}</span>
+              <ActiveDot theme={theme} active={b.current} selected={selected} />
               <span fg={selected ? theme.backgroundPanel : theme.text}>
                 {truncateMiddle(b.name, Math.floor(width * 0.52))}
               </span>

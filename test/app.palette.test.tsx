@@ -208,9 +208,9 @@ describe("App TUI integration", () => {
 
       // Repo picker closes on outside click
       setup.mockInput.pressKey("R")
-      await waitForUi(setup, (f) => f.includes("Switch Repository / Submodule"))
+      await waitForUi(setup, (f) => f.includes("Switch repository or submodule"))
       await setup.mockMouse.click(1, 1, MouseButtons.LEFT)
-      await waitForUi(setup, (f) => !f.includes("Switch Repository / Submodule"))
+      await waitForUi(setup, (f) => !f.includes("Switch repository or submodule"))
 
       // Theme picker closes AND reverts live-previewed theme on outside click
       setup.mockInput.pressKey("p")

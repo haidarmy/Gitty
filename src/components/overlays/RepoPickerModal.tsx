@@ -1,6 +1,7 @@
 import type { WorkspaceRepo } from "../../git/types"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
+import { ActiveDot } from "../ui/ActiveDot"
 import { PickerModal } from "./PickerModal"
 
 export function filterWorkspaceRepos(
@@ -50,7 +51,7 @@ export function RepoPickerModal({
     <PickerModal
       title={
         <>
-          Switch Repository / Submodule ({repos.length})
+          Switch repository or submodule ({repos.length})
           {loading ? <span fg={theme.textMuted}> syncing…</span> : null}
         </>
       }
@@ -76,7 +77,7 @@ export function RepoPickerModal({
       emptyText={loading ? "Discovering submodules…" : "No matching repositories"}
       renderRow={(item, selected, width) => {
         const isActive = item.repo.root === activeRoot
-        const badge = item.kind === "root" ? "ROOT" : "SUB"
+        const badge = item.kind === "root" ? "root" : "sub"
         const fg = selected ? theme.backgroundPanel : theme.text
         const muted = selected ? theme.backgroundPanel : theme.textMuted
         const branch = truncateMiddle(`⎇ ${item.repo.branch}`, 16).padEnd(16)
@@ -84,15 +85,13 @@ export function RepoPickerModal({
           item.changedCount > 0 ? `● ${item.changedCount} changed` : "clean",
           12,
         ).padStart(12)
-        const labelWidth = Math.max(8, width - 7 - 28 - (isActive ? 9 : 0))
+        const labelWidth = Math.max(8, width - 9 - 28)
         return (
           <>
             <text selectable={false}>
-              <span fg={selected ? theme.backgroundPanel : theme.borderSubtle}>
-                {`[${badge.padEnd(4)}] `}
-              </span>
+              <ActiveDot theme={theme} active={isActive} selected={selected} />
+              <span fg={muted}>{`${badge.padEnd(5)}`}</span>
               <b fg={fg}>{truncateMiddle(item.label, labelWidth)}</b>
-              {isActive ? <span fg={muted}> (active)</span> : null}
             </text>
             <text selectable={false}>
               <span fg={muted}>{branch}</span>

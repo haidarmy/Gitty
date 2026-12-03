@@ -1,5 +1,6 @@
 import type { Theme, ThemeMode } from "../../theme"
 import { getTheme } from "../../theme"
+import { ActiveDot } from "../ui/ActiveDot"
 import { PickerModal } from "./PickerModal"
 
 export interface ThemePickerModalProps {
@@ -43,7 +44,7 @@ export function ThemePickerModal({
       maxHeight={Math.min(22, Math.max(10, termHeight - 4))}
       search={{
         value: query,
-        placeholder: "filter 34 themes (catppuccin, dracula, tokyonight...)",
+        placeholder: "filter 34 themes (catppuccin, dracula, tokyonight…)",
         onChange: onQueryChange,
       }}
       groups={[{ items: themes }]}
@@ -57,13 +58,11 @@ export function ThemePickerModal({
       renderRow={(name, selected) => {
         const swatch = getTheme(name, themeMode)
         const isSaved = name === activeThemeName
-        const muted = selected ? theme.backgroundPanel : theme.textMuted
         return (
           <>
             <text selectable={false}>
-              {selected ? <span fg={theme.backgroundPanel}>▸ </span> : <span> </span>}
+              <ActiveDot theme={theme} active={isSaved} selected={selected} />
               <span fg={selected ? theme.backgroundPanel : theme.text}>{name}</span>
-              {isSaved ? <span fg={muted}> (current)</span> : null}
             </text>
             <text selectable={false}>
               <span fg={swatch.primary}>●</span>{" "}

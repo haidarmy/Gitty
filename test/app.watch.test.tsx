@@ -71,12 +71,12 @@ describe("App TUI integration", () => {
       const pickerFrame = await waitForUi(
         setup,
         (f) =>
-          f.includes("Switch Repository / Submodule (2)") &&
-          f.includes("[SUB ] packages/sub-ui"),
+          f.includes("Switch repository or submodule (2)") &&
+          f.includes("sub  packages/sub-ui"),
       )
       const pickerLines = pickerFrame.split("\n")
-      const subY = pickerLines.findIndex((line) => line.includes("[SUB ] packages/sub-ui"))
-      const subX = pickerLines[subY]!.indexOf("[SUB ] packages/sub-ui") + 2
+      const subY = pickerLines.findIndex((line) => line.includes("sub  packages/sub-ui"))
+      const subX = pickerLines[subY]!.indexOf("sub  packages/sub-ui") + 2
       await setup.mockMouse.moveTo(subX, subY)
       await setup.renderOnce()
       setup.mockInput.pressEnter()
