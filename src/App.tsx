@@ -8,6 +8,7 @@ import { useChunkUndo } from "./hooks/useChunkUndo"
 import { useConflictResolution } from "./hooks/useConflictResolution"
 import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
 import { sourceContext } from "./tree/text"
+import { useTerminalTitle } from "./hooks/useTerminalTitle"
 import { useLayoutControls } from "./hooks/useLayoutControls"
 import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
@@ -221,6 +222,7 @@ export function App({
     setOverlay,
     showToast,
   })
+  useTerminalTitle(renderer, workspace.repoName)
 
   const stashes = useStashes({
     repoRoot: repo.root, source, files: repoFiles.files, overlay, focusPane, sidebarVisible, setSource, setOverlay,
