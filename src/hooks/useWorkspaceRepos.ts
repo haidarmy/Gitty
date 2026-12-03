@@ -1,6 +1,7 @@
 import { watch, type FSWatcher } from "node:fs"
 import { basename } from "node:path"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { resolveRepo } from "../git/exec"
 import { loadWorkspaceRepos } from "../git/workspace"
 import { shouldHandleWatchEvent } from "../git/watch"
 import type {
@@ -58,12 +59,20 @@ export function useWorkspaceRepos({
   ])
 
   const reposReqRef = useRef<Promise<void> | null>(null)
+  const repoRef = useRef(repo)
+  repoRef.current = repo
   const refreshWorkspaceRepos = useCallback(async () => {
     if (reposReqRef.current) return reposReqRef.current
     const task = (async () => {
       try {
         const loaded = await loadWorkspaceRepos(repo.root)
         setWorkspaceRepos(loaded)
+        // The branch in the bottom bar follows checkouts made here or in another terminal.
+        const latest = await resolveRepo(repo.root)
+        const current = repoRef.current
+        if (current.root === latest.root && (current.branch !== latest.branch || current.headSha !== latest.headSha)) {
+          setRepo(latest)
+        }
       } catch {
         // Keep existing workspace repo list on transient git failure
       } finally {
@@ -72,7 +81,7 @@ export function useWorkspaceRepos({
     })()
     reposReqRef.current = task
     return task
-  }, [repo.root])
+  }, [repo.root, setRepo])
 
   useEffect(() => {
     void refreshWorkspaceRepos()

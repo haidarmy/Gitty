@@ -42,6 +42,12 @@ describe("branch picker", () => {
       setup.mockInput.pressEnter()
       await waitForUi(setup, (f) => !f.includes("Switch branch") && footerLine(f).includes("feature-login"))
       expect(await branchNow(dir)).toBe("feature-login")
+
+      // The picker marks the new branch as current when reopened.
+      setup.mockInput.pressKey("B")
+      const reopened = await waitForUi(setup, (f) => f.includes("Switch branch") && f.includes("hotfix") && f.includes("●"))
+      const dotted = reopened.split("\n").find((line) => line.includes("●"))
+      expect(dotted).toContain("feature-login")
     } finally {
       await setup.dispose()
     }

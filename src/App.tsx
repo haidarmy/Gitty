@@ -229,7 +229,7 @@ export function App({
   })
 
   const branches = useBranchPicker({
-    repoRoot: repo.root, mergeState: repoFiles.mergeState, setOverlay, showToast, blurInputs,
+    repoRoot: repo.root, setOverlay, showToast, blurInputs,
     refreshFiles: repoFiles.refreshFiles, refreshWorkspaceRepos: workspace.refreshWorkspaceRepos })
 
   const pickers = usePickers({

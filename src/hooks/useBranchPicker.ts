@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { loadBranches, switchBranch } from "../git/branches"
-import type { GitBranchItem, MergeState } from "../git/types"
+import type { GitBranchItem } from "../git/types"
 import { filterBranches } from "../tree/branches"
 import type { SetOverlay, ShowToast } from "./types"
 
 export interface UseBranchPickerOptions {
   repoRoot: string
-  mergeState: MergeState | undefined
   setOverlay: SetOverlay
   showToast: ShowToast
   blurInputs: () => void
@@ -27,7 +26,6 @@ export interface BranchPickerApi {
 
 export function useBranchPicker({
   repoRoot,
-  mergeState,
   setOverlay,
   showToast,
   blurInputs,
@@ -48,13 +46,10 @@ export function useBranchPicker({
   }, [branchOptions.length, branchSelectedIndex])
 
   const openBranchPicker = useCallback(async () => {
-    if (mergeState) {
-      showToast(`Finish the ${mergeState.kind} before switching branch`, "error")
-      return
-    }
     blurInputs()
     setBranchQuery("")
     setBranchSelectedIndex(0)
+    setBranches([])
     setOverlay({ kind: "branch-picker" })
     setLoadingBranches(true)
     try {
@@ -64,7 +59,7 @@ export function useBranchPicker({
     } finally {
       setLoadingBranches(false)
     }
-  }, [blurInputs, mergeState, repoRoot, setOverlay, showToast])
+  }, [blurInputs, repoRoot, setOverlay, showToast])
 
   const handleSelectBranch = useCallback(
     async (branch: GitBranchItem) => {
