@@ -137,6 +137,7 @@ export function OverlayStack({
           termWidth={termWidth}
           termHeight={termHeight}
           theme={theme}
+          choice={overlay.choice ?? "confirm"}
           onConfirm={() => void working.handleConfirmDiscard()}
           onCancel={() => setOverlay(null)}
         />
@@ -247,6 +248,7 @@ export function OverlayStack({
           termWidth={termWidth}
           termHeight={termHeight}
           theme={theme}
+          choice={overlay.choice ?? "confirm"}
           onConfirm={() => void stashes.confirmDrop()}
           onCancel={stashes.backToStashes}
         />

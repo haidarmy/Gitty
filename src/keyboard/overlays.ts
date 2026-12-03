@@ -1,3 +1,4 @@
+import { handleDialogKey } from "./dialog"
 import {
   getChunkContextMenuItems,
   getFileContextMenuItems,
@@ -150,12 +151,8 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
   }
 
   if (overlay?.kind === "discard") {
-    key.preventDefault()
-    if (key.name === "y" || key.name === "return" || key.name === "enter") {
-      void ctx.handleConfirmDiscard()
-    } else if (key.name === "n" || key.name === "escape") {
-      setOverlay(null)
-    }
+    handleDialogKey(key, overlay.choice, (choice) => setOverlay({ ...overlay, choice }),
+      () => void ctx.handleConfirmDiscard(), () => setOverlay(null))
     return true
   }
 

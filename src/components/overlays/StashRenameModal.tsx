@@ -2,7 +2,7 @@ import type { GitStashItem } from "../../git/types"
 import type { Theme } from "../../theme"
 import { ACCENT_BORDER_CHARS } from "../ui/accentBar"
 import { DialogFrame } from "../ui/DialogFrame"
-import { KeyHint } from "../ui/KeyHint"
+import { DialogButton } from "../ui/DialogButton"
 
 export interface StashRenameModalProps {
   stash: GitStashItem
@@ -37,8 +37,8 @@ export function StashRenameModal({
       onClose={onCancel}
       actions={
         <>
-          <KeyHint theme={theme} keyName="enter" label="save" fg={theme.primary} onPress={onSubmit} />
-          <KeyHint theme={theme} keyName="esc" label="cancel" onPress={onCancel} />
+          <DialogButton theme={theme} label="Cancel" active={false} onPress={onCancel} />
+          <DialogButton theme={theme} label="Save" active onPress={onSubmit} />
         </>
       }
     >

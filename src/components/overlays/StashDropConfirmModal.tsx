@@ -1,14 +1,16 @@
 import type { GitStashItem } from "../../git/types"
+import type { DialogChoice } from "../../hooks/types"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import { DialogFrame, dialogTextWidth } from "../ui/DialogFrame"
-import { KeyHint } from "../ui/KeyHint"
+import { DialogButton } from "../ui/DialogButton"
 
 export interface StashDropConfirmModalProps {
   stash: GitStashItem
   termWidth: number
   termHeight: number
   theme: Theme
+  choice: DialogChoice
   onConfirm: () => void
   onCancel: () => void
 }
@@ -18,6 +20,7 @@ export function StashDropConfirmModal({
   termWidth,
   termHeight,
   theme,
+  choice,
   onConfirm,
   onCancel,
 }: StashDropConfirmModalProps) {
@@ -25,7 +28,6 @@ export function StashDropConfirmModal({
   return (
     <DialogFrame
       title={`Drop ${stash.ref}?`}
-      titleColor={theme.error}
       bodyRows={2}
       termWidth={termWidth}
       termHeight={termHeight}
@@ -33,8 +35,8 @@ export function StashDropConfirmModal({
       onClose={onCancel}
       actions={
         <>
-          <KeyHint theme={theme} keyName="y/enter" label="confirm" fg={theme.error} onPress={onConfirm} />
-          <KeyHint theme={theme} keyName="n/esc" label="cancel" onPress={onCancel} />
+          <DialogButton theme={theme} label="Cancel" active={choice === "cancel"} onPress={onCancel} />
+          <DialogButton theme={theme} label="Confirm" active={choice === "confirm"} onPress={onConfirm} />
         </>
       }
     >

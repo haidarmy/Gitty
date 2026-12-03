@@ -1,6 +1,9 @@
 import type { GitCommitGraphItem, GitFileEntry, GitStashItem } from "../git/types"
 import type { DiffChunk } from "../tree/types"
 
+/** Highlighted button of a yes/no dialog; Confirm until the arrows move it. */
+export type DialogChoice = "confirm" | "cancel"
+
 export type OverlayState =
   | null
   | { kind: "commit-graph" }
@@ -11,7 +14,7 @@ export type OverlayState =
       y: number
       selectedIndex: number
     }
-  | { kind: "commit-graph-confirm"; commit: GitCommitGraphItem; action: "checkout" | "cherry-pick" }
+  | { kind: "commit-graph-confirm"; commit: GitCommitGraphItem; action: "checkout" | "cherry-pick"; choice?: DialogChoice }
   | { kind: "help" }
   | { kind: "settings"; query: string; selectedIndex: number }
   | { kind: "ref-picker" }
@@ -21,8 +24,8 @@ export type OverlayState =
   | { kind: "stash-picker" }
   | { kind: "stash-menu"; stash: GitStashItem; x: number; y: number; selectedIndex: number }
   | { kind: "stash-rename"; stash: GitStashItem }
-  | { kind: "stash-drop"; stash: GitStashItem }
-  | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk }
+  | { kind: "stash-drop"; stash: GitStashItem; choice?: DialogChoice }
+  | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk; choice?: DialogChoice }
   | { kind: "context-menu"; entry: GitFileEntry; x: number; y: number; selectedIndex: number }
   | {
       kind: "stash-file-context-menu"
