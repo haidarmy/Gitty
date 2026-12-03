@@ -26,6 +26,7 @@ export type CommandId =
   | "toggle-stash-layout"
   | "compare-ref"
   | "switch-repo"
+  | "switch-branch"
   | "filter-files"
   | "refresh"
   | "open-editor"
@@ -72,6 +73,7 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "chunk-menu", section: "Source control", label: "Open chunk stage / unstage / revert menu", shortcut: "m" },
   { id: "undo-chunk", section: "Source control", label: "Undo last chunk stage or unstage", shortcut: "Cmd+z / Ctrl+z" },
   { id: "focus-commit", section: "Source control", label: "Focus commit message box", shortcut: "C" },
+  { id: "switch-branch", section: "Source control", label: "Switch branch", shortcut: "B" },
   { id: "compare-ref", section: "Source control", label: "Compare working tree, branch, or commit", shortcut: "c" },
   { id: "commit-graph", section: "Source control", label: "Open or close commit graph", shortcut: "Ctrl+G" },
   { id: "stashes", section: "Source control", label: "Open or close stashes", shortcut: "z" },

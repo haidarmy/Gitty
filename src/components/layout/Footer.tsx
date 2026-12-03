@@ -27,6 +27,7 @@ export interface FooterProps {
   hoverBack?: boolean
   focusPane: FocusPane
   onOpenRepoPicker: () => void
+  onOpenBranchPicker: () => void
   onOpenCommandPalette: () => void
   onOpenStashPicker: () => void
   sidebarVisible: boolean
@@ -93,7 +94,7 @@ export function Footer(props: FooterProps) {
         {fit.repo ? (
           <TextButton theme={theme} fg={theme.text} onPress={props.onOpenRepoPicker}>{fit.repo}</TextButton>
         ) : null}
-        {fit.branch ? <text selectable={false} flexShrink={0} wrapMode="none" fg={theme.textMuted}>{fit.branch}</text> : null}
+        {fit.branch ? <TextButton theme={theme} onPress={props.onOpenBranchPicker}>{fit.branch}</TextButton> : null}
         {fit.state ? (
           <text selectable={false} flexShrink={0} wrapMode="none" fg={merging ? theme.error : theme.text}>
             {fit.state}

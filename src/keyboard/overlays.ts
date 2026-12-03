@@ -213,6 +213,32 @@ export function handleOverlayKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     return true
   }
 
+  if (overlay?.kind === "branch-picker") {
+    const { branches } = ctx
+    if (key.name === "escape") {
+      key.preventDefault()
+      setOverlay(null)
+      return true
+    }
+    if (key.name === "up") {
+      key.preventDefault()
+      branches.setBranchSelectedIndex((idx) => Math.max(0, idx - 1))
+      return true
+    }
+    if (key.name === "down") {
+      key.preventDefault()
+      branches.setBranchSelectedIndex((idx) => Math.min(Math.max(0, branches.branchOptions.length - 1), idx + 1))
+      return true
+    }
+    if (key.name === "return" || key.name === "enter") {
+      key.preventDefault()
+      const chosen = branches.branchOptions[branches.branchSelectedIndex]
+      if (chosen) void branches.handleSelectBranch(chosen)
+      return true
+    }
+    return true
+  }
+
   if (overlay?.kind === "repo-picker") {
     if (key.name === "escape") {
       key.preventDefault()

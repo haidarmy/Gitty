@@ -5,6 +5,8 @@ import { CommandPaletteModal } from "../overlays/CommandPalette"
 import type { CommandItem } from "../overlays/CommandPalette"
 import { ChunkContextMenu, FileContextMenu, StashFileContextMenu } from "../overlays/ContextMenu"
 import { DiscardConfirmModal } from "../overlays/DiscardConfirmModal"
+import { BranchPickerModal } from "../overlays/BranchPickerModal"
+import type { BranchPickerApi } from "../../hooks/useBranchPicker"
 import { RefPickerModal } from "../overlays/RefPickerModal"
 import { RepoPickerModal } from "../overlays/RepoPickerModal"
 import { ThemePickerModal } from "../overlays/ThemePickerModal"
@@ -33,6 +35,7 @@ export interface OverlayStackProps {
   working: WorkingActionsApi
   workspace: WorkspaceReposApi
   stashes: StashesApi
+  branches: BranchPickerApi
   commitGraph: CommitGraphApi
   settingValues: SettingValues
 }
@@ -49,6 +52,7 @@ export function OverlayStack({
   working,
   workspace,
   stashes,
+  branches,
   commitGraph,
   settingValues,
 }: OverlayStackProps) {
@@ -152,6 +156,11 @@ export function OverlayStack({
           onHoverIndex={pickers.setRefSelectedIndex}
           onClose={() => setOverlay(null)}
         />
+      ) : null}
+
+      {overlay?.kind === "branch-picker" ? (
+        <BranchPickerModal api={branches} termWidth={termWidth} termHeight={termHeight} theme={theme}
+          onClose={() => setOverlay(null)} />
       ) : null}
 
       {overlay?.kind === "repo-picker" ? (

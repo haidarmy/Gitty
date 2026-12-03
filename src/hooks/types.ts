@@ -16,6 +16,7 @@ export type OverlayState =
   | { kind: "settings"; query: string; selectedIndex: number }
   | { kind: "ref-picker" }
   | { kind: "repo-picker" }
+  | { kind: "branch-picker" }
   | { kind: "theme-picker"; previousTheme: string }
   | { kind: "stash-picker" }
   | { kind: "stash-menu"; stash: GitStashItem; x: number; y: number; selectedIndex: number }

@@ -57,6 +57,7 @@ bun run dev [path] [--ref <ref>]
 | `f` | Global | Reveal active file in Finder (`open -g -R`), Explorer, or default file manager |
 | `C` (`Shift+c`) | Working mode | Focus commit message box (`Enter` or click `✓ Commit`) |
 | `/` | Global | Open live file filter input |
+| `B` | Global | Switch branch (picker; also click the branch in the bottom bar) |
 | `c` | Global | Open branch / commit ref comparison picker |
 | `Ctrl+g` | Global | Open or close commit graph |
 | `Enter` | Commit graph | View what the selected commit changed |

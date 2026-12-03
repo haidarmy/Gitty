@@ -78,7 +78,7 @@ describe("App TUI integration", () => {
       const r0x = paletteLines[r0y]!.indexOf("Move selection or scroll down") + 2
       await setup.mockMouse.moveTo(r0x, r0y)
       await setup.renderOnce()
-      for (let step = 0; step < 22; step++) {
+      for (let step = 0; step < 23; step++) {
          setup.mockInput.pressArrow("down")
        }
       await waitForUi(
@@ -90,7 +90,7 @@ describe("App TUI integration", () => {
       const afterJitter = setup.captureCharFrame()
       expect(afterJitter).toContain("Refresh git status and patch")
       expect(afterJitter).not.toContain("Move selection or scroll down")
-      for (let step = 0; step < 22; step++) {
+      for (let step = 0; step < 23; step++) {
          setup.mockInput.pressArrow("up")
        }
       await waitForUi(

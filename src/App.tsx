@@ -10,6 +10,7 @@ import { useKeyboardRouting } from "./hooks/useKeyboardRouting"
 import { sourceContext } from "./tree/text"
 import { useTerminalTitle } from "./hooks/useTerminalTitle"
 import { useLayoutControls } from "./hooks/useLayoutControls"
+import { useBranchPicker } from "./hooks/useBranchPicker"
 import { usePickers } from "./hooks/usePickers"
 import { useRepoFiles } from "./hooks/useRepoFiles"
 import { useSidebarNav } from "./hooks/useSidebarNav"
@@ -230,6 +231,10 @@ export function App({
     reloadPatch: repoFiles.reloadPatch, showToast,
   })
 
+  const branches = useBranchPicker({
+    repoRoot: repo.root, mergeState: repoFiles.mergeState, setOverlay, showToast, blurInputs,
+    refreshFiles: repoFiles.refreshFiles, refreshWorkspaceRepos: workspace.refreshWorkspaceRepos })
+
   const pickers = usePickers({
     renderer, initialTheme, initialThemeName, repoRoot: repo.root, sourceMode: source.mode,
     setSource, displayWorkspaceRepos: workspace.displayWorkspaceRepos,
@@ -246,7 +251,7 @@ export function App({
     openCommitGraph: commitGraph.toggleCommitGraph, openPanels: openPanels(commitGraph.historyOpen, stashes.panelOpen),
     toggleCommitGraphLayout: commitGraph.toggleLayout, toggleStashLayout: stashes.toggleStashLayout,
     openStashPicker: stashes.openStashPicker,
-    quitStashMode: stashes.quitStashMode,
+    quitStashMode: stashes.quitStashMode, openBranchPicker: branches.openBranchPicker,
   })
 
   activeEntryRef.current = repoFiles.activeEntry
@@ -268,6 +273,7 @@ export function App({
       pickers,
       workspace,
       stashes,
+      branches,
       conflict,
       diffScrollRef,
       commitGraph,
@@ -277,7 +283,7 @@ export function App({
   return (
     <AppView
       repoFiles={repoFiles} nav={nav} working={working} pickers={pickers} workspace={workspace} conflict={conflict}
-      stashes={stashes} repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
+      stashes={stashes} branches={branches} repo={repo} source={source} toast={toast} diffView={diffView} canSplit={canSplit}
       wrapMode={wrapMode} sidebarVisible={sidebarVisible} sidebarResize={sidebarResize}
       selectedRowId={selectedRowId} filterOpen={filterOpen} filterQuery={filterQuery}
       focusPane={focusPane} overlay={overlay} setOverlay={setOverlay}
