@@ -6,6 +6,7 @@ import { execGit } from "../src/git/exec"
 import { getTheme, THEME_NAMES } from "../src/theme"
 import { adjacentFile, buildSidebarRows } from "../src/tree/rows"
 import { fitStatusBar, hintWidth } from "../src/tree/statusBar"
+import { terminalTitle } from "../src/hooks/useTerminalTitle"
 import { sourceHint } from "../src/tree/text"
 import type { GitFileEntry } from "../src/git/types"
 import { cleanupTestHarness, createSampleRepo, footerLine, inSection, sidebarRow, waitForUi } from "./helpers"
@@ -148,4 +149,9 @@ test("the hover hint leaves out the hash, which the title already shows", () => 
   expect(sourceHint(commit("abc1234 ↔ working tree"))).toBe("abc1234 ↔ working tree")
   expect(sourceHint({ mode: "stash", ref: "stash@{0}", oid: "x", label: "stash@{0}: On main: wip" })).toBe("stash@{0}: On main: wip")
   expect(sourceHint({ mode: "working" })).toBeUndefined()
+})
+
+test("the terminal title is short: the app and the repository", () => {
+  expect(terminalTitle("brimod-monorepo/android")).toBe("Gitty · brimod-monorepo/android")
+  expect(terminalTitle("")).toBe("Gitty")
 })
