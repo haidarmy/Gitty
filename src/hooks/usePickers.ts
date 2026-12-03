@@ -73,6 +73,7 @@ export interface UsePickersOptions {
   conflict: ConflictResolutionApi
   openStashPicker: () => Promise<void>
   quitStashMode: () => void
+  openBranchPicker: () => Promise<void>
   openCommitGraph: () => void
   toggleCommitGraphLayout: () => void
   openPanels: readonly FocusPane[]
@@ -164,7 +165,7 @@ export function usePickers({
   conflict,
   openStashPicker,
   openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout,
-  quitStashMode,
+  quitStashMode, openBranchPicker,
 }: UsePickersOptions): PickersApi {
   const savedConfig = useMemo(() => loadUserConfig(), [])
   const [themeName, setThemeName] = useState<string>(
@@ -336,14 +337,14 @@ export function usePickers({
       toggleWrapMode, toggleDiffView, toggleSidebar, activeEntry, handleToggleStage,
       handleStageAll, handleUnstageAll, sourceMode, showToast, hunkCount, patchTruncated,
       handleOpenChunkMenu, handleUndoChunk, focusCommit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
+      openThemePicker, openStashPicker, openBranchPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, handleRefresh, setSidebarOverride, setFilterOpen, toggleThemeMode,
       toggleNerdIcons, conflict, onExit, handleOpenEditor, handleRevealFile,
     }),
     [
       activeEntry, conflict, diffScrollRef, focusCommit, focusPane, handleOpenChunkMenu,
       handleRefresh, handleStageAll, handleToggleStage, handleUndoChunk, handleUnstageAll,
       hunkCount, jumpHunk, moveSidebarSelection, onExit, openRefPicker, openRepoPicker,
-      openThemePicker, openStashPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
+      openThemePicker, openStashPicker, openBranchPicker, quitStashMode, openCommitGraph, toggleCommitGraphLayout, openPanels, toggleStashLayout, patchTruncated, setFilterOpen, setFocusPane, setOverlay,
       setSidebarOverride, showToast, sidebarVisible, sidebarWidth, sourceMode, termHeight,
       termWidth, toggleDiffView, toggleNerdIcons, toggleSidebar, toggleThemeMode,
       toggleViewMode, toggleWrapMode, handleOpenEditor, handleRevealFile,

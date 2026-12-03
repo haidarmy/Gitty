@@ -33,6 +33,7 @@ export interface ExecuteCommandContext {
   handleUndoChunk: () => Promise<void>
   focusCommit: () => void
   openRefPicker: () => Promise<void>
+  openBranchPicker: () => Promise<void>
   openStashPicker: () => Promise<void>
   quitStashMode: () => void
   openRepoPicker: () => Promise<void>
@@ -138,6 +139,9 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "toggle-commit-graph-layout":
       ctx.toggleCommitGraphLayout()
+      return
+    case "switch-branch":
+      void ctx.openBranchPicker()
       return
     case "compare-ref":
       void ctx.openRefPicker()

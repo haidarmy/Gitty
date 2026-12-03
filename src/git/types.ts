@@ -56,6 +56,14 @@ export interface GitRefItem {
   detail: string
 }
 
+export interface GitBranchItem {
+  /** Short name: `main` for a local branch, `origin/main` for a remote one. */
+  name: string
+  remote: boolean
+  current: boolean
+  detail: string
+}
+
 export interface GitCommitGraphItem {
   sha: string
   parents: string[]

@@ -2,6 +2,7 @@ import type { ScrollBoxRenderable } from "@opentui/core"
 import type { RefObject } from "react"
 import type { DiffSource } from "../git/types"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
+import type { BranchPickerApi } from "../hooks/useBranchPicker"
 import type { ChunkUndoApi } from "../hooks/useChunkUndo"
 import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
 import type { PickersApi } from "../hooks/usePickers"
@@ -50,12 +51,13 @@ export interface KeyboardContextInputs {
   workspace: WorkspaceReposApi
   conflict: ConflictResolutionApi
   stashes: StashesApi
+  branches: BranchPickerApi
   commitGraph: KeyboardContext["commitGraph"]
   diffScrollRef: RefObject<ScrollBoxRenderable | null>
 }
 
 export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardContext {
-  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace, stashes, commitGraph } = inputs
+  const { app, repoFiles, nav, working, chunkUndo, pickers, workspace, stashes, branches, commitGraph } = inputs
   return {
     onExit: app.onExit,
     overlay: app.overlay,
@@ -103,6 +105,7 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     commitFocused: app.commitFocused,
     commitGraph,
     stashes,
+    branches,
     openCommandPalette: pickers.openCommandPalette,
     openThemePicker: pickers.openThemePicker,
     openRefPicker: pickers.openRefPicker,

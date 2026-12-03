@@ -8,6 +8,7 @@ import type { SidebarRow } from "../tree/types"
 import type { ThemeMode } from "../theme"
 import type { OverlayState, SetOverlay, ShowToast } from "../hooks/types"
 import type { ConflictResolutionApi } from "../hooks/useConflictResolution"
+import type { BranchPickerApi } from "../hooks/useBranchPicker"
 import type { StashesApi } from "../hooks/useStashes"
 import type { CommitGraphApi } from "../hooks/useCommitGraph"
 
@@ -90,6 +91,7 @@ export interface KeyboardContext {
   focusCommit: () => void
   handleRefresh: () => Promise<void>
   stashes: StashesApi
+  branches: BranchPickerApi
   conflict: ConflictResolutionApi
   commitGraph: CommitGraphApi
 }

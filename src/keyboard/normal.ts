@@ -103,6 +103,11 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
     return true
   }
 
+  if (isShift(key, "b")) {
+    void ctx.branches.openBranchPicker()
+    return true
+  }
+
   if (isShift(key, "r")) {
     void ctx.openRepoPicker()
     return true

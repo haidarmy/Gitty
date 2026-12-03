@@ -14,6 +14,7 @@ import type { StashesApi } from "../../hooks/useStashes"
 import type { FocusPane } from "../../keyboard/types"
 import { COLLAPSED_HEIGHT, footerRows, GRAPH_MIN_HEIGHT, isCompactHeight, useGraphResize } from "../../hooks/useGraphResize"
 import { computePatchStats } from "../../tree/text"
+import type { BranchPickerApi } from "../../hooks/useBranchPicker"
 import { Footer } from "./Footer"
 import { MainWorkspace } from "./MainWorkspace"
 import { OverlayStack } from "./OverlayStack"
@@ -25,6 +26,7 @@ export interface AppViewProps {
   pickers: PickersApi
   workspace: WorkspaceReposApi
   stashes: StashesApi
+  branches: BranchPickerApi
   commitGraph: CommitGraphApi
   conflict: ConflictResolutionApi
   repo: RepoContext
@@ -68,6 +70,7 @@ export function AppView({
   workspace,
   repo,
   stashes,
+  branches,
   conflict,
   commitGraph,
   source,
@@ -206,6 +209,7 @@ export function AppView({
         hoverBack={hoverBack}
         focusPane={focusPane}
         onOpenRepoPicker={() => void pickers.openRepoPicker()}
+        onOpenBranchPicker={() => void branches.openBranchPicker()}
         onOpenCommandPalette={pickers.openCommandPalette}
         onExit={onExit}
         onOpenStashPicker={stashes.openStashPicker}
@@ -226,6 +230,7 @@ export function AppView({
         working={working}
         workspace={workspace}
         stashes={stashes}
+        branches={branches}
         commitGraph={commitGraph}
         settingValues={{
           themeName: pickers.themeName,
