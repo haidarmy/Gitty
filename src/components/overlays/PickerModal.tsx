@@ -225,7 +225,7 @@ export function PickerModal<T>({
                 >
                   {group.title ? (
                     <box height={1} flexShrink={0} paddingLeft={paddingX} paddingRight={paddingX}>
-                      <text selectable={false} fg={theme.secondary}>
+                      <text selectable={false} fg={theme.accent}>
                         <b>{group.title}</b>
                       </text>
                     </box>
