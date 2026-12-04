@@ -1,8 +1,7 @@
 import type { GitStashItem } from "../../git/types"
 import type { StashActionId, StashActionItem } from "../../hooks/useStashes"
 import type { Theme } from "../../theme"
-import { truncateMiddle } from "../../tree/text"
-import { PickerModal } from "./PickerModal"
+import { ActionMenu } from "./ActionMenu"
 
 export interface StashContextMenuProps {
   stash: GitStashItem
@@ -19,48 +18,14 @@ export interface StashContextMenuProps {
 }
 
 /** Right-click menu for one stash, the same popup as the file and commit graph menus. */
-export function StashContextMenu({
-  stash,
-  actions,
-  x,
-  y,
-  selectedIndex,
-  termWidth,
-  termHeight,
-  theme,
-  onHoverIndex,
-  onSelectAction,
-  onClose,
-}: StashContextMenuProps) {
-  const maxWidth = Math.max(1, Math.min(36, termWidth - 2))
-
+export function StashContextMenu({ stash, actions, ...rest }: StashContextMenuProps) {
   return (
-    <PickerModal
-      title={<span fg={theme.textMuted}>{stash.ref}</span>}
-      theme={theme}
-      termWidth={termWidth}
-      termHeight={termHeight}
-      minWidth={Math.min(26, maxWidth)}
-      maxWidth={maxWidth}
-      paddingX={1}
-      anchor={{ x, y }}
-      groups={[{ items: actions }]}
-      idOf={(item) => item.id}
+    <ActionMenu
+      title={stash.ref}
+      hint={<text selectable={false} wrapMode="none" fg={rest.theme.textMuted}>{stash.relTime}</text>}
+      items={actions}
       rowIdPrefix="stash-action:"
-      selectedIndex={selectedIndex}
-      onHoverIndex={onHoverIndex}
-      onSelect={(item) => onSelectAction(item.id)}
-      onClose={onClose}
-      emptyText="No actions"
-      selectedBg="active"
-      renderRow={(item, selected, width) => (
-        <>
-          <text selectable={false} fg={item.destructive ? theme.error : selected ? theme.primary : theme.text}>
-            {truncateMiddle(item.label, Math.max(0, width - 4))}
-          </text>
-          <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>
-        </>
-      )}
+      {...rest}
     />
   )
 }

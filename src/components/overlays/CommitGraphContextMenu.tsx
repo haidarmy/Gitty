@@ -1,8 +1,7 @@
 import type { GitCommitGraphItem } from "../../git/types"
 import type { Theme } from "../../theme"
 import { COMMIT_GRAPH_ACTIONS, type CommitGraphAction } from "../../tree/commitGraph"
-import { truncateMiddle } from "../../tree/text"
-import { PickerModal } from "./PickerModal"
+import { ActionMenu } from "./ActionMenu"
 
 export interface CommitGraphContextMenuProps {
   commit: GitCommitGraphItem
@@ -17,47 +16,15 @@ export interface CommitGraphContextMenuProps {
   onClose: () => void
 }
 
-export function CommitGraphContextMenu({
-  commit,
-  x,
-  y,
-  selectedIndex,
-  termWidth,
-  termHeight,
-  theme,
-  onHoverIndex,
-  onSelectAction,
-  onClose,
-}: CommitGraphContextMenuProps) {
-  const maxWidth = Math.max(1, Math.min(36, termWidth - 2))
-
+/** Right-click menu for one commit in the graph. */
+export function CommitGraphContextMenu({ commit, ...rest }: CommitGraphContextMenuProps) {
   return (
-    <PickerModal
-      title={<span fg={theme.textMuted}>Commit {commit.sha.slice(0, 7)}</span>}
-      theme={theme}
-      termWidth={termWidth}
-      termHeight={termHeight}
-      minWidth={Math.min(26, maxWidth)}
-      maxWidth={maxWidth}
-      paddingX={1}
-      anchor={{ x, y }}
-      groups={[{ items: COMMIT_GRAPH_ACTIONS }]}
-      idOf={(item) => item.id}
+    <ActionMenu
+      title={`Commit ${commit.sha.slice(0, 7)}`}
+      hint={<text selectable={false} wrapMode="none" fg={rest.theme.textMuted}>{commit.relativeDate}</text>}
+      items={COMMIT_GRAPH_ACTIONS}
       rowIdPrefix="commit-graph-action:"
-      selectedIndex={selectedIndex}
-      onHoverIndex={onHoverIndex}
-      onSelect={(item) => onSelectAction(item.id)}
-      onClose={onClose}
-      emptyText="No actions"
-      selectedBg="active"
-      renderRow={(item, selected, width) => (
-        <>
-          <text selectable={false} fg={selected ? theme.primary : theme.text}>
-            {truncateMiddle(item.label, Math.max(0, width - 4))}
-          </text>
-          <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>
-        </>
-      )}
+      {...rest}
     />
   )
 }

@@ -1,22 +1,18 @@
 import type { GitCommitGraphItem, GitFileEntry } from "../git/types"
 import { buildFileTreeNodes } from "./rows"
-import type { GraphRow } from "./types"
+import type { ActionMenuItem, GraphRow } from "./types"
 
 export type CommitGraphAction = "checkout" | "cherry-pick" | "compare-working" | "copy-hash" | "copy-message"
 export type CommitGraphLayout = "sidebar" | "modal"
 
-export interface CommitGraphActionItem {
-  id: CommitGraphAction
-  label: string
-  shortcut: string
-}
+export type CommitGraphActionItem = ActionMenuItem<CommitGraphAction>
 
 export const COMMIT_GRAPH_ACTIONS: readonly CommitGraphActionItem[] = [
-  { id: "checkout", label: "Checkout (detached)", shortcut: "d" },
-  { id: "cherry-pick", label: "Cherry pick", shortcut: "p" },
-  { id: "compare-working", label: "Compare with working tree", shortcut: "w" },
-  { id: "copy-hash", label: "Copy commit hash", shortcut: "h" },
-  { id: "copy-message", label: "Copy commit message", shortcut: "m" },
+  { id: "checkout", label: "Checkout (detached)", shortcut: "d", icon: "⤳", group: 0 },
+  { id: "cherry-pick", label: "Cherry pick", shortcut: "p", icon: "⊕", group: 0 },
+  { id: "compare-working", label: "Compare with working tree", shortcut: "w", icon: "⇄", group: 1 },
+  { id: "copy-hash", label: "Copy commit hash", shortcut: "h", icon: "⧉", group: 2 },
+  { id: "copy-message", label: "Copy commit message", shortcut: "m", icon: "⧉", group: 2 },
 ]
 
 /** Actions that move HEAD or create commits; they only run from the confirm modal. */

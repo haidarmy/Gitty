@@ -41,6 +41,8 @@ export interface PickerModalProps<T> {
   /** Called while scrolled near the bottom, for paged lists. */
   onReachEnd?: () => void
   selectedBg?: "primary" | "active"
+  /** Thin rules under the header and between groups, instead of blank rows. */
+  dividers?: boolean
   renderRow: (item: T, selected: boolean, width: number) => ReactNode
 }
 
@@ -72,6 +74,7 @@ export function PickerModal<T>({
   onClose,
   emptyText,
   selectedBg = "primary",
+  dividers = false,
   renderRow,
   footer,
   onReachEnd,
@@ -87,7 +90,7 @@ export function PickerModal<T>({
   const selectedItem = flat[selectedIndex]
   const contentRows =
     groups.reduce((sum, group) => sum + group.items.length + (group.title ? 1 : 0), 0) +
-    Math.max(0, groups.filter((group) => group.title).length - 1)
+    Math.max(0, (dividers ? groups : groups.filter((group) => group.title)).length - 1)
 
   const prevIndexRef = useRef<number | null>(null)
   const prevListRef = useRef<{ selected?: string; first?: string; length: number }>({ length: 0 })
@@ -195,7 +198,7 @@ export function PickerModal<T>({
           )}
         </box>
 
-        <box height={1} flexShrink={0} />
+        {dividers ? <Divider theme={theme} paddingX={paddingX} /> : <box height={1} flexShrink={0} />}
 
         {search ? (
           <PickerSearchRow
@@ -221,8 +224,9 @@ export function PickerModal<T>({
                   key={group.title ?? `group-${groupIdx}`}
                   flexDirection="column"
                   flexShrink={0}
-                  marginTop={groupIdx > 0 ? 1 : 0}
+                  marginTop={groupIdx > 0 && !dividers ? 1 : 0}
                 >
+                  {groupIdx > 0 && dividers ? <Divider theme={theme} paddingX={paddingX} /> : null}
                   {group.title ? (
                     <box height={1} flexShrink={0} paddingLeft={paddingX} paddingRight={paddingX}>
                       <text selectable={false} fg={theme.accent}>
@@ -274,5 +278,13 @@ export function PickerModal<T>({
         {footer ? <box height={1} flexShrink={0} paddingLeft={paddingX}>{footer}</box> : null}
       </box>
     </>
+  )
+}
+
+function Divider({ theme, paddingX }: { theme: Theme; paddingX: number }) {
+  return (
+    <box height={1} flexShrink={0} paddingLeft={paddingX} paddingRight={paddingX} overflow="hidden">
+      <text selectable={false} wrapMode="none" fg={theme.borderSubtle}>{"─".repeat(200)}</text>
+    </box>
   )
 }

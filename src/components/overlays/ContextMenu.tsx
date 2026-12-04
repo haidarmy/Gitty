@@ -1,9 +1,9 @@
 import { basename } from "node:path"
 import type { GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
-import { truncateMiddle } from "../../tree/text"
-import type { DiffChunk } from "../../tree/types"
-import { PickerModal } from "./PickerModal"
+import type { ActionMenuItem, DiffChunk } from "../../tree/types"
+import { statusColor } from "../sidebar/colors"
+import { ActionMenu } from "./ActionMenu"
 
 export type FileContextMenuActionId =
   | "stage"
@@ -16,12 +16,6 @@ export type FileContextMenuActionId =
   | "accept-incoming"
 export type ChunkContextMenuActionId = "stage" | "unstage" | "discard" | "open-editor" | "reveal"
 export type StashFileContextMenuActionId = "apply-file" | "copy-relative-path"
-export interface ContextMenuItem<T extends string = FileContextMenuActionId> {
-  id: T
-  label: string
-  shortcut: string
-  danger: boolean
-}
 
 export function getRevealLabel(platform: NodeJS.Platform = process.platform): string {
   if (platform === "darwin") return "Reveal in Finder"
@@ -29,142 +23,89 @@ export function getRevealLabel(platform: NodeJS.Platform = process.platform): st
   return "Reveal in File Manager"
 }
 
-export function getStashFileContextMenuItems(): ContextMenuItem<StashFileContextMenuActionId>[] {
+const COPY_PATH = { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", icon: "⧉", group: 1 } as const
+
+export function getStashFileContextMenuItems(): ActionMenuItem<StashFileContextMenuActionId>[] {
   return [
-    { id: "apply-file", label: "Apply file changes", shortcut: "a", danger: false },
-    { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
+    { id: "apply-file", label: "Apply file changes", shortcut: "a", icon: "⤒", group: 0 },
+    COPY_PATH,
   ]
 }
 
-
-function commonFileActions(): ContextMenuItem<ChunkContextMenuActionId>[] {
+function commonFileActions(): ActionMenuItem<ChunkContextMenuActionId>[] {
   return [
-    { id: "open-editor", label: "Open in editor", shortcut: "e", danger: false },
-    { id: "reveal", label: getRevealLabel(), shortcut: "f", danger: false },
+    { id: "open-editor", label: "Open in editor", shortcut: "e", icon: "↗", group: 1 },
+    { id: "reveal", label: getRevealLabel(), shortcut: "f", icon: "⌕", group: 1 },
   ]
 }
 
-export function getFileContextMenuItems(entry: GitFileEntry): ContextMenuItem[] {
+/** Git actions, then file actions, then the destructive one last. */
+export function getFileContextMenuItems(entry: GitFileEntry): ActionMenuItem<FileContextMenuActionId>[] {
   if (entry.section === "conflicts") {
     return [
-      { id: "accept-current", label: "Accept all current", shortcut: "1", danger: false },
-      { id: "accept-incoming", label: "Accept all incoming", shortcut: "2", danger: false },
-      { id: "stage", label: "Mark resolved (Stage)", shortcut: "s", danger: false },
-      { id: "discard", label: "Reset conflict Markers…", shortcut: "x", danger: true },
-      { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
+      { id: "accept-current", label: "Accept all current", shortcut: "1", group: 0, icon: "⇠" },
+      { id: "accept-incoming", label: "Accept all incoming", shortcut: "2", group: 0, icon: "⇢" },
+      { id: "stage", label: "Mark resolved", shortcut: "s", group: 0, icon: "✓" },
+      COPY_PATH,
       ...commonFileActions(),
+      { id: "discard", label: "Reset conflict markers…", shortcut: "x", danger: true, group: 2, icon: "↺" },
     ]
   }
   if (entry.section === "staged") {
     return [
-      { id: "unstage", label: "Unstage changes", shortcut: "s", danger: false },
-      { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
+      { id: "unstage", label: "Unstage changes", shortcut: "s", group: 0, icon: "−" },
+      COPY_PATH,
       ...commonFileActions(),
     ]
   }
+  const untracked = entry.section === "untracked"
   return [
-    {
-      id: "stage",
-      label: entry.section === "untracked" ? "Stage File" : "Stage Changes",
-      shortcut: "s",
-      danger: false,
-    },
+    { id: "stage", label: untracked ? "Stage file" : "Stage changes", shortcut: "s", group: 0, icon: "+" },
+    COPY_PATH,
+    ...commonFileActions(),
     {
       id: "discard",
-      label: entry.section === "untracked" ? "Delete File..." : "Discard Changes...",
+      label: untracked ? "Delete file…" : "Discard changes…",
       shortcut: "x",
       danger: true,
+      group: 2,
+      icon: untracked ? "✕" : "↺",
     },
-    { id: "copy-relative-path", label: "Copy relative path", shortcut: "c", danger: false },
-    ...commonFileActions(),
   ]
 }
 
 export function getChunkContextMenuItems(
   entry: GitFileEntry,
-): ContextMenuItem<ChunkContextMenuActionId>[] {
+): ActionMenuItem<ChunkContextMenuActionId>[] {
   if (entry.section === "staged") {
     return [
-      { id: "unstage", label: "Unstage chunk", shortcut: "s", danger: false },
+      { id: "unstage", label: "Unstage chunk", shortcut: "s", group: 0, icon: "−" },
       ...commonFileActions(),
     ]
   }
+  const untracked = entry.section === "untracked"
   return [
-    {
-      id: "stage",
-      label: entry.section === "untracked" ? "Stage File" : "Stage Chunk",
-      shortcut: "s",
-      danger: false,
-    },
+    { id: "stage", label: untracked ? "Stage file" : "Stage chunk", shortcut: "s", group: 0, icon: "+" },
+    ...commonFileActions(),
     {
       id: "discard",
-      label: entry.section === "untracked" ? "Delete File..." : "Revert Chunk...",
+      label: untracked ? "Delete file…" : "Revert chunk…",
       shortcut: "x",
       danger: true,
+      group: 2,
+      icon: untracked ? "✕" : "↺",
     },
-    ...commonFileActions(),
   ]
 }
 
-interface ContextMenuBoxProps<T extends string> {
-  title: string
-  items: readonly ContextMenuItem<T>[]
-  x: number
-  y: number
-  selectedIndex: number
-  termWidth: number
-  termHeight: number
-  theme: Theme
-  onHoverIndex: (index: number) => void
-  onSelectAction: (action: T) => void
-  onClose: () => void
-}
-
-function ContextMenuBox<T extends string>({
-  title,
-  items,
-  x,
-  y,
-  selectedIndex,
-  termWidth,
-  termHeight,
-  theme,
-  onHoverIndex,
-  onSelectAction,
-  onClose,
-}: ContextMenuBoxProps<T>) {
+function FileHint({ entry, theme }: { entry: GitFileEntry; theme: Theme }) {
+  const { additions, deletions, binary, status } = entry
   return (
-    <PickerModal
-      title={<span fg={theme.textMuted}>{truncateMiddle(title, 32)}</span>}
-      theme={theme}
-      termWidth={termWidth}
-      termHeight={termHeight}
-      minWidth={26}
-      maxWidth={36}
-      paddingX={1}
-      anchor={{ x, y }}
-      backdrop={true}
-      groups={[{ items }]}
-      idOf={(item) => item.id}
-      rowIdPrefix="ctx:"
-      selectedIndex={selectedIndex}
-      onHoverIndex={onHoverIndex}
-      onSelect={(item) => onSelectAction(item.id)}
-      onClose={onClose}
-      emptyText="No actions"
-      selectedBg="active"
-      renderRow={(item, selected) => (
-        <>
-          <text
-            selectable={false}
-            fg={item.danger ? theme.error : selected ? theme.primary : theme.text}
-          >
-            {selected ? `▸ ${item.label}` : `  ${item.label}`}
-          </text>
-          <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>
-        </>
-      )}
-    />
+    <text selectable={false} wrapMode="none">
+      {!binary && additions > 0 ? <span fg={theme.diffAdded}>{`+${additions} `}</span> : null}
+      {!binary && deletions > 0 ? <span fg={theme.diffRemoved}>{`-${deletions} `}</span> : null}
+      <b fg={statusColor(status, theme)}>{` ${status}`}</b>
+    </text>
   )
 }
 
@@ -183,8 +124,9 @@ export interface FileContextMenuProps {
 
 export function FileContextMenu({ entry, ...rest }: FileContextMenuProps) {
   return (
-    <ContextMenuBox
+    <ActionMenu
       title={basename(entry.path)}
+      hint={<FileHint entry={entry} theme={rest.theme} />}
       items={getFileContextMenuItems(entry)}
       {...rest}
     />
@@ -206,7 +148,7 @@ export interface StashFileContextMenuProps {
 
 export function StashFileContextMenu({ entry, ...rest }: StashFileContextMenuProps) {
   return (
-    <ContextMenuBox
+    <ActionMenu
       title={basename(entry.path)}
       items={getStashFileContextMenuItems()}
       {...rest}
@@ -235,6 +177,18 @@ export function ChunkContextMenu({
   totalChunks,
   ...rest
 }: ChunkContextMenuProps) {
-  const title = `Chunk ${chunk.index + 1}/${totalChunks} (+${chunk.additions} -${chunk.deletions})`
-  return <ContextMenuBox title={title} items={getChunkContextMenuItems(entry)} {...rest} />
+  const hint = (
+    <text selectable={false} wrapMode="none">
+      <span fg={rest.theme.diffAdded}>{`+${chunk.additions} `}</span>
+      <span fg={rest.theme.diffRemoved}>{`-${chunk.deletions}`}</span>
+    </text>
+  )
+  return (
+    <ActionMenu
+      title={`Chunk ${chunk.index + 1}/${totalChunks}`}
+      hint={hint}
+      items={getChunkContextMenuItems(entry)}
+      {...rest}
+    />
+  )
 }

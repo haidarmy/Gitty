@@ -117,7 +117,7 @@ describe("App TUI integration", () => {
         height: 32,
       })
       try {
-        const frame2 = await waitForUi(setup2, () => panelMatches(setup2, saved.themeName))
+        await waitForUi(setup2, () => panelMatches(setup2, saved.themeName))
         expect(panelMatches(setup2, saved.themeName)).toBe(true)
       } finally {
         await setup2.dispose()
@@ -200,9 +200,8 @@ describe("App TUI integration", () => {
       expect(fileRow).not.toContain("deep")
 
       // Hovering the divider shows the resize affordance
-      const borderX = (f: string) =>
-        sidebarWidth(setup) - 1
-      const before = borderX(frame)
+      const borderX = () => sidebarWidth(setup) - 1
+      const before = borderX()
       expect(frame).not.toContain("⇔")
       // Dragging from inside the sidebar onto the divider must not light up the resize cue
       await setup.mockMouse.pressDown(before - 1, 12, MouseButtons.LEFT)
@@ -216,7 +215,7 @@ describe("App TUI integration", () => {
       // Dragging the sidebar divider widens the panel
       await setup.mockMouse.drag(before, 6, before + 10, 6, MouseButtons.LEFT)
       await setup.renderOnce()
-      const after = borderX(setup.captureCharFrame())
+      const after = borderX()
       expect(after).toBeGreaterThan(before)
       expect(setup.captureCharFrame()).toContain("widget.ts")
     } finally {

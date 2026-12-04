@@ -24,7 +24,7 @@ import {
   type ThemeMode,
 } from "../theme"
 import type { FocusPane } from "../keyboard/types"
-import type { OverlayState, SetOverlay, ShowToast } from "./types"
+import type { SetOverlay, ShowToast } from "./types"
 import { runCommand, type ExecuteCommandContext } from "./commandRunner"
 import type { ConflictResolutionApi } from "./useConflictResolution"
 
@@ -37,8 +37,6 @@ export interface UsePickersOptions {
   setSource: (source: DiffSource) => void
   displayWorkspaceRepos: readonly WorkspaceRepo[]
   refreshWorkspaceRepos: () => Promise<void>
-  handleSelectRepo: (item: WorkspaceRepo) => void
-  overlay: OverlayState
   setOverlay: SetOverlay
   blurInputs: () => void
   activeEntry: GitFileEntry | undefined
@@ -129,8 +127,6 @@ export function usePickers({
   setSource,
   displayWorkspaceRepos,
   refreshWorkspaceRepos,
-  handleSelectRepo,
-  overlay,
   setOverlay,
   blurInputs,
   activeEntry,

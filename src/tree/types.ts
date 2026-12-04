@@ -121,3 +121,16 @@ export type GraphRow =
       parentId: string
     }
   | { kind: "status"; id: string; commit: GitCommitGraphItem; text: string; parentId: string }
+
+/** One row of a right-click menu (see `ActionMenu`). */
+export interface ActionMenuItem<T extends string> {
+  id: T
+  label: string
+  /** Key that runs the action while the menu is open. */
+  shortcut: string
+  /** One-column glyph in front of the label. */
+  icon: string
+  danger?: boolean
+  /** Items with the same group sit together; a thin rule separates groups. */
+  group: number
+}

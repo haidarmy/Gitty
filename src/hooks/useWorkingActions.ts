@@ -37,13 +37,10 @@ export interface UseWorkingActionsOptions {
   hasCommits: boolean
   setHasCommits: (hasCommits: boolean) => void
   sidebarVisible: boolean
-  sidebarWidth: number
-  termWidth: number
   overlay: OverlayState
   setOverlay: SetOverlay
   commitMessage: string
   setCommitMessage: (message: string) => void
-  commitFocused: boolean
   setCommitFocused: (focused: boolean) => void
   setSidebarOverride: (value: boolean | null) => void
   setFilterOpen: (open: boolean) => void
@@ -82,8 +79,8 @@ export interface WorkingActionsApi extends SectionActionsApi {
 
 export function useWorkingActions({
   repoRoot, source, files, workingFiles, activeEntry, patch, loadingPatch, diffChunks, hunkIndex,
-  setHunkIndex, hasCommits, setHasCommits, sidebarVisible, sidebarWidth, termWidth,
-  overlay, setOverlay, commitMessage, setCommitMessage, commitFocused, setCommitFocused,
+  setHunkIndex, hasCommits, setHasCommits, sidebarVisible,
+  overlay, setOverlay, commitMessage, setCommitMessage, setCommitFocused,
   setSidebarOverride, setFilterOpen, setFocusPane, blurInputs, showToast, refreshFiles,
   reloadPatch, recordChunkAction, clearChunkUndo, onResolveAllConflicts,
   onOpenEditor, onRevealFile, onCopyRelativePath,

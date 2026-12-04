@@ -5,7 +5,7 @@ import { loadUserConfig, saveUserConfig } from "../icons"
 import type { FocusPane } from "../keyboard/types"
 import { resolveCommitGraphLayout, type CommitGraphLayout } from "../tree/commitGraph"
 import { buildStashPickerRows } from "../tree/rows"
-import type { StashPickerRow } from "../tree/types"
+import type { ActionMenuItem, StashPickerRow } from "../tree/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import type { RefreshFiles } from "./useRepoFiles"
 import { useStashFileActions, type StashFileActionsApi } from "./useStashFileActions"
@@ -13,20 +13,14 @@ import { useStashTree, type StashTreeApi } from "./useStashTree"
 
 export type StashActionId = "open" | "apply" | "pop" | "rename" | "drop"
 
-export interface StashActionItem {
-  id: StashActionId
-  label: string
-  /** Key that runs the action while the menu is open. */
-  shortcut: string
-  destructive?: boolean
-}
+export type StashActionItem = ActionMenuItem<StashActionId>
 
 export const STASH_ACTION_ITEMS: readonly StashActionItem[] = [
-  { id: "open", label: "Open all changes", shortcut: "o" },
-  { id: "apply", label: "Apply stash", shortcut: "a" },
-  { id: "pop", label: "Pop stash", shortcut: "p" },
-  { id: "rename", label: "Rename stash…", shortcut: "r" },
-  { id: "drop", label: "Drop stash…", shortcut: "d", destructive: true },
+  { id: "open", label: "Open all changes", shortcut: "o", icon: "↗", group: 0 },
+  { id: "apply", label: "Apply stash", shortcut: "a", icon: "⤒", group: 1 },
+  { id: "pop", label: "Pop stash", shortcut: "p", icon: "⇡", group: 1 },
+  { id: "rename", label: "Rename stash…", shortcut: "r", icon: "✎", group: 1 },
+  { id: "drop", label: "Drop stash…", shortcut: "d", icon: "✕", danger: true, group: 2 },
 ]
 
 export interface UseStashesOptions {

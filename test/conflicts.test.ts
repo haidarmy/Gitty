@@ -6,7 +6,6 @@ import { discardFile, stageFile } from "../src/git/actions"
 import {
   loadConflictFile,
   loadMergeState,
-  resetConflictMarkers,
   resolveNonMarkerConflict,
   writeResolvedFile,
 } from "../src/git/conflicts"

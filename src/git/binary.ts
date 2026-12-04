@@ -1,4 +1,4 @@
-import { imageInfo, type ImageInfo } from "@opentui/core"
+import { imageInfo } from "@opentui/core"
 import { lstatSync } from "node:fs"
 import { isAbsolute, resolve, sep } from "node:path"
 import { execGit } from "./exec"
