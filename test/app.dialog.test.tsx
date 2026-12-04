@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { App } from "../src/App"
-import { cleanupTestHarness, createSampleRepo, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, sidebarRow, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -12,8 +12,8 @@ test("arrows move the highlighted dialog button and Enter presses it", async () 
   const repo = await createSampleRepo()
   const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 100, height: 28 })
   try {
-    await waitForUi(setup, (f) => f.includes("gamma.ts"))
-    await setup.mockMouse.click(5, 15, MouseButtons.LEFT)
+    const frame = await waitForUi(setup, (f) => f.includes("gamma.ts"))
+    await setup.mockMouse.click(5, sidebarRow(frame, "gamma.ts"), MouseButtons.LEFT)
     await setup.renderOnce()
     setup.mockInput.pressKey("x")
     await waitForUi(setup, (f) => f.includes("Delete untracked file?") && f.includes("Cancel") && f.includes("Confirm"))

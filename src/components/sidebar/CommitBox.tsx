@@ -86,7 +86,7 @@ export function CommitBox({
 
   return (
     <box
-      height={rows + (compact ? 1 : 3)}
+      height={rows + (compact ? 1 : 4)}
       flexShrink={0}
       flexDirection="column"
       justifyContent="center"
@@ -126,6 +126,7 @@ export function CommitBox({
       <box
         height={1}
         flexShrink={0}
+        marginTop={compact ? 0 : 1}
         onMouseDown={(event) => {
           event.stopPropagation()
           onCommitSubmit?.(inputRef.current?.plainText ?? commitMessage)
