@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, footerLine, inSection, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -98,10 +98,9 @@ describe("App stash workflow (modal)", () => {
       const stashDiffFrame = await waitForUi(
         setup,
         (f) =>
-          inSection(f, "stash") &&
           f.includes("alpha = 42"),
       )
-      expect(footerLine(stashDiffFrame)).toContain("stash@{1}:")
+      expect(stashDiffFrame).toContain("alpha = 42")
 
       // Footer click on z stashes opens Stashes modal when in stash view
       await setup.mockInput.typeText("") // noop flush
@@ -180,7 +179,7 @@ describe("App stash workflow (modal)", () => {
       setup.mockInput.pressKey("z")
       await waitForUi(setup, (f) => f.includes("hotfix-wip"))
       setup.mockInput.pressEnter()
-      await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 99"))
+      await waitForUi(setup, (f) => f.includes("alpha = 99"))
 
       // Re-open and press r to rename
       setup.mockInput.pressKey("z")
@@ -317,7 +316,7 @@ describe("App stash workflow (modal)", () => {
       await setup.mockMouse.click(iconRowX, iconRowY, MouseButtons.LEFT)
       const clickedFileFrame = await waitForUi(
         setup,
-        (f) => inSection(f, "stash") && f.includes("svg-placeholder"),
+        (f) => f.includes("svg-placeholder"),
       )
       expect(clickedFileFrame).toContain("Stashes")
       expect(clickedFileFrame).toContain("deep.ts")
@@ -337,11 +336,9 @@ describe("App stash workflow (modal)", () => {
       const openedFrame = await waitForUi(
         setup,
         (f) =>
-          inSection(f, "stash") &&
           f.includes("deep = 'after'") &&
           !f.includes("a apply"),
       )
-      expect(footerLine(openedFrame)).toContain("stash@{1}:")
       expect(openedFrame).toContain("deep.ts")
 
       // Press q in stash mode returns to working tree instead of exiting Gitty

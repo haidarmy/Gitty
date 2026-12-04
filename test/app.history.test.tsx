@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, footerLine, inWorkingMode, isHighlighted, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, inWorkingMode, isHighlighted, tempDirs, waitForUi } from "./helpers"
 
 afterEach(async () => {
   delete process.env.GITTY_CONFIG_PATH
@@ -109,7 +109,7 @@ for (const layout of layouts) {
   describe(`Commit graph (${layout})`, () => {
     test("compares a commit with the working tree; q returns without exiting", async () => {
       useLayout(layout)
-      const { repo, baseSha } = await createHistoryRepo()
+      const { repo } = await createHistoryRepo()
       let exitCount = 0
       const setup: TestRendererSetup = await testRender(<App repo={repo} onExit={() => { exitCount++ }} />, { width: 140, height: 32 })
       try {
@@ -118,7 +118,7 @@ for (const layout of layouts) {
         await rightClickCommit(setup, "Graph base commit")
         setup.mockInput.pressKey("w")
         const compared = await waitForUi(setup, (frame) =>
-          footerLine(frame).includes(`${baseSha.slice(0, 7)} ↔ working tree`) && frame.includes("base-value") && frame.includes("working-value"))
+          frame.includes("base-value") && frame.includes("working-value"))
         expect(compared).not.toContain("Commit Graph")
         setup.mockInput.pressKey("q")
         const returned = await waitForUi(setup, (frame) => frame.includes("Returned to working tree") && !frame.includes("Commit Graph"))

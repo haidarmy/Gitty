@@ -14,7 +14,6 @@ export interface FooterProps {
   repoName: string
   branch: string
   source: DiffSource
-  loadingFiles: boolean
   /** Totals, shown here only while the sidebar that normally holds them is hidden. */
   stats: { files: number; additions: number; deletions: number } | null
   mergeState?: MergeState
@@ -43,13 +42,10 @@ const MERGE_KIND_LABEL: Record<MergeState["kind"], string> = {
 export function Footer(props: FooterProps) {
   const { theme, termWidth, height, source, stats, mergeState, conflictCount, toast, focusPane } = props
   const merging = source.mode === "working" ? mergeState : undefined
-  const state = merging
-    ? `${MERGE_KIND_LABEL[merging.kind]} ${merging.incomingLabel}`
-    : source.mode === "working" ? "" : source.label
+  const state = merging ? `${MERGE_KIND_LABEL[merging.kind]} ${merging.incomingLabel}` : ""
   const conflicts = conflictCount > 0 ? `${conflictCount} conflict${conflictCount === 1 ? "" : "s"}` : ""
-  const syncing = props.loadingFiles ? "syncing…" : ""
   const totals = stats ? [`${stats.files} files`, `+${stats.additions}`, `-${stats.deletions}`] : []
-  const fixed = [conflicts, syncing, ...totals].filter((part) => part !== "")
+  const fixed = [conflicts, ...totals].filter((part) => part !== "")
   const hints = footerHints({
     sourceMode: source.mode,
     focusedPanel: focusPane === "history" || focusPane === "stashes" ? focusPane : null,
@@ -96,7 +92,6 @@ export function Footer(props: FooterProps) {
           </text>
         ) : null}
         {conflicts ? <text selectable={false} flexShrink={0} fg={theme.error}>{conflicts}</text> : null}
-        {syncing ? <text selectable={false} flexShrink={0} fg={theme.textMuted}>{syncing}</text> : null}
         {totals.map((part, index) => (
           <text
             key={part}

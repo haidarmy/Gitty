@@ -92,10 +92,8 @@ export function activeSection(frame: string): string | undefined {
   return undefined
 }
 
-/** True when the selected file is in this section; "stash" means the bottom bar names a stash. */
+/** True when the selected file is in this section. */
 export function inSection(frame: string, section: string): boolean {
-  // The bottom bar names the viewed stash.
-  if (section === "stash") return footerLine(frame).includes("stash@{")
   return activeSection(frame) === section
 }
 

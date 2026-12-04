@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, footerLine, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -47,7 +47,6 @@ describe("Commit graph files", () => {
       const viewing = await waitForUi(setup, (f) => f.includes("payload.txt") && f.includes("base changed"))
       expect(viewing).not.toContain("Files in")
       expect(viewing).not.toContain("↩")
-      expect(footerLine(viewing)).toContain("Second change")
       expect(rowOf(viewing, "local.txt")).toBeLessThan(rowOf(viewing, "▾ Graph"))
       const graphAt = rowOf(viewing, "▾ Graph")
       expect(rowOf(viewing, "payload.txt", graphAt)).toBeGreaterThan(graphAt)
@@ -61,7 +60,7 @@ describe("Commit graph files", () => {
       // Picking a working file leaves the commit.
       const localY = rowOf(viewing, "local.txt")
       await setup.mockMouse.click(viewing.split("\n")[localY]!.indexOf("local.txt"), localY, MouseButtons.LEFT)
-      await waitForUi(setup, (f) => f.includes("local-line") && !footerLine(f).includes("Second change"))
+      await waitForUi(setup, (f) => f.includes("local-line"))
     } finally {
       await setup.dispose()
     }

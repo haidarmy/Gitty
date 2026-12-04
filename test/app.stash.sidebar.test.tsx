@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, inSection, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, inWorkingMode, isHighlighted, tempDirs, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -56,7 +56,7 @@ describe("Stash sidebar section", () => {
       setup.mockInput.pressEnter()
       await setup.renderOnce()
       setup.mockInput.pressEnter()
-      const viewing = await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 42"))
+      const viewing = await waitForUi(setup, (f) => f.includes("alpha = 42"))
       expect(viewing).toContain("▾ Stashes")
 
       // Focus is still on the section, so letters act on the selected stash.
@@ -197,7 +197,7 @@ describe("Stash sidebar section", () => {
       await waitForUi(setup, (f) => f.includes("Open all changes"))
       setup.mockInput.pressKey("o")
 
-      const viewing = await waitForUi(setup, (f) => inSection(f, "stash") && f.includes("alpha = 99"))
+      const viewing = await waitForUi(setup, (f) => f.includes("alpha = 99"))
       expect(viewing).toContain("local.txt")
       expect(viewing).not.toContain("Files in")
       expect(viewing).not.toContain("↩")
@@ -205,7 +205,7 @@ describe("Stash sidebar section", () => {
       // Picking a working file leaves the stash.
       const row = viewing.split("\n").findIndex((line) => line.slice(0, 40).includes("local.txt"))
       await setup.mockMouse.click(viewing.split("\n")[row]!.indexOf("local.txt"), row, MouseButtons.LEFT)
-      await waitForUi(setup, (f) => !inSection(f, "stash") && f.includes("local-line"))
+      await waitForUi(setup, (f) => f.includes("local-line") && !f.includes("alpha = 99"))
     } finally {
       await setup.dispose()
     }

@@ -70,7 +70,7 @@ export function useChunkUndo({
     try {
       if (last.kind === "conflict") {
         await writeResolvedFile(repoRoot, last.path, last.previousText)
-        await refreshFiles(true, source, false, `conflicts:${last.path}`)
+        await refreshFiles(true, source, `conflicts:${last.path}`)
         reloadPatch()
         showToast(`Undid ${last.summary} in ${last.path}`)
         return
@@ -92,7 +92,7 @@ export function useChunkUndo({
         await stageChunk(repoRoot, { ...last.entry, section: "changes" }, last.patch)
         showToast(`Undid unstage of chunk ${last.chunkIndex + 1} in ${last.entry.path}`)
       }
-      await refreshFiles(true, source, false, `${targetSection}:${last.entry.path}`)
+      await refreshFiles(true, source, `${targetSection}:${last.entry.path}`)
       reloadPatch()
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")

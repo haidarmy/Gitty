@@ -250,9 +250,8 @@ export function useStashes({
       if (!keepPickerOpen) setOverlay(null)
       setNextPreferredId(entry.id)
       setSource(stashSource(stash))
-      showToast(`Viewing ${stash.ref}: ${entry.path}`)
     },
-    [setNextPreferredId, setOverlay, setSource, showToast],
+    [setNextPreferredId, setOverlay, setSource],
   )
 
   const openStashFileMenu = useCallback(
@@ -273,7 +272,6 @@ export function useStashes({
       if (actionId === "open") {
         setOverlay(null)
         setSource(stashSource(stash))
-        showToast(`Viewing ${stash.ref}`)
         return
       }
       if (actionId === "rename") {

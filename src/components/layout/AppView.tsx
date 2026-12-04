@@ -195,7 +195,6 @@ export function AppView({
         repoName={workspace.repoName}
         branch={repo.branch}
         source={source}
-        loadingFiles={repoFiles.loadingFiles}
         stats={sidebarVisible ? null : stats}
         mergeState={repoFiles.mergeState}
         conflictCount={conflictCount}

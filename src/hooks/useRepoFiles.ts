@@ -25,7 +25,6 @@ export interface UseRepoFilesOptions {
 export type RefreshFiles = (
   preserveSelection?: boolean,
   targetSource?: DiffSource,
-  silent?: boolean,
   preferredId?: string,
 ) => Promise<void>
 
@@ -35,7 +34,6 @@ export interface RepoFilesApi {
   /** The working tree, which the sidebar lists whatever is being viewed. */
   workingFiles: GitFileEntry[]
   mergeState: MergeState | undefined
-  loadingFiles: boolean
   activeEntry: GitFileEntry | undefined
   setActiveEntry: (entry: GitFileEntry | undefined) => void
   patch: PatchResult | undefined
@@ -69,7 +67,6 @@ export function useRepoFiles({
   const [files, setFiles] = useState<GitFileEntry[]>([])
   const [workingFiles, setWorkingFiles] = useState<GitFileEntry[]>([])
   const [mergeState, setMergeState] = useState<MergeState | undefined>(repo.mergeState)
-  const [loadingFiles, setLoadingFiles] = useState<boolean>(true)
   const [activeEntry, setActiveEntry] = useState<GitFileEntry | undefined>(undefined)
   const [patch, setPatch] = useState<PatchResult | undefined>(undefined)
   const [loadingPatch, setLoadingPatch] = useState<boolean>(false)
@@ -85,13 +82,9 @@ export function useRepoFiles({
     async (
       preserveSelection = true,
       targetSource: DiffSource = source,
-      silent = false,
       preferredId?: string,
     ) => {
       const reqId = ++filesReqIdRef.current
-      if (!silent) {
-        setLoadingFiles(true)
-      }
       try {
         const viewed =
           targetSource.mode === "working"
@@ -140,10 +133,6 @@ export function useRepoFiles({
       } catch (err) {
         if (reqId !== filesReqIdRef.current) return
         showToast(err instanceof Error ? err.message : String(err), "error")
-      } finally {
-        if (!silent && reqId === filesReqIdRef.current) {
-          setLoadingFiles(false)
-        }
       }
     },
     [repo.root, showToast, source, activeEntryRef, selectedRowIdRef, setSelectedRowId],
@@ -156,7 +145,7 @@ export function useRepoFiles({
   useEffect(() => {
     const preferredId = nextPreferredIdRef.current
     nextPreferredIdRef.current = undefined
-    void refreshFiles(false, source, false, preferredId)
+    void refreshFiles(false, source, preferredId)
   }, [source, refreshFiles])
   const reloadPatch = useCallback(() => {
     setPatchReloadTick((t) => t + 1)
@@ -255,7 +244,6 @@ export function useRepoFiles({
     files,
     workingFiles,
     mergeState,
-    loadingFiles,
     activeEntry,
     setActiveEntry,
     patch,

@@ -106,7 +106,7 @@ export function useWorkspaceRepos({
       }
       inFlight = true
       try {
-        await Promise.all([refreshFiles(true, source, true), refreshWorkspaceRepos()])
+        await Promise.all([refreshFiles(true, source), refreshWorkspaceRepos()])
         if (!closed) {
           reloadPatch()
         }

@@ -233,7 +233,7 @@ export function useConflictResolution({
           reloadPatch()
           showToast(`Resolved ${entry.path} (${choice}) and staged`)
         } else {
-          await refreshFiles(true, source, true)
+          await refreshFiles(true, source)
           reloadPatch()
           showToast(
             `Applied ${choice} to ${entry.path} — press s or click [Stage Resolved]`,
