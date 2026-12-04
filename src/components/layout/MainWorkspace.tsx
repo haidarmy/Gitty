@@ -152,6 +152,8 @@ export function MainWorkspace({
           onSelectRow={nav.handleSelectRow}
           onToggleStage={(entry) => (source.mode === "working" ? void working.handleToggleStage(entry) : nav.openFile(entry))}
           onContextMenu={source.mode === "working" ? working.handleOpenContextMenu : (entry) => nav.openFile(entry)}
+          onFileAction={working.handleFileAction}
+          onSectionAction={working.handleSectionAction}
           commitMessage={commitMessage}
           commitFocused={commitFocused && !overlay && !filterOpen}
           stagedCount={working.stagedCount}

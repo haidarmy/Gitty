@@ -25,7 +25,7 @@ export type OverlayState =
   | { kind: "stash-menu"; stash: GitStashItem; x: number; y: number; selectedIndex: number }
   | { kind: "stash-rename"; stash: GitStashItem }
   | { kind: "stash-drop"; stash: GitStashItem; choice?: DialogChoice }
-  | { kind: "discard"; entry: GitFileEntry; chunk?: DiffChunk; choice?: DialogChoice }
+  | { kind: "discard"; entry: GitFileEntry; entries?: readonly GitFileEntry[]; chunk?: DiffChunk; choice?: DialogChoice }
   | { kind: "context-menu"; entry: GitFileEntry; x: number; y: number; selectedIndex: number }
   | {
       kind: "stash-file-context-menu"

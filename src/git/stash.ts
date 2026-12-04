@@ -181,3 +181,18 @@ export async function renameStash(root: string, stash: GitStashItem, newMessage:
   await execGit(root, ["stash", "drop", `stash@{${stash.index + 1}}`], { readonly: false })
   return clean
 }
+
+/** Stashes one sidebar section: the index for `staged`, otherwise only the given paths. */
+export async function stashSection(
+  root: string,
+  section: "staged" | "changes" | "untracked",
+  paths: readonly string[],
+): Promise<void> {
+  const args =
+    section === "staged"
+      ? ["stash", "push", "--staged"]
+      : section === "untracked"
+        ? ["stash", "push", "--include-untracked", "--", ...paths]
+        : ["stash", "push", "--", ...paths]
+  await execGit(root, args, { readonly: false })
+}

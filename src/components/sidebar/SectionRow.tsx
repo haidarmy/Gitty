@@ -1,7 +1,10 @@
 import { getFolderIcon } from "../../icons"
 import type { Theme } from "../../theme"
+import type { FileSection } from "../../git/types"
+import { sectionRowActions, type RowActionId } from "../../tree/rowActions"
 import { truncateMiddle } from "../../tree/text"
 import type { SidebarRow } from "../../tree/types"
+import { RowActions } from "../ui/RowActions"
 
 type SectionRowData = Extract<SidebarRow, { kind: "section" }>
 type DirRowData = Extract<SidebarRow, { kind: "dir" }>
@@ -12,9 +15,14 @@ export interface SectionRowProps {
   gapAbove: boolean
   theme: Theme
   onSelectRow: (row: SidebarRow) => void
+  /** Hovered, or selected in a focused sidebar: show the inline actions. */
+  showActions?: boolean
+  onAction?: (section: FileSection, id: RowActionId) => void
+  onHover?: (rowId: string | undefined) => void
 }
 
-export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow }: SectionRowProps) {
+export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow, showActions = false, onAction, onHover }: SectionRowProps) {
+  const actions = showActions && onAction ? sectionRowActions(row.section) : []
   return (
     <box
       id={row.id}
@@ -22,8 +30,13 @@ export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow }: Section
       flexShrink={0}
       marginTop={gapAbove ? 1 : 0}
       flexDirection="row"
+      justifyContent="space-between"
       paddingRight={2}
       backgroundColor={rowBg}
+      onMouseOver={(event) => {
+        if (!event.isDragging) onHover?.(row.id)
+      }}
+      onMouseOut={() => onHover?.(undefined)}
       onMouseDown={() => onSelectRow(row)}
     >
       <box flexDirection="row" minWidth={0} overflow="hidden">
@@ -33,6 +46,7 @@ export function SectionRow({ row, rowBg, gapAbove, theme, onSelectRow }: Section
         </text>
         <text selectable={false} wrapMode="none" flexShrink={0} fg={theme.textMuted}>{` ${row.count}`}</text>
       </box>
+      <RowActions actions={actions} theme={theme} onAction={(id) => onAction?.(row.section, id)} />
     </box>
   )
 }

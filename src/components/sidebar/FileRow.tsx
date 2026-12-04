@@ -1,9 +1,11 @@
 import type { GitFileEntry } from "../../git/types"
 import { getFileIcon } from "../../icons"
 import type { Theme } from "../../theme"
+import { fileRowActions, type RowActionId } from "../../tree/rowActions"
 import { truncateMiddle } from "../../tree/text"
 import type { SidebarRow, SidebarViewMode } from "../../tree/types"
 import { ACCENT_BAR } from "../ui/accentBar"
+import { RowActions } from "../ui/RowActions"
 import { statusColor } from "./colors"
 
 /** Narrower sidebars keep the room for the file name. */
@@ -23,6 +25,10 @@ export interface FileRowProps {
   onSelectRow: (row: SidebarRow) => void
   onToggleStage: (entry: GitFileEntry) => void
   onContextMenu?: (entry: GitFileEntry, x: number, y: number) => void
+  /** Hovered, or selected in a focused sidebar: show the inline actions. */
+  showActions?: boolean
+  onAction?: (entry: GitFileEntry, id: RowActionId) => void
+  onHover?: (rowId: string | undefined) => void
 }
 
 export function FileRow({
@@ -37,6 +43,9 @@ export function FileRow({
   onSelectRow,
   onToggleStage,
   onContextMenu,
+  showActions = false,
+  onAction,
+  onHover,
 }: FileRowProps) {
   const indicator = selected ? ACCENT_BAR : " "
   const rails = viewMode === "tree" ? "│ ".repeat(row.depth) : ""
@@ -44,9 +53,11 @@ export function FileRow({
   const prefixCols = 2 + rails.length + (fileIcon.glyph ? 2 : 0)
   const { additions, deletions, binary, status } = row.entry
   const counts = [additions > 0 ? `+${additions}` : "", deletions > 0 ? `-${deletions}` : ""].filter(Boolean).join(" ")
-  const countText = !binary && innerWidth >= COUNTS_MIN_WIDTH ? counts : ""
-  // Status letter, the gaps around it and the right padding.
-  const tailCols = 4 + (countText ? countText.length + 1 : 0)
+  const actions = showActions && onAction ? fileRowActions(row.entry) : []
+  const actionCols = actions.length > 0 ? actions.length * 2 : 0
+  const countText = !binary && actions.length === 0 && innerWidth >= COUNTS_MIN_WIDTH ? counts : ""
+  // Status letter, the gaps around it, the right padding and any actions.
+  const tailCols = 4 + (countText ? countText.length + 1 : 0) + actionCols
   const maxNameCols = Math.max(6, innerWidth - prefixCols - tailCols)
   const display = truncateMiddle(row.displayName, maxNameCols)
 
@@ -60,6 +71,10 @@ export function FileRow({
       gap={1}
       paddingRight={2}
       backgroundColor={rowBg}
+      onMouseOver={(event) => {
+        if (!event.isDragging) onHover?.(row.id)
+      }}
+      onMouseOut={() => onHover?.(undefined)}
       onMouseDown={(event) => {
         onSelectRow(row)
         if (event.button === 2) {
@@ -76,6 +91,7 @@ export function FileRow({
       </text>
       <box flexDirection="row" flexShrink={0} gap={1}>
       {countText ? <text selectable={false} fg={theme.textMuted}>{countText}</text> : null}
+      <RowActions actions={actions} theme={theme} onAction={(id) => onAction?.(row.entry, id)} />
       <text
         selectable={false}
         fg={statusColor(status, theme)}

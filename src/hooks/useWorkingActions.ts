@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react"
 import {
   commitChanges,
   discardFile,
+  discardFiles,
   revertChunk,
   stageAll,
   stageChunk,
@@ -19,6 +20,7 @@ import type { DiffChunk } from "../tree/types"
 import type { ChunkUndoRecord } from "./useChunkUndo"
 import type { RefreshFiles } from "./useRepoFiles"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
+import { useSectionActions, type SectionActionsApi } from "./useSectionActions"
 
 export interface UseWorkingActionsOptions {
   repoRoot: string
@@ -58,7 +60,7 @@ export interface UseWorkingActionsOptions {
   onCopyRelativePath?: (entry: GitFileEntry) => void
 }
 
-export interface WorkingActionsApi {
+export interface WorkingActionsApi extends SectionActionsApi {
   stagedCount: number
   focusCommit: () => void
   handleCommit: () => Promise<void>
@@ -182,9 +184,14 @@ export function useWorkingActions({
     if (overlay?.kind !== "discard") return
     const target = overlay.entry
     const chunk = overlay.chunk
+    const many = overlay.entries
     setOverlay(null)
     try {
-      if (chunk) {
+      if (many) {
+        await discardFiles(repoRoot, many)
+        const count = `${many.length} file${many.length === 1 ? "" : "s"}`
+        showToast(target.section === "untracked" ? `Deleted ${count}` : `Discarded changes in ${count}`)
+      } else if (chunk) {
         await revertChunk(repoRoot, target, chunk.patch)
         showToast(
           target.section === "untracked"
@@ -342,7 +349,12 @@ export function useWorkingActions({
     stagedCount,
   ])
 
+  const sectionActions = useSectionActions({
+    repoRoot, workingFiles, setOverlay, showToast, refreshFiles, reloadPatch, handleToggleStage, handleUnstageAll,
+  })
+
   return {
+    ...sectionActions,
     stagedCount,
     focusCommit,
     handleCommit,

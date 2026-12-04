@@ -132,6 +132,7 @@ export function OverlayStack({
 
       {overlay?.kind === "discard" ? (
         <DiscardConfirmModal
+          entries={overlay.entries}
           entry={overlay.entry}
           chunk={overlay.chunk}
           termWidth={termWidth}

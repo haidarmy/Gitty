@@ -8,6 +8,8 @@ import { DialogButton } from "../ui/DialogButton"
 
 export interface DiscardConfirmModalProps {
   entry: GitFileEntry
+  /** A whole section: discard or delete every one of these. */
+  entries?: readonly GitFileEntry[]
   chunk?: DiffChunk
   termWidth: number
   termHeight: number
@@ -19,6 +21,7 @@ export interface DiscardConfirmModalProps {
 
 export function DiscardConfirmModal({
   entry,
+  entries,
   chunk,
   termWidth,
   termHeight,
@@ -28,14 +31,21 @@ export function DiscardConfirmModal({
   onCancel,
 }: DiscardConfirmModalProps) {
   const isChunkRevert = chunk !== undefined && entry.section !== "untracked"
-  const actionLabel = isChunkRevert
+  const many = entries && entries.length > 1 ? entries : undefined
+  const actionLabel = many
+    ? entry.section === "untracked"
+      ? `Delete ${many.length} untracked files`
+      : `Discard changes in ${many.length} files`
+    : isChunkRevert
     ? `Revert chunk ${chunk.index + 1}`
     : entry.section === "untracked"
       ? "Delete untracked file"
       : entry.section === "conflicts"
         ? "Reset conflict markers"
         : "Discard unstaged changes"
-  const targetText = isChunkRevert
+  const targetText = many
+    ? `${entry.path} and ${many.length - 1} more`
+    : isChunkRevert
     ? `${entry.path} (+${chunk.additions} -${chunk.deletions})`
     : entry.path
 

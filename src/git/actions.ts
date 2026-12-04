@@ -227,3 +227,13 @@ export async function revealInFileManager(root: string, filePath: string): Promi
     throw new Error(stderr.trim() || `Failed to reveal ${filePath} (exit ${exitCode})`)
   }
 }
+
+export async function stagePaths(root: string, paths: readonly string[]): Promise<void> {
+  if (paths.length === 0) return
+  await execGit(root, ["add", "-A", "--", ...paths], { readonly: false })
+}
+
+/** Discards each entry through `discardFile`, so its staged and repo-root guards still hold. */
+export async function discardFiles(root: string, entries: readonly GitFileEntry[]): Promise<void> {
+  for (const entry of entries) await discardFile(root, entry)
+}
