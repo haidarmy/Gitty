@@ -15,7 +15,7 @@ describe("commit box", () => {
     const repo = await createSampleRepo()
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 120, height: 40, kittyKeyboard: true })
     try {
-      const start = await waitForUi(setup, (f) => f.includes("Commit 1 staged"))
+      const start = await waitForUi(setup, (f) => f.includes("Commit 1 file"))
       const initialRows = boxRows(start)
 
       setup.mockInput.pressKey("C")
@@ -43,7 +43,7 @@ describe("commit box", () => {
     const repo = await createSampleRepo()
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 120, height: 40, kittyKeyboard: true })
     try {
-      await waitForUi(setup, (f) => f.includes("Commit 1 staged"))
+      await waitForUi(setup, (f) => f.includes("Commit 1 file"))
       setup.mockInput.pressKey("C")
       await setup.renderOnce()
       const message = "fix: typing quickly must not drop or repeat characters"

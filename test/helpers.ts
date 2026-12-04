@@ -6,6 +6,9 @@ import { join } from "node:path"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { getTheme } from "../src/theme"
 
+// Frames are asserted as plain text; the host terminal's Nerd Font must not change them.
+process.env.GITTY_ICONS = "0"
+
 export const tempDirs: string[] = []
 
 export async function createSampleRepo() {
@@ -84,7 +87,7 @@ const SECTION_NAMES: Record<string, string> = {
 /** The section of the selected sidebar file: staged, working, untracked or conflict. A viewed commit or stash selects none. */
 export function activeSection(frame: string): string | undefined {
   const lines = frame.split("\n").map((line) => line.slice(0, 40))
-  const row = lines.findIndex((line) => /^▌ (?!Commit)\S/.test(line))
+  const row = lines.findIndex((line) => /^▌ (?!Commit|Nothing staged)\S/.test(line))
   for (let i = row; i >= 0; i--) {
     const title = /^[▾▸] (Staged|Changes|Untracked|Merge changes)\b/.exec(lines[i]!)
     if (title) return SECTION_NAMES[title[1]!]

@@ -9,6 +9,7 @@ import { CommitGraphRow, laneColor } from "../ui/CommitGraphRow"
 import { TreeChildRow } from "../ui/TreeChildRow"
 import { useReachEnd } from "../ui/useReachEnd"
 import { SidebarPanel } from "./SidebarPanel"
+import { labelIcon } from "../../uiIcons"
 
 export interface CommitHistoryPaneProps {
   graph: CommitGraphApi
@@ -38,6 +39,8 @@ export function CommitHistoryPane({ graph, resize, width, focused, nerdIcons, th
   return (
     <SidebarPanel
       title="Graph"
+      icon={labelIcon("graph", nerdIcons)}
+      nerdIcons={nerdIcons}
       open={graph.historyOpen}
       loading={graph.loading}
       height={resize.height}

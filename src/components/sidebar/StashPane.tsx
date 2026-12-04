@@ -5,6 +5,7 @@ import type { StashesApi } from "../../hooks/useStashes"
 import type { Theme } from "../../theme"
 import { StashRow } from "../ui/StashRow"
 import { SidebarPanel } from "./SidebarPanel"
+import { labelIcon } from "../../uiIcons"
 
 export interface StashPaneProps {
   stashes: StashesApi
@@ -32,6 +33,8 @@ export function StashPane({ stashes, resize, width, focused, nerdIcons, theme }:
   return (
     <SidebarPanel
       title="Stashes"
+      icon={labelIcon("stashes", nerdIcons)}
+      nerdIcons={nerdIcons}
       open={stashes.panelOpen}
       loading={stashes.loadingStashes}
       height={resize.height}

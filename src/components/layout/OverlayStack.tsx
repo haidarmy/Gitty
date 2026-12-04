@@ -62,7 +62,7 @@ export function OverlayStack({
         overlay={overlay}
         setOverlay={setOverlay}
         commitGraph={commitGraph}
-        theme={theme}
+        theme={theme} nerdIcons={pickers.nerdIcons}
         termWidth={termWidth}
         termHeight={termHeight}
       />
@@ -74,7 +74,7 @@ export function OverlayStack({
           selectedIndex={overlay.selectedIndex}
           termWidth={termWidth}
           termHeight={termHeight}
-          theme={theme}
+          theme={theme} nerdIcons={pickers.nerdIcons}
           onHoverIndex={(index) =>
             setOverlay((prev) =>
               prev?.kind === "context-menu" ? { ...prev, selectedIndex: index } : prev,
@@ -93,7 +93,7 @@ export function OverlayStack({
           selectedIndex={overlay.selectedIndex}
           termWidth={termWidth}
           termHeight={termHeight}
-          theme={theme}
+          theme={theme} nerdIcons={pickers.nerdIcons}
           onHoverIndex={(index) =>
             setOverlay((prev) =>
               prev?.kind === "stash-file-context-menu" ? { ...prev, selectedIndex: index } : prev,
@@ -117,7 +117,7 @@ export function OverlayStack({
           selectedIndex={overlay.selectedIndex}
           termWidth={termWidth}
           termHeight={termHeight}
-          theme={theme}
+          theme={theme} nerdIcons={pickers.nerdIcons}
           onHoverIndex={(index) =>
             setOverlay((prev) =>
               prev?.kind === "chunk-menu" ? { ...prev, selectedIndex: index } : prev,
@@ -221,7 +221,7 @@ export function OverlayStack({
           selectedIndex={overlay.selectedIndex}
           termWidth={termWidth}
           termHeight={termHeight}
-          theme={theme}
+          theme={theme} nerdIcons={pickers.nerdIcons}
           onHoverIndex={(index) =>
             setOverlay((prev) => (prev?.kind === "stash-menu" ? { ...prev, selectedIndex: index } : prev))
           }

@@ -133,6 +133,7 @@ export function Sidebar({
 
       <CommitBox
         theme={theme}
+        nerdIcons={nerdIcons}
         width={width}
         compact={compact}
         commitMessage={commitMessage}
@@ -180,6 +181,7 @@ export function Sidebar({
                   rowBg={rowBg}
                   gapAbove={rowIndex > 0 && !compact}
                   theme={theme}
+                  nerdIcons={nerdIcons}
                   onSelectRow={onSelectRow}
                   onAction={onSectionAction}
                   onHint={onHint}

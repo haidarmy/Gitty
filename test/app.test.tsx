@@ -142,7 +142,7 @@ describe("App TUI integration", () => {
     try {
       await waitForUi(
         setup,
-        (f) => f.includes("Commit 1 staged") && f.includes("alpha.ts"),
+        (f) => f.includes("Commit 1 file") && f.includes("alpha.ts"),
       )
 
       // Tap commit box with mouse, then click diff area -> blurs commit box so 'q' quits

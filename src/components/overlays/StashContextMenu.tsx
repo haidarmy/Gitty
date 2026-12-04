@@ -12,6 +12,7 @@ export interface StashContextMenuProps {
   termWidth: number
   termHeight: number
   theme: Theme
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (actionId: StashActionId) => void
   onClose: () => void

@@ -196,6 +196,7 @@ export function AppView({
         height={footerRows(termHeight)}
         repoName={workspace.repoName}
         branch={repo.branch}
+        nerdIcons={pickers.nerdIcons}
         source={source}
         stats={sidebarVisible ? null : stats}
         mergeState={repoFiles.mergeState}

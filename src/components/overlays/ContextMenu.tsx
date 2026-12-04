@@ -117,6 +117,7 @@ export interface FileContextMenuProps {
   termWidth: number
   termHeight: number
   theme: Theme
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (action: FileContextMenuActionId) => void
   onClose: () => void
@@ -141,6 +142,7 @@ export interface StashFileContextMenuProps {
   termWidth: number
   termHeight: number
   theme: Theme
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (action: StashFileContextMenuActionId) => void
   onClose: () => void
@@ -166,6 +168,7 @@ export interface ChunkContextMenuProps {
   termWidth: number
   termHeight: number
   theme: Theme
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (action: ChunkContextMenuActionId) => void
   onClose: () => void

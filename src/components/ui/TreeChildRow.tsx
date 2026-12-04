@@ -28,7 +28,7 @@ export function TreeChildRow({ row, inverted, width, nerdIcons, theme, lead }: T
   if (row.kind === "dir") {
     const rails = "│ ".repeat(row.depth)
     const glyph = row.collapsed ? "▸ " : "▾ "
-    const folderIcon = getFolderIcon(row.collapsed, row.name, nerdIcons)
+    const folderIcon = getFolderIcon(nerdIcons)
     const prefixCols = rails.length + glyph.length + (folderIcon.glyph ? 2 : 0)
     return (
       <text selectable={false}>

@@ -11,6 +11,7 @@ export interface CommitGraphContextMenuProps {
   termWidth: number
   termHeight: number
   theme: Theme
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (action: CommitGraphAction) => void
   onClose: () => void

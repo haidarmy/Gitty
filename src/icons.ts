@@ -10,24 +10,7 @@ export interface FileIcon {
 }
 
 const DEFAULT_FILE_ICON: FileIcon = { glyph: "\uf15b", color: "#8a99ad" } // 
-const FOLDER_OPEN_ICON: FileIcon = { glyph: "\uf07c", color: "#e8a838" } // 
-const FOLDER_CLOSED_ICON: FileIcon = { glyph: "\uf07b", color: "#dcb67a" } // 
-
-const SPECIAL_FOLDER_COLORS: Record<string, string> = {
-  src: "#42a5f5",
-  components: "#ab47bc",
-  test: "#66bb6a",
-  tests: "#66bb6a",
-  __tests__: "#66bb6a",
-  docs: "#29b6f6",
-  ".github": "#7e57c2",
-  ".git": "#f14c28",
-  node_modules: "#8bc34a",
-  public: "#26a69a",
-  assets: "#ffa726",
-  scripts: "#ec407a",
-  config: "#78909c",
-}
+const FOLDER_ICON: FileIcon = { glyph: "\ue613", color: "#e8a838" } //  seti-folder
 
 const EXACT_NAME_ICONS: Record<string, FileIcon> = {
   "package.json": { glyph: "\ue71e", color: "#e8274b" }, // 
@@ -74,7 +57,7 @@ const EXTENSION_ICONS: Record<string, FileIcon> = {
   scss: { glyph: "\ue603", color: "#f55385" }, // 
   less: { glyph: "\ue758", color: "#563d7c" }, // 
   html: { glyph: "\ue736", color: "#e34c26" }, // 
-  vue: { glyph: "\ufd42", color: "#41b883" }, // ﵂
+  vue: { glyph: "\ue6a0", color: "#41b883" }, //  seti-vue
   svelte: { glyph: "\ue697", color: "#ff3e00" }, // 
   py: { glyph: "\ue73c", color: "#3572a5" }, // 
   rs: { glyph: "\ue7a8", color: "#dea584" }, // 
@@ -93,8 +76,8 @@ const EXTENSION_ICONS: Record<string, FileIcon> = {
   bash: { glyph: "\uf489", color: "#89e051" },
   zsh: { glyph: "\uf489", color: "#89e051" },
   fish: { glyph: "\uf489", color: "#89e051" },
-  yml: { glyph: "\uf481", color: "#cb171e" }, // 
-  yaml: { glyph: "\uf481", color: "#cb171e" },
+  yml: { glyph: "\ue6a8", color: "#cb171e" }, //  seti-yml
+  yaml: { glyph: "\ue6a8", color: "#cb171e" },
   toml: { glyph: "\ue6b2", color: "#9c4221" }, // 
   xml: { glyph: "\uf05c0", color: "#e37933" }, // 󰗀
   svg: { glyph: "\uf1c5", color: "#ffb13b" }, // 
@@ -121,9 +104,9 @@ export function getFileIcon(filePath: string, nerdIcons = true): FileIcon {
 
   if (!resolved) {
     if (base.endsWith(".test.ts") || base.endsWith(".spec.ts")) {
-      resolved = { glyph: "\uf0668", color: "#3178c6" }
+      resolved = { glyph: "\uea79", color: "#3178c6" } //  cod-beaker
     } else if (base.endsWith(".test.tsx") || base.endsWith(".spec.tsx")) {
-      resolved = { glyph: "\uf0668", color: "#20c2e3" }
+      resolved = { glyph: "\uea79", color: "#20c2e3" }
     } else if (base.endsWith(".d.ts")) {
       resolved = { glyph: "\ue628", color: "#d59858" }
     } else {
@@ -142,18 +125,9 @@ export function getFileIcon(filePath: string, nerdIcons = true): FileIcon {
   return icon
 }
 
-export function getFolderIcon(collapsed: boolean, folderName: string, nerdIcons = true): FileIcon {
-  const leaf = folderName.split("/")[0]?.toLowerCase() ?? ""
-  const color =
-    SPECIAL_FOLDER_COLORS[leaf] ??
-    (collapsed ? FOLDER_CLOSED_ICON.color : FOLDER_OPEN_ICON.color)
-  if (!nerdIcons) {
-    return { glyph: "", color }
-  }
-  return {
-    glyph: collapsed ? FOLDER_CLOSED_ICON.glyph : FOLDER_OPEN_ICON.glyph,
-    color,
-  }
+/** Every folder, open or closed, gets the same yellow folder; the row's chevron shows its state. */
+export function getFolderIcon(nerdIcons = true): FileIcon {
+  return nerdIcons ? FOLDER_ICON : { glyph: "", color: FOLDER_ICON.color }
 }
 
 const NERD_FONT_FILE_RE = /nerd|NFM|NF-|SymbolsNerdFont/i

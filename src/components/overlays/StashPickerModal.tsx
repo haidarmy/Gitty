@@ -1,6 +1,7 @@
 import type { StashesApi } from "../../hooks/useStashes"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
+import { LoadingLabel } from "../ui/LoadingLabel"
 import { StashRow } from "../ui/StashRow"
 import { PickerModal } from "./PickerModal"
 
@@ -25,7 +26,7 @@ export function StashPickerModal({ stashes, nerdIcons, termWidth, termHeight, th
       title={
         <>
           Stashes
-          {stashes.loadingStashes ? <span fg={theme.textMuted}> loading…</span> : null}
+          <LoadingLabel active={stashes.loadingStashes} nerdIcons={nerdIcons} theme={theme} />
         </>
       }
       hint="esc"

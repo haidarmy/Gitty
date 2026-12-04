@@ -1,10 +1,14 @@
 import type { ScrollBoxRenderable } from "@opentui/core"
 import { useState, type ReactNode, type RefObject } from "react"
 import type { Theme } from "../../theme"
+import { LoadingLabel } from "../ui/LoadingLabel"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
 
 export interface SidebarPanelProps {
   title: string
+  /** Glyph and space before the title, or "". */
+  icon?: string
+  nerdIcons: boolean
   open: boolean
   loading: boolean
   /** Rows of the expanded section, resizable by dragging its top rule. */
@@ -31,7 +35,7 @@ export interface SidebarPanelProps {
 
 /** A collapsible, resizable section pinned under the file list: rule, header, search, scrolling rows. */
 export function SidebarPanel({
-  title, open, loading, height, resizing, width, focused, theme, query, placeholder, searchFocused,
+  title, icon = "", nerdIcons, open, loading, height, resizing, width, focused, theme, query, placeholder, searchFocused,
   onQueryChange, onSearchFocus, onToggle, onFocus, onResizeStart, scrollRef, emptyText, trailing, children,
 }: SidebarPanelProps) {
   const [ruleHover, setRuleHover] = useState(false)
@@ -53,8 +57,9 @@ export function SidebarPanel({
     >
       <text selectable={false} wrapMode="none">
         <span fg={theme.textMuted}>{open ? "▾ " : "▸ "}</span>
+        <span fg={theme.textMuted}>{icon}</span>
         <b fg={focused ? theme.primary : theme.text}>{title}</b>
-        <span fg={theme.textMuted}>{loading ? " loading…" : ""}</span>
+        <LoadingLabel active={loading} nerdIcons={nerdIcons} theme={theme} />
       </text>
     </box>
   )

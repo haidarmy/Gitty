@@ -3,6 +3,7 @@ import type { FocusPane } from "../../keyboard/types"
 import type { Theme } from "../../theme"
 import { fitStatusBar, STATUS_GAP } from "../../tree/statusBar"
 import { truncateEnd } from "../../tree/text"
+import { labelIcon } from "../../uiIcons"
 import { TextButton } from "../ui/TextButton"
 import { footerHints, StatusHints } from "./StatusHints"
 
@@ -13,6 +14,7 @@ export interface FooterProps {
   height: number
   repoName: string
   branch: string
+  nerdIcons: boolean
   source: DiffSource
   /** Totals, shown here only while the sidebar that normally holds them is hidden. */
   stats: { files: number; additions: number; deletions: number } | null
@@ -63,7 +65,7 @@ export function Footer(props: FooterProps) {
   const fit = fitStatusBar({
     width: barWidth,
     repo: props.repoName + (props.hasMultipleRepos ? " ▾" : ""),
-    branch: props.branch,
+    branch: labelIcon("branch", props.nerdIcons) + props.branch,
     state,
     fixedWidth: fixed.reduce((sum, part) => sum + part.length + STATUS_GAP, 0),
     hints,

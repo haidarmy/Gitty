@@ -89,7 +89,7 @@ describe("layout", () => {
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 80, height: 24 })
     try {
       const frame = await waitForUi(setup, (f) => f.includes("alpha = 2") && f.includes("gamma.ts"))
-      const order = ["Files", "Commit message", "Commit 1 staged", "Staged 1", "alpha.ts", "beta.ts", "gamma.ts", "Graph", "Stashes"]
+      const order = ["Files", "Commit message", "Commit 1 file", "Staged 1", "alpha.ts", "beta.ts", "gamma.ts", "Graph", "Stashes"]
       const rows = order.map((text) => sidebarRow(frame, text, 24))
       expect(rows).toEqual([...rows].sort((a, b) => a - b))
       expect(new Set(rows).size).toBe(order.length)

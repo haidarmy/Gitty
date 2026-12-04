@@ -10,6 +10,7 @@ export interface CommitGraphOverlayProps {
   setOverlay: SetOverlay
   commitGraph: CommitGraphApi
   theme: Theme
+  nerdIcons: boolean
   termWidth: number
   termHeight: number
 }
@@ -19,11 +20,12 @@ export function CommitGraphOverlay({
   setOverlay,
   commitGraph,
   theme,
+  nerdIcons,
   termWidth,
   termHeight,
 }: CommitGraphOverlayProps) {
   if (overlay?.kind === "commit-graph") {
-    return <CommitGraphModal graph={commitGraph} theme={theme} termWidth={termWidth} termHeight={termHeight} />
+    return <CommitGraphModal graph={commitGraph} nerdIcons={nerdIcons} theme={theme} termWidth={termWidth} termHeight={termHeight} />
   }
 
   if (overlay?.kind === "commit-graph-confirm") {
@@ -50,7 +52,7 @@ export function CommitGraphOverlay({
         selectedIndex={overlay.selectedIndex}
         termWidth={termWidth}
         termHeight={termHeight}
-        theme={theme}
+        theme={theme} nerdIcons={nerdIcons}
         onHoverIndex={(selectedIndex) => setOverlay((prev) =>
           prev?.kind === "commit-graph-menu" ? { ...prev, selectedIndex } : prev,
         )}

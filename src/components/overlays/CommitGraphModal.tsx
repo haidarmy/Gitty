@@ -2,10 +2,12 @@ import type { CommitGraphApi } from "../../hooks/useCommitGraph"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import { CommitGraphRow } from "../ui/CommitGraphRow"
+import { LoadingLabel } from "../ui/LoadingLabel"
 import { PickerModal } from "./PickerModal"
 
 export interface CommitGraphModalProps {
   graph: CommitGraphApi
+  nerdIcons: boolean
   termWidth: number
   termHeight: number
   theme: Theme
@@ -14,7 +16,7 @@ export interface CommitGraphModalProps {
 const PADDING_X = 2
 const ACTION_HINT = "w compare  d checkout  p pick  h hash  m message  / search"
 
-export function CommitGraphModal({ graph, termWidth, termHeight, theme }: CommitGraphModalProps) {
+export function CommitGraphModal({ graph, nerdIcons, termWidth, termHeight, theme }: CommitGraphModalProps) {
   const { filtered, query } = graph
   const maxWidth = Math.max(1, termWidth - 2)
   const contentWidth = Math.max(1, Math.min(maxWidth, termWidth - 4) - PADDING_X * 2 - 2)
@@ -24,7 +26,7 @@ export function CommitGraphModal({ graph, termWidth, termHeight, theme }: Commit
       title={
         <>
           Commit Graph
-          {graph.loading ? <span fg={theme.textMuted}> loading…</span> : null}
+          <LoadingLabel active={graph.loading} nerdIcons={nerdIcons} theme={theme} />
         </>
       }
       hint="esc"

@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import type { ActionMenuItem } from "../../tree/types"
+import { actionIcon } from "../../uiIcons"
 import { ACCENT_BAR } from "../ui/accentBar"
 import { PickerModal, type PickerGroup } from "./PickerModal"
 
@@ -31,6 +32,8 @@ export interface ActionMenuProps<T extends string> {
   termWidth: number
   termHeight: number
   theme: Theme
+  /** Draw item icons as Codicons. */
+  nerdIcons: boolean
   onHoverIndex: (index: number) => void
   onSelectAction: (action: T) => void
   onClose: () => void
@@ -48,6 +51,7 @@ export function ActionMenu<T extends string>({
   termWidth,
   termHeight,
   theme,
+  nerdIcons,
   onHoverIndex,
   onSelectAction,
   onClose,
@@ -82,7 +86,7 @@ export function ActionMenu<T extends string>({
           <>
             <text selectable={false} wrapMode="none">
               <span fg={theme.primary}>{selected ? ACCENT_BAR : " "}</span>
-              <span fg={item.danger ? theme.error : selected ? theme.primary : theme.textMuted}>{` ${item.icon}  `}</span>
+              <span fg={item.danger ? theme.error : selected ? theme.primary : theme.textMuted}>{` ${actionIcon(item.icon, nerdIcons)}  `}</span>
               {selected ? <b fg={fg}>{label}</b> : <span fg={fg}>{label}</span>}
             </text>
             <text selectable={false} fg={theme.textMuted}>{item.shortcut}</text>

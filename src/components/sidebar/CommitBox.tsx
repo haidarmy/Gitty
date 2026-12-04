@@ -4,6 +4,7 @@ import type { Theme } from "../../theme"
 import { followCursorOffset } from "../../tree/viewport"
 import { ACCENT_BORDER_CHARS } from "../ui/accentBar"
 import { TextButton } from "../ui/TextButton"
+import { actionIcon } from "../../uiIcons"
 
 /** Rows the message may grow to before it scrolls. */
 const MAX_MESSAGE_ROWS = 6
@@ -18,6 +19,7 @@ const COMMIT_KEY_BINDINGS: KeyBinding[] = [
 
 export interface CommitBoxProps {
   theme: Theme
+  nerdIcons: boolean
   /** Sidebar columns; a resize re-wraps the message. */
   width: number
   /** Short terminal: leave out blank rows. */
@@ -34,6 +36,7 @@ export interface CommitBoxProps {
 
 export function CommitBox({
   theme,
+  nerdIcons,
   width,
   compact,
   commitMessage,
@@ -129,7 +132,8 @@ export function CommitBox({
         }}
       >
         <TextButton theme={theme} fg={ready ? theme.primary : theme.textMuted} bold={ready}>
-          {ready ? `Commit ${stagedCount} staged` : "Commit"}
+          {ready ? `Commit ${stagedCount} ${stagedCount === 1 ? "file" : "files"} ` : "Nothing staged "}
+          {actionIcon("↵", nerdIcons)}
         </TextButton>
       </box>
     </box>
