@@ -57,6 +57,7 @@ export interface MainWorkspaceProps {
   setFilterOpen: (open: boolean) => void
   blurInputs: () => void
   toggleDiffView: () => void
+  onHint: (label: string | undefined) => void
 }
 
 export function MainWorkspace({
@@ -98,6 +99,7 @@ export function MainWorkspace({
   setFilterOpen,
   blurInputs,
   toggleDiffView,
+  onHint,
 }: MainWorkspaceProps) {
   const [resizeHover, setResizeHover] = useState(false)
 
@@ -152,8 +154,8 @@ export function MainWorkspace({
           onSelectRow={nav.handleSelectRow}
           onToggleStage={(entry) => (source.mode === "working" ? void working.handleToggleStage(entry) : nav.openFile(entry))}
           onContextMenu={source.mode === "working" ? working.handleOpenContextMenu : (entry) => nav.openFile(entry)}
-          onFileAction={working.handleFileAction}
           onSectionAction={working.handleSectionAction}
+          onHint={onHint}
           commitMessage={commitMessage}
           commitFocused={commitFocused && !overlay && !filterOpen}
           stagedCount={working.stagedCount}

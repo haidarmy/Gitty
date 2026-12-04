@@ -13,29 +13,19 @@ export interface UseSectionActionsOptions {
   showToast: ShowToast
   refreshFiles: RefreshFiles
   reloadPatch: () => void
-  handleToggleStage: (entry: GitFileEntry) => Promise<void>
   handleUnstageAll: () => Promise<void>
 }
 
 export interface SectionActionsApi {
-  handleFileAction: (entry: GitFileEntry, id: RowActionId) => void
   handleSectionAction: (section: FileSection, id: RowActionId) => void
 }
 
 const plural = (count: number) => `${count} file${count === 1 ? "" : "s"}`
 
-/** The inline icons on sidebar file rows and section headers. */
+/** The inline icons on sidebar section headers. */
 export function useSectionActions({
-  repoRoot, workingFiles, setOverlay, showToast, refreshFiles, reloadPatch, handleToggleStage, handleUnstageAll,
+  repoRoot, workingFiles, setOverlay, showToast, refreshFiles, reloadPatch, handleUnstageAll,
 }: UseSectionActionsOptions): SectionActionsApi {
-  const handleFileAction = useCallback(
-    (entry: GitFileEntry, id: RowActionId) => {
-      if (id === "discard") setOverlay({ kind: "discard", entry })
-      else if (id === "stage" || id === "unstage") void handleToggleStage(entry)
-    },
-    [handleToggleStage, setOverlay],
-  )
-
   const run = useCallback(
     async (work: () => Promise<void>, done: string) => {
       try {
@@ -68,5 +58,5 @@ export function useSectionActions({
     [handleUnstageAll, repoRoot, run, setOverlay, workingFiles],
   )
 
-  return { handleFileAction, handleSectionAction }
+  return { handleSectionAction }
 }

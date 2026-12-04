@@ -1,5 +1,5 @@
 import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
-import { useRef, type RefObject } from "react"
+import { useRef, useState, type RefObject } from "react"
 import type { DiffSource, RepoContext } from "../../git/types"
 import type { OverlayState, SetOverlay } from "../../hooks/types"
 import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
@@ -107,6 +107,7 @@ export function AppView({
   const conflictCount = repoFiles.files.filter((f) => f.section === "conflicts").length
   const sidebarWidth = sidebarResize.width
   const pointerDownRef = useRef(false)
+  const [hoverHint, setHoverHint] = useState<string | undefined>(undefined)
   // The stash section sits below the graph. It can only grow until the graph's minimum still fits;
   // the graph yields to whatever height the stash section has.
   const stashResize = useGraphResize(termHeight, commitGraph.historyOpen ? GRAPH_MIN_HEIGHT : COLLAPSED_HEIGHT)
@@ -186,6 +187,7 @@ export function AppView({
         setFilterOpen={setFilterOpen}
         blurInputs={blurInputs}
         toggleDiffView={toggleDiffView}
+        onHint={setHoverHint}
       />
 
       <Footer
@@ -200,6 +202,7 @@ export function AppView({
         conflictCount={conflictCount}
         hasMultipleRepos={workspace.displayWorkspaceRepos.length > 1}
         toast={toast}
+        hoverHint={hoverHint}
         focusPane={focusPane}
         onOpenRepoPicker={() => void pickers.openRepoPicker()}
         onOpenBranchPicker={() => void branches.openBranchPicker()}

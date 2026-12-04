@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, footerLine, tempDirs, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -34,28 +34,29 @@ const lines = (frame: string) => frame.split("\n")
 const rowOf = (frame: string, text: string) => lines(frame).findIndex((l) => l.slice(0, SIDEBAR).includes(text))
 const sidebarText = (frame: string, y: number) => lines(frame)[y]!.slice(0, SIDEBAR)
 
-async function hover(setup: Awaited<ReturnType<typeof testRender>>, frame: string, text: string) {
-  const y = rowOf(frame, text)
-  await setup.mockMouse.moveTo(sidebarText(frame, y).indexOf(text), y)
-  return y
-}
 
 async function clickGlyph(setup: Awaited<ReturnType<typeof testRender>>, frame: string, y: number, glyph: string) {
   await setup.mockMouse.click(sidebarText(frame, y).lastIndexOf(glyph), y, MouseButtons.LEFT)
 }
 
-describe("sidebar row actions", () => {
-  test("a hovered file shows its actions and + stages it", async () => {
+describe("sidebar section actions", () => {
+  test("section headers show their actions, file rows do not, and + stages a section", async () => {
     const { repo } = await createRepo()
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 36 })
     try {
       const frame = await waitForUi(setup, (f) => f.includes("new.txt") && f.includes("Untracked"))
-      const y = await hover(setup, frame, "new.txt")
-      const hovered = await waitForUi(setup, (f) => sidebarText(f, y).includes("↺"))
-      expect(sidebarText(hovered, y)).toContain("+")
+      const y = rowOf(frame, "Untracked")
+      expect(sidebarText(frame, y)).toContain("↺")
+      expect(sidebarText(frame, rowOf(frame, "Staged"))).toContain("⤓")
+      expect(sidebarText(frame, rowOf(frame, "new.txt"))).not.toContain("↺")
+      expect(sidebarText(frame, rowOf(frame, "b.txt"))).not.toContain("↺")
 
-      await clickGlyph(setup, hovered, y, "+")
-      await waitForUi(setup, (f) => f.includes("Staged new.txt"))
+      // The icon under the pointer names its action in the bottom bar.
+      await setup.mockMouse.moveTo(sidebarText(frame, y).lastIndexOf("↺"), y)
+      await waitForUi(setup, (f) => footerLine(f).includes("Delete all untracked files"))
+
+      await clickGlyph(setup, frame, y, "+")
+      await waitForUi(setup, (f) => f.includes("Staged 1 file"))
     } finally {
       await setup.dispose()
     }
@@ -66,7 +67,7 @@ describe("sidebar row actions", () => {
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 36 })
     try {
       const frame = await waitForUi(setup, (f) => f.includes("new.txt") && f.includes("Untracked"))
-      const y = await hover(setup, frame, "Changes")
+      const y = rowOf(frame, "Changes")
       const hovered = await waitForUi(setup, (f) => sidebarText(f, y).includes("↺"))
       await clickGlyph(setup, hovered, y, "↺")
       await waitForUi(setup, (f) => f.includes("Discard unstaged changes?") || f.includes("Discard changes in"))
@@ -84,7 +85,7 @@ describe("sidebar row actions", () => {
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 140, height: 36 })
     try {
       const frame = await waitForUi(setup, (f) => f.includes("Staged") && f.includes("a.txt"))
-      const y = await hover(setup, frame, "Staged")
+      const y = rowOf(frame, "Staged")
       const hovered = await waitForUi(setup, (f) => sidebarText(f, y).includes("⤓"))
       await clickGlyph(setup, hovered, y, "⤓")
       await waitForUi(setup, (f) => f.includes("Stashed 1 file"))

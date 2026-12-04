@@ -20,6 +20,8 @@ export interface FooterProps {
   conflictCount: number
   hasMultipleRepos: boolean
   toast: { text: string; kind: "info" | "error" } | null
+  /** What the icon under the pointer does; takes the room of the key hints. */
+  hoverHint?: string
   focusPane: FocusPane
   onOpenRepoPicker: () => void
   onOpenBranchPicker: () => void
@@ -104,7 +106,9 @@ export function Footer(props: FooterProps) {
         ))}
       </box>
 
-      {toast ? (
+      {!toast && props.hoverHint ? (
+        <text selectable={false} flexShrink={0} wrapMode="none" fg={theme.text}>{truncateEnd(props.hoverHint, toastWidth)}</text>
+      ) : toast ? (
         <text selectable={false} flexShrink={0} wrapMode="none" fg={toast.kind === "error" ? theme.error : theme.info}>
           {truncateEnd(toast.text, toastWidth)}
         </text>

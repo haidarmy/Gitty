@@ -1,5 +1,5 @@
 import { type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import type { FileSection, GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
 import type { RowActionId } from "../../tree/rowActions"
@@ -29,8 +29,9 @@ export interface SidebarProps {
   onSelectRow: (row: SidebarRow) => void
   onToggleStage: (entry: GitFileEntry) => void
   onContextMenu?: (entry: GitFileEntry, x: number, y: number) => void
-  onFileAction?: (entry: GitFileEntry, id: RowActionId) => void
   onSectionAction?: (section: FileSection, id: RowActionId) => void
+  /** Label of the row icon under the pointer, for the bottom bar. */
+  onHint?: (label: string | undefined) => void
   commitMessage?: string
   commitFocused?: boolean
   stagedCount?: number
@@ -62,8 +63,8 @@ export function Sidebar({
   onSelectRow,
   onToggleStage,
   onContextMenu,
-  onFileAction,
   onSectionAction,
+  onHint,
   commitMessage = "",
   commitFocused = false,
   stagedCount = 0,
@@ -77,7 +78,6 @@ export function Sidebar({
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
   const commitInputRef = useRef<InputRenderable | null>(null)
-  const [hoveredRowId, setHoveredRowId] = useState<string | undefined>(undefined)
 
   useEffect(() => {
     const input = commitInputRef.current
@@ -170,7 +170,6 @@ export function Sidebar({
                   ? theme.backgroundActive
                   : theme.backgroundElement
                 : theme.backgroundPanel
-            const showActions = row.id === hoveredRowId || (focused && row.id === selectedRowId)
 
             if (row.kind === "section") {
               return (
@@ -181,9 +180,8 @@ export function Sidebar({
                   gapAbove={rowIndex > 0 && !compact}
                   theme={theme}
                   onSelectRow={onSelectRow}
-                  showActions={showActions}
                   onAction={onSectionAction}
-                  onHover={setHoveredRowId}
+                  onHint={onHint}
                 />
               )
             }
@@ -216,9 +214,6 @@ export function Sidebar({
                 onSelectRow={onSelectRow}
                 onToggleStage={onToggleStage}
                 onContextMenu={onContextMenu}
-                showActions={showActions}
-                onAction={onFileAction}
-                onHover={setHoveredRowId}
               />
             )
           })

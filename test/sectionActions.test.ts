@@ -6,7 +6,7 @@ import { discardFiles, stagePaths } from "../src/git/actions"
 import { execGit } from "../src/git/exec"
 import { loadStashes, stashSection } from "../src/git/stash"
 import { loadWorkingFiles } from "../src/git/status"
-import { fileRowActions, sectionRowActions } from "../src/tree/rowActions"
+import { sectionRowActions } from "../src/tree/rowActions"
 import { cleanupTestHarness, tempDirs } from "./helpers"
 
 afterEach(cleanupTestHarness)
@@ -62,12 +62,8 @@ describe("section actions", () => {
     expect(await loadStashes(dir)).toHaveLength(3)
   })
 
-  test("row actions per section", () => {
+  test("header actions per section", () => {
     const ids = (actions: readonly { id: string }[]) => actions.map((a) => a.id)
-    expect(ids(fileRowActions({ section: "changes" }))).toEqual(["discard", "stage"])
-    expect(ids(fileRowActions({ section: "untracked" }))).toEqual(["discard", "stage"])
-    expect(ids(fileRowActions({ section: "staged" }))).toEqual(["unstage"])
-    expect(ids(fileRowActions({ section: "conflicts" }))).toEqual(["stage"])
     expect(ids(sectionRowActions("changes"))).toEqual(["stash", "discard", "stage"])
     expect(ids(sectionRowActions("staged"))).toEqual(["stash", "unstage"])
     expect(ids(sectionRowActions("conflicts"))).toEqual([])

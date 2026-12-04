@@ -1,28 +1,27 @@
-import type { FileSection, GitFileEntry } from "../git/types"
+import type { FileSection } from "../git/types"
 
 export type RowActionId = "discard" | "stage" | "unstage" | "stash"
 
 export interface RowAction {
   id: RowActionId
   glyph: string
+  /** Shown in the bottom bar while the pointer is on the icon. */
   label: string
 }
 
-const STASH: RowAction = { id: "stash", glyph: "⤓", label: "Stash" }
-const DISCARD: RowAction = { id: "discard", glyph: "↺", label: "Discard" }
-const STAGE: RowAction = { id: "stage", glyph: "+", label: "Stage" }
-const UNSTAGE: RowAction = { id: "unstage", glyph: "−", label: "Unstage" }
-
-/** Inline actions shown on a hovered or selected file row. */
-export function fileRowActions(entry: Pick<GitFileEntry, "section">): readonly RowAction[] {
-  if (entry.section === "staged") return [UNSTAGE]
-  if (entry.section === "conflicts") return [STAGE]
-  return [DISCARD, STAGE]
-}
-
-/** Inline actions shown on a hovered or selected section header. */
+/** Inline actions on a section header. */
 export function sectionRowActions(section: FileSection): readonly RowAction[] {
-  if (section === "staged") return [STASH, UNSTAGE]
   if (section === "conflicts") return []
-  return [STASH, DISCARD, STAGE]
+  if (section === "staged") {
+    return [
+      { id: "stash", glyph: "⤓", label: "Stash staged changes" },
+      { id: "unstage", glyph: "−", label: "Unstage all changes  U" },
+    ]
+  }
+  const untracked = section === "untracked"
+  return [
+    { id: "stash", glyph: "⤓", label: untracked ? "Stash untracked files" : "Stash changes" },
+    { id: "discard", glyph: "↺", label: untracked ? "Delete all untracked files" : "Discard all changes" },
+    { id: "stage", glyph: "+", label: untracked ? "Stage all untracked files" : "Stage all changes" },
+  ]
 }

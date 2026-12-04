@@ -350,7 +350,7 @@ export function useWorkingActions({
   ])
 
   const sectionActions = useSectionActions({
-    repoRoot, workingFiles, setOverlay, showToast, refreshFiles, reloadPatch, handleToggleStage, handleUnstageAll,
+    repoRoot, workingFiles, setOverlay, showToast, refreshFiles, reloadPatch, handleUnstageAll,
   })
 
   return {
