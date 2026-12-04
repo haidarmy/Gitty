@@ -48,9 +48,15 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
   // Conflicts step through conflicts; everything else steps through chunks.
   const stepCount = isConflict ? (info.conflict?.conflictCount ?? 0) : info.hunkCount
   const onStep = isConflict ? (delta: 1 | -1) => info.conflict?.jumpConflict(delta) : info.onJumpHunk
-  const stepCols = stepCount > 0 ? 4 : 0
-  // Side padding, both file arrows with a gap each, the icon, the counts and the chunk arrows.
-  const room = Math.max(8, width - 4 - 6 - (fileIcon?.glyph ? 2 : 0) - (counts ? counts.length + 1 : 0) - stepCols)
+  // Both sides are as wide as the right one (chunk arrows and the file arrow), so the name sits in the middle.
+  // Narrow panes keep only the arrows.
+  const labeled = width >= 80
+  const prevText = labeled ? "← prev" : "←  "
+  const nextText = labeled ? "next →" : "  →"
+  const sideCols = prevText.length + (stepCount > 0 ? 4 : 0)
+  const free = width - 4 - 2 * sideCols - (fileIcon?.glyph ? 2 : 0) - (counts ? counts.length + 1 : 0)
+  // A long path is shortened well before it reaches the arrows.
+  const room = Math.max(8, Math.min(free, Math.floor(width * 0.5)))
   const fullPath = entry ? `${entry.oldPath ? `${entry.oldPath} → ` : ""}${entry.path}` : ""
   const path = splitDirBase(truncateMiddle(fullPath, room))
 
@@ -64,36 +70,40 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
       paddingRight={2}
       backgroundColor={theme.background}
     >
-      <box height={1} flexShrink={0} flexDirection="row" justifyContent="space-between">
-        <TextButton theme={theme} fg={theme.text} disabled={!info.hasPrevFile} onPress={() => info.onSelectFile(-1)}>
-          {"←  "}
-        </TextButton>
-        {entry ? (
-          <box flexDirection="row" flexShrink={0} gap={2}>
-          <text selectable={false} wrapMode="none">
-            {fileIcon?.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
-            <span fg={theme.textMuted}>{path.dir}</span>
-            <b fg={info.focused ? theme.primary : theme.text}>{path.base}</b>
-            {counts ? (
-              <>
-                <span fg={theme.diffAdded}>{` +${entry.additions}`}</span>
-                <span fg={theme.diffRemoved}>{` -${entry.deletions}`}</span>
-              </>
-            ) : null}
-          </text>
-          {stepCount > 0 ? (
-            <box flexDirection="row" gap={1}>
+      <box height={1} flexShrink={0} flexDirection="row">
+        <box width={sideCols} flexShrink={0} flexDirection="row">
+          <TextButton theme={theme} fg={theme.text} disabled={!info.hasPrevFile} onPress={() => info.onSelectFile(-1)}>
+            {prevText}
+          </TextButton>
+        </box>
+        <box flexGrow={1} minWidth={0} flexDirection="row" justifyContent="center">
+          {entry ? (
+            <text selectable={false} wrapMode="none">
+              {fileIcon?.glyph ? <span fg={fileIcon.color}>{fileIcon.glyph} </span> : null}
+              <span fg={theme.textMuted}>{path.dir}</span>
+              <b fg={info.focused ? theme.primary : theme.text}>{path.base}</b>
+              {counts ? (
+                <>
+                  <span fg={theme.diffAdded}>{` +${entry.additions}`}</span>
+                  <span fg={theme.diffRemoved}>{` -${entry.deletions}`}</span>
+                </>
+              ) : null}
+            </text>
+          ) : (
+            <text selectable={false} fg={theme.textMuted}>No file selected</text>
+          )}
+        </box>
+        <box width={sideCols} flexShrink={0} flexDirection="row" justifyContent="flex-end" gap={1}>
+          {entry && stepCount > 0 ? (
+            <>
               <TextButton theme={theme} onPress={() => onStep(-1)}>↑</TextButton>
               <TextButton theme={theme} onPress={() => onStep(1)}>↓</TextButton>
-            </box>
+            </>
           ) : null}
-          </box>
-        ) : (
-          <text selectable={false} fg={theme.textMuted}>No file selected</text>
-        )}
-        <TextButton theme={theme} fg={theme.text} disabled={!info.hasNextFile} onPress={() => info.onSelectFile(1)}>
-          {"  →"}
-        </TextButton>
+          <TextButton theme={theme} fg={theme.text} disabled={!info.hasNextFile} onPress={() => info.onSelectFile(1)}>
+            {nextText}
+          </TextButton>
+        </box>
       </box>
       {hasToolbar(info) ? <DiffToolbar info={info} theme={theme} /> : null}
     </box>
