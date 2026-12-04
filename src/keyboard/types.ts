@@ -65,6 +65,7 @@ export interface KeyboardContext {
   filterQuery: string
   setFilterQuery: (query: string) => void
   commitFocused: boolean
+  commitMessage: string
   openCommandPalette: () => void
   openThemePicker: () => void
   openRefPicker: () => Promise<void>

@@ -257,7 +257,7 @@ export function App({
         onExit, overlay, setOverlay, showToast, blurInputs, setFocusPane, setFilterOpen,
         setSidebarOverride, toggleWrapMode, toggleDiffView, toggleSidebar, sidebarVisible,
         sidebarWidth, termWidth, termHeight, focusPane, source, repoRoot: repo.root,
-        selectedRowId, filterOpen, filterQuery, setFilterQuery, commitFocused,
+        selectedRowId, filterOpen, filterQuery, setFilterQuery, commitFocused, commitMessage,
         handleOpenEditor, handleRevealFile,
       },
       repoFiles,

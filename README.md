@@ -56,6 +56,7 @@ bun run dev [path] [--ref <ref>]
 | `e` | Global | Open active file in editor (`$VISUAL` / `$EDITOR`, `core.editor`, `code --wait`, or `vi`) |
 | `f` | Global | Reveal active file in Finder (`open -g -R`), Explorer, or default file manager |
 | `C` (`Shift+c`) | Working mode | Focus commit message box (`Enter` or click `✓ Commit`) |
+| `Shift+Enter` / `Ctrl+j` | Commit message box | New line (the box grows; long lines wrap) |
 | `/` | Global | Open live file filter input |
 | `B` | Global | Switch branch (picker; also click the branch in the bottom bar) |
 | `c` | Global | Open branch / commit ref comparison picker |

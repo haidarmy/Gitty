@@ -160,7 +160,7 @@ export function MainWorkspace({
           commitFocused={commitFocused && !overlay && !filterOpen}
           stagedCount={working.stagedCount}
           onCommitMessageChange={setCommitMessage}
-          onCommitSubmit={() => void working.handleCommit()}
+          onCommitSubmit={(message) => void working.handleCommit(message)}
           onFocusCommit={working.focusCommit}
           onBlurCommit={() => setCommitFocused(false)}
           onFocusFilter={() => {

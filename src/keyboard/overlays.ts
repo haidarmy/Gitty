@@ -338,7 +338,9 @@ export function handleInputModeKey(ctx: KeyboardContext, key: KeyEvent): boolean
   }
 
   if (ctx.commitFocused) {
-    if (key.name === "escape" || key.name === "down" || key.name === "tab") {
+    // Down moves between lines of a multi-line message instead of leaving it.
+    const leaveDown = key.name === "down" && !ctx.commitMessage.includes("\n")
+    if (key.name === "escape" || key.name === "tab" || leaveDown) {
       key.preventDefault()
       ctx.blurInputs()
       ctx.setFocusPane(key.name === "tab" ? "diff" : "sidebar")

@@ -1,4 +1,4 @@
-import { type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
+import { type ScrollBoxRenderable, type TextareaRenderable } from "@opentui/core"
 import { useEffect, useRef, type ReactNode } from "react"
 import type { FileSection, GitFileEntry } from "../../git/types"
 import type { Theme } from "../../theme"
@@ -36,7 +36,7 @@ export interface SidebarProps {
   commitFocused?: boolean
   stagedCount?: number
   onCommitMessageChange?: (msg: string) => void
-  onCommitSubmit?: () => void
+  onCommitSubmit?: (message: string) => void
   onFocusCommit?: () => void
   onBlurCommit?: () => void
   onFocusFilter?: () => void
@@ -77,7 +77,7 @@ export function Sidebar({
   history,
 }: SidebarProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null)
-  const commitInputRef = useRef<InputRenderable | null>(null)
+  const commitInputRef = useRef<TextareaRenderable | null>(null)
 
   useEffect(() => {
     const input = commitInputRef.current
@@ -133,6 +133,7 @@ export function Sidebar({
 
       <CommitBox
         theme={theme}
+        width={width}
         compact={compact}
         commitMessage={commitMessage}
         commitFocused={commitFocused}

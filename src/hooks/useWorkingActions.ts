@@ -60,7 +60,8 @@ export interface UseWorkingActionsOptions {
 export interface WorkingActionsApi extends SectionActionsApi {
   stagedCount: number
   focusCommit: () => void
-  handleCommit: () => Promise<void>
+  /** Commits `message` when given, else the stored commit message. */
+  handleCommit: (message?: string) => Promise<void>
   handleToggleStage: (entry: GitFileEntry) => Promise<void>
   handleStageAll: () => Promise<void>
   handleUnstageAll: () => Promise<void>
@@ -310,8 +311,8 @@ export function useWorkingActions({
     [hasCommits, onOpenEditor, onRevealFile, recordChunkAction, refreshFiles, reloadPatch, repoRoot, setOverlay, showToast, source.mode],
   )
 
-  const handleCommit = useCallback(async () => {
-    const msg = commitMessage.trim()
+  const handleCommit = useCallback(async (message?: string) => {
+    const msg = (message ?? commitMessage).trim()
     if (!msg) {
       focusCommit()
       showToast("Enter a commit message", "error")
@@ -329,7 +330,7 @@ export function useWorkingActions({
       clearChunkUndo()
       await refreshFiles(false)
       reloadPatch()
-      showToast(`Committed: ${msg}`)
+      showToast(`Committed: ${msg.split("\n")[0]}`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), "error")
     }

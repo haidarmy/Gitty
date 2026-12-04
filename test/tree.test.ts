@@ -9,6 +9,7 @@ import { getTheme } from "../src/theme"
 import type { GitFileEntry, GitStashItem } from "../src/git/types"
 import { buildSidebarRows, buildStashPickerRows, findNextSelectableIndex } from "../src/tree/rows"
 import { computePatchStats, truncateMiddle } from "../src/tree/text"
+import { followCursorOffset } from "../src/tree/viewport"
 import {
   computeDiffChunks,
   computeHunkOffsets,
@@ -371,5 +372,24 @@ describe("tree utilities", () => {
     const tokyoDark = getTheme("tokyonight", "dark")
     expect(tokyoDark.diffLineNumber).not.toBe("#222436")
     expect(tokyoDark.diffLineNumber).toBe(tokyoDark.textMuted)
+  })
+})
+
+describe("followCursorOffset", () => {
+  test("pulls a stale offset back so the content fills the view", () => {
+    // Scrolled to row 7 while one row tall, now six rows tall over eight rows of text.
+    expect(followCursorOffset(7, 7, 8, 6)).toBe(2)
+  })
+  test("scrolls down to a cursor below the view", () => {
+    expect(followCursorOffset(0, 7, 8, 6)).toBe(2)
+  })
+  test("scrolls up to a cursor above the view", () => {
+    expect(followCursorOffset(2, 0, 8, 6)).toBe(0)
+  })
+  test("keeps an offset that already shows the cursor", () => {
+    expect(followCursorOffset(1, 3, 10, 6)).toBe(1)
+  })
+  test("short content never scrolls", () => {
+    expect(followCursorOffset(3, 1, 2, 6)).toBe(0)
   })
 })

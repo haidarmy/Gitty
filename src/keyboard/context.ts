@@ -37,6 +37,7 @@ export interface KeyboardAppInput {
   filterQuery: string
   setFilterQuery: (query: string) => void
   commitFocused: boolean
+  commitMessage: string
   handleOpenEditor: () => Promise<void>
   handleRevealFile: () => Promise<void>
 }
@@ -103,6 +104,7 @@ export function buildKeyboardContext(inputs: KeyboardContextInputs): KeyboardCon
     filterQuery: app.filterQuery,
     setFilterQuery: app.setFilterQuery,
     commitFocused: app.commitFocused,
+    commitMessage: app.commitMessage,
     commitGraph,
     stashes,
     branches,
