@@ -21,7 +21,6 @@ export interface FooterProps {
   mergeState?: MergeState
   conflictCount: number
   hasMultipleRepos: boolean
-  toast: { text: string; kind: "info" | "error" } | null
   /** What the icon under the pointer does; takes the room of the key hints. */
   hoverHint?: string
   focusPane: FocusPane
@@ -44,7 +43,7 @@ const MERGE_KIND_LABEL: Record<MergeState["kind"], string> = {
 }
 
 export function Footer(props: FooterProps) {
-  const { theme, termWidth, height, source, stats, mergeState, conflictCount, toast, focusPane } = props
+  const { theme, termWidth, height, source, stats, mergeState, conflictCount, focusPane } = props
   const merging = source.mode === "working" ? mergeState : undefined
   const state = merging ? `${MERGE_KIND_LABEL[merging.kind]} ${merging.incomingLabel}` : ""
   const conflicts = conflictCount > 0 ? `${conflictCount} conflict${conflictCount === 1 ? "" : "s"}` : ""
@@ -70,8 +69,8 @@ export function Footer(props: FooterProps) {
     fixedWidth: fixed.reduce((sum, part) => sum + part.length + STATUS_GAP, 0),
     hints,
   })
-  // A message takes the room of the hints and the theme, and at least half the bar.
-  const toastWidth = Math.floor(barWidth / 2)
+  // A hover hint takes the room of the key hints, and at least half the bar.
+  const hintWidth = Math.floor(barWidth / 2)
 
   return (
     <box
@@ -108,12 +107,8 @@ export function Footer(props: FooterProps) {
         ))}
       </box>
 
-      {!toast && props.hoverHint ? (
-        <text selectable={false} flexShrink={0} wrapMode="none" fg={theme.text}>{truncateEnd(props.hoverHint, toastWidth)}</text>
-      ) : toast ? (
-        <text selectable={false} flexShrink={0} wrapMode="none" fg={toast.kind === "error" ? theme.error : theme.info}>
-          {truncateEnd(toast.text, toastWidth)}
-        </text>
+      {props.hoverHint ? (
+        <text selectable={false} flexShrink={0} wrapMode="none" fg={theme.text}>{truncateEnd(props.hoverHint, hintWidth)}</text>
       ) : (
         <box flexDirection="row" flexShrink={0} height={1} gap={STATUS_GAP}>
           <StatusHints theme={theme} hints={hints.slice(0, fit.hintCount)} />

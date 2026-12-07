@@ -107,12 +107,12 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "discard":
       if (ctx.sourceMode !== "working") {
-        ctx.showToast("Discard only available in working tree mode", "error")
+        ctx.showToast("Discard only available in working tree mode", "warning")
         return
       }
       if (!ctx.activeEntry) return
       if (ctx.activeEntry.section === "staged") {
-        ctx.showToast("Unstage first before discarding", "error")
+        ctx.showToast("Unstage first before discarding", "warning")
         return
       }
       ctx.setOverlay({ kind: "discard", entry: ctx.activeEntry })
@@ -153,7 +153,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "quit-stash-mode":
       if (ctx.sourceMode !== "working") ctx.quitStashMode()
-      else ctx.showToast("Already in working tree", "error")
+      else ctx.showToast("Already in working tree", "warning")
       return
     case "switch-repo":
       void ctx.openRepoPicker()
@@ -174,7 +174,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "conflict-accept-current":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       if (ctx.conflict.conflictCount > 0) {
@@ -185,7 +185,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "conflict-accept-incoming":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       if (ctx.conflict.conflictCount > 0) {
@@ -196,7 +196,7 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "conflict-accept-both":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       if (ctx.conflict.conflictCount > 0) {
@@ -207,21 +207,21 @@ export function runCommand(ctx: ExecuteCommandContext, id: CommandId): void {
       return
     case "conflict-accept-all-current":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       void ctx.conflict.resolveAllConflicts("current")
       return
     case "conflict-accept-all-incoming":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       void ctx.conflict.resolveAllConflicts("incoming")
       return
     case "conflict-toggle-view":
       if (ctx.sourceMode !== "working" || ctx.activeEntry?.section !== "conflicts") {
-        ctx.showToast("Select a conflicted file in MERGE CHANGES first", "error")
+        ctx.showToast("Select a conflicted file in Merge changes first", "warning")
         return
       }
       ctx.conflict.toggleConflictView()

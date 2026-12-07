@@ -1,5 +1,6 @@
 import type { GitCommitGraphItem, GitFileEntry, GitStashItem } from "../git/types"
 import type { DiffChunk } from "../tree/types"
+import type { ToastVariant } from "../tree/toast"
 
 /** Highlighted button of a yes/no dialog; Confirm until the arrows move it. */
 export type DialogChoice = "confirm" | "cancel"
@@ -43,6 +44,7 @@ export type OverlayState =
       selectedIndex: number
     }
 
-export type ShowToast = (text: string, kind?: "info" | "error") => void
+/** Show a toast; `info` by default. Errors pass a `title` naming what failed. */
+export type ShowToast = (message: string, variant?: ToastVariant, title?: string) => void
 
 export type SetOverlay = (value: OverlayState | ((prev: OverlayState) => OverlayState)) => void

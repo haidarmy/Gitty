@@ -153,21 +153,21 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
       return true
     }
     if (ctx.activeEntry) void ctx.handleToggleStage(ctx.activeEntry)
-    else ctx.showToast("No file selected")
+    else ctx.showToast("No file selected", "warning")
     return true
   }
 
   if (isPlain(key, "x") || isPlain(key, "d")) {
     if (ctx.source.mode !== "working") {
-      ctx.showToast("Discard only available in working tree mode", "error")
+      ctx.showToast("Discard only available in working tree mode", "warning")
       return true
     }
     if (!ctx.activeEntry) {
-      ctx.showToast("No file selected")
+      ctx.showToast("No file selected", "warning")
       return true
     }
     if (ctx.activeEntry.section === "staged") {
-      ctx.showToast("Unstage first before discarding", "error")
+      ctx.showToast("Unstage first before discarding", "warning")
       return true
     }
     ctx.setOverlay({ kind: "discard", entry: ctx.activeEntry })
@@ -186,7 +186,7 @@ export function handleNormalKey(ctx: KeyboardContext, key: KeyEvent): boolean {
               ? "No chunks in this file"
               : null
     if (blocked) {
-      ctx.showToast(blocked)
+      ctx.showToast(blocked, "warning")
       return true
     }
     const menuX = Math.max(ctx.sidebarVisible ? ctx.sidebarWidth + 2 : 2, ctx.termWidth - 38)

@@ -187,6 +187,7 @@ export function useWorkspaceRepos({
         item.kind === "submodule"
           ? `Switched to submodule ${item.label}`
           : `Switched to ${item.label}`,
+        "success",
       )
     },
     [blurInputs, onSwitchRepo, repo.root, setOverlay, setRepo, showToast],

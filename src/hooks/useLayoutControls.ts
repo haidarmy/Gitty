@@ -95,7 +95,7 @@ export function useLayoutControls({
       return
     }
     if (!canSplit && diffView === "unified") {
-      showToast(`Terminal too narrow for split view (<${minSplitWidth} cols)`, "error")
+      showToast(`Terminal too narrow for split view (<${minSplitWidth} cols)`, "warning")
       return
     }
     setDiffView((v) => (v === "split" ? "unified" : "split"))

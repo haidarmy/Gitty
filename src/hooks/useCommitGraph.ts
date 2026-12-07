@@ -16,6 +16,7 @@ import type { GraphRow } from "../tree/types"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import { useCommitTree, type CommitTreeApi } from "./useCommitTree"
 import type { RefreshFiles } from "./useRepoFiles"
+import { errorMessage } from "../tree/toast"
 
 export interface UseCommitGraphOptions {
   repo: RepoContext
@@ -73,10 +74,6 @@ export interface CommitGraphApi extends Omit<CommitTreeApi, "reset"> {
 
 const PAGE_SIZE = 100
 const WORKING_SOURCE: DiffSource = { mode: "working" }
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 export function useCommitGraph({
   repo, source, files, overlay, focusPane, sidebarVisible, setRepo, setHasCommits, setSource, setNextPreferredId, setOverlay,
@@ -137,7 +134,7 @@ export function useCommitGraph({
         select(page.commits[0]?.sha)
       }
     } catch (error) {
-      if (generation === generationRef.current) showToast(errorMessage(error), "error")
+      if (generation === generationRef.current) showToast(errorMessage(error), "error", "Loading commits failed")
     } finally {
       if (generation === generationRef.current) {
         loadingRef.current = false
@@ -277,7 +274,7 @@ export function useCommitGraph({
       const message = await loadCommitMessage(root, sha)
       if (root === rootRef.current) copyText(message, "Copied commit message")
     } catch (error) {
-      if (root === rootRef.current) showToast(errorMessage(error), "error")
+      if (root === rootRef.current) showToast(errorMessage(error), "error", "Copying commit message failed")
     }
   }, [copyText, repo.root, showToast])
 
@@ -328,7 +325,7 @@ export function useCommitGraph({
       if (isCherryPick) await cherryPickCommit(root, commit.sha)
       else await checkoutCommit(root, commit.sha)
       if (await syncWorkingTree(root)) {
-        showToast(`${isCherryPick ? "Cherry-picked" : "Checked out"} ${commit.sha.slice(0, 7)}`)
+        showToast(`${isCherryPick ? "Cherry-picked" : "Checked out"} ${commit.sha.slice(0, 7)}`, "success")
       }
     } catch (error) {
       if (root !== rootRef.current) return
@@ -338,7 +335,7 @@ export function useCommitGraph({
       } else {
         backToGraph()
       }
-      showToast(errorMessage(error), "error")
+      showToast(errorMessage(error), "error", isCherryPick ? "Cherry pick failed" : "Checkout failed")
     } finally {
       mutatingRef.current = false
     }

@@ -8,7 +8,7 @@ import { adjacentFile, buildSidebarRows } from "../src/tree/rows"
 import { fitStatusBar, hintWidth } from "../src/tree/statusBar"
 import { terminalTitle } from "../src/hooks/useTerminalTitle"
 import type { GitFileEntry } from "../src/git/types"
-import { cleanupTestHarness, createSampleRepo, footerLine, inSection, sidebarRow, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, footerLine, inSection, sidebarRow, toastText, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -99,7 +99,7 @@ describe("layout", () => {
     }
   })
 
-  test("narrow terminals keep the commands hint, and messages never run into the left text", async () => {
+  test("narrow terminals keep the commands hint while a toast shows", async () => {
     const repo = await createSampleRepo()
     const setup = await testRender(<App repo={repo} onExit={() => {}} />, { width: 60, height: 16 })
     try {
@@ -108,7 +108,8 @@ describe("layout", () => {
       await waitForUi(setup, (f) => f.includes("files"))
       await Bun.sleep(100)
       setup.mockInput.pressKey("U")
-      await waitForUi(setup, (f) => footerLine(f).includes("Unstaged all changes"))
+      const shown = await waitForUi(setup, (f) => toastText(f).includes("Unstaged all changes"))
+      expect(footerLine(shown)).toContain("? commands")
     } finally {
       await setup.dispose()
     }
@@ -122,11 +123,11 @@ describe("layout", () => {
     try {
       await waitForUi(setup, (f) => f.includes("Working tree clean"))
       setup.mockInput.pressKey("S")
-      await waitForUi(setup, (f) => footerLine(f).includes("Nothing to stage"))
+      await waitForUi(setup, (f) => toastText(f).includes("Nothing to stage"))
       setup.mockInput.pressKey("U")
-      await waitForUi(setup, (f) => footerLine(f).includes("Nothing to unstage"))
+      await waitForUi(setup, (f) => toastText(f).includes("Nothing to unstage"))
       setup.mockInput.pressKey("s")
-      await waitForUi(setup, (f) => footerLine(f).includes("No file selected"))
+      await waitForUi(setup, (f) => toastText(f).includes("No file selected"))
     } finally {
       await setup.dispose()
     }

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import type { GitFileEntry } from "../git/types"
 import type { ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 function setMembership(setter: Dispatch<SetStateAction<Set<string>>>, value: string, included: boolean) {
   setter((prev) => {
@@ -74,7 +75,7 @@ export function useExpandedFiles(showToast: ShowToast): ExpandedFilesApi {
         setFilesByKey((prev) => ({ ...prev, [key]: entries }))
       } catch (err) {
         if (reqId !== reqIdRef.current) return
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Loading files failed")
         setMembership(setExpanded, key, false)
       } finally {
         if (reqId === reqIdRef.current) setMembership(setLoading, key, false)

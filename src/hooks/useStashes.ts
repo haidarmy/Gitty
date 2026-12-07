@@ -10,6 +10,7 @@ import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import type { RefreshFiles } from "./useRepoFiles"
 import { useStashFileActions, type StashFileActionsApi } from "./useStashFileActions"
 import { useStashTree, type StashTreeApi } from "./useStashTree"
+import { errorMessage } from "../tree/toast"
 
 export type StashActionId = "open" | "apply" | "pop" | "rename" | "drop"
 
@@ -148,7 +149,7 @@ export function useStashes({
         return loaded
       } catch (err) {
         if (reqId === stashReqIdRef.current && !silent) {
-          showToast(err instanceof Error ? err.message : String(err), "error")
+          showToast(errorMessage(err), "error", "Loading stashes failed")
         }
         return []
       } finally {
@@ -293,14 +294,14 @@ export function useStashes({
         const verb = actionId === "pop" ? "Popped" : "Applied"
         if (res.conflicted) {
           showToast(
-            `${verb} ${stash.ref} with conflicts${actionId === "pop" ? " (stash kept)" : ""} — resolve in MERGE CHANGES`,
-            "error",
+            `${verb} ${stash.ref} with conflicts${actionId === "pop" ? " (stash kept)" : ""} — resolve them in Merge changes`,
+            "warning",
           )
         } else {
-          showToast(`${verb} ${stash.ref}`)
+          showToast(`${verb} ${stash.ref}`, "success")
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", actionId === "pop" ? "Stash pop failed" : "Stash apply failed")
         await reloadStashes(true)
       } finally {
         mutatingRef.current = false
@@ -322,9 +323,9 @@ export function useStashes({
         setSource(stashSource(next[0]))
       }
       backToStashes()
-      showToast(`Renamed stash to "${clean}"`)
+      showToast(`Renamed stash to "${clean}"`, "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Renaming stash failed")
       await reloadStashes(true)
     } finally {
       mutatingRef.current = false
@@ -343,9 +344,9 @@ export function useStashes({
       const next = await reloadStashes(true)
       setStashSelectedIndex(Math.min(target.index, Math.max(0, next.length - 1)))
       backToStashes()
-      showToast(`Dropped ${target.ref}`)
+      showToast(`Dropped ${target.ref}`, "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Dropping stash failed")
       await reloadStashes(true)
     } finally {
       mutatingRef.current = false

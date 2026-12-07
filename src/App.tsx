@@ -1,6 +1,6 @@
 import { type DiffRenderable, type ScrollBoxRenderable } from "@opentui/core"
 import { useRenderer, useTerminalDimensions } from "@opentui/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { AppView } from "./components/layout/AppView"
 import type { DiffSource, GitFileEntry, RepoContext } from "./git/types"
 import { useFileActions } from "./hooks/useFileActions"
@@ -21,6 +21,7 @@ import { useCopyText } from "./hooks/useCopyText"
 import { useCommitGraph } from "./hooks/useCommitGraph"
 import type { OverlayState } from "./hooks/types"
 import { useWorkingActions } from "./hooks/useWorkingActions"
+import { useToast } from "./hooks/useToast"
 import { buildKeyboardContext } from "./keyboard/context"
 import { openPanels, type FocusPane } from "./keyboard/types"
 import type { ThemeMode } from "./theme"
@@ -62,7 +63,6 @@ export function App({
   const [commitMessage, setCommitMessage] = useState<string>("")
   const [commitFocused, setCommitFocused] = useState<boolean>(false)
   const [overlay, setOverlay] = useState<OverlayState>(null)
-  const [toast, setToast] = useState<{ text: string; kind: "info" | "error" } | null>(null)
 
   const diffScrollRef = useRef<ScrollBoxRenderable | null>(null)
   const diffRef = useRef<DiffRenderable | null>(null)
@@ -75,21 +75,14 @@ export function App({
   const diffPaneWidth = Math.max(20, termWidth - sidebarWidth)
   const canSplit = diffPaneWidth >= MIN_SPLIT_WIDTH
 
-  const showToast = useCallback((text: string, kind: "info" | "error" = "info") => {
-    setToast({ text, kind })
-  }, [])
+  const toast = useToast()
+  const { showToast } = toast
 
   const blurInputs = useCallback(() => {
     setCommitFocused(false)
     setFilterOpen(false)
     renderer.currentFocusedRenderable?.blur()
   }, [renderer])
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   const repoFiles = useRepoFiles({
     repo,

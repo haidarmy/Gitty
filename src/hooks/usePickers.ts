@@ -27,6 +27,7 @@ import type { FocusPane } from "../keyboard/types"
 import type { SetOverlay, ShowToast } from "./types"
 import { runCommand, type ExecuteCommandContext } from "./commandRunner"
 import type { ConflictResolutionApi } from "./useConflictResolution"
+import { errorMessage } from "../tree/toast"
 
 export interface UsePickersOptions {
   renderer: CliRenderer
@@ -203,7 +204,7 @@ export function usePickers({
       const loaded = await loadRefs(repoRoot)
       setRefs(loaded)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Loading refs failed")
     } finally {
       setLoadingRefs(false)
     }

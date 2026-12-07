@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
 import { loadStashes } from "../src/git/stash"
-import { cleanupTestHarness, inWorkingMode, tempDirs, useTestConfig, waitForUi } from "./helpers"
+import { cleanupTestHarness, dismissToast, inWorkingMode, tempDirs, toastText, useTestConfig, waitForUi } from "./helpers"
 
 afterEach(() => {
   delete process.env.GITTY_CONFIG_PATH
@@ -152,10 +152,9 @@ describe("App stash workflow (modal)", () => {
       await waitForUi(setup, (f) => f.includes("Apply file changes"))
       setup.mockInput.pressEnter()
 
-      const working = await waitForUi(
-        setup,
-        (f) => inWorkingMode(f) && f.includes("alpha = 42") && f.includes("Applied alpha.ts from stash@{1}"),
-      )
+      await waitForUi(setup, (f) => inWorkingMode(f) && toastText(f).includes("Applied alpha.ts from stash@{1}"))
+      await dismissToast(setup)
+      const working = await waitForUi(setup, (f) => !toastText(f) && f.includes("alpha = 42"))
       expect(working).not.toContain("Apply file changes")
       expect(readFileSync(join(repo.root, "alpha.ts"), "utf8")).toBe("export const alpha = 42\n")
       expect(existsSync(join(repo.root, "extra.ts"))).toBe(false)
@@ -252,10 +251,9 @@ describe("App stash workflow (modal)", () => {
       await waitForUi(setup, (f) => f.includes("Stashes") && f.includes("hotfix-wip"))
       setup.mockInput.pressKey("a")
 
-      const applied = await waitForUi(
-        setup,
-        (f) => f.includes("Applied stash@{0}") && f.includes("alpha = 99"),
-      )
+      await waitForUi(setup, (f) => toastText(f).includes("Applied stash@{0}"))
+      await dismissToast(setup)
+      const applied = await waitForUi(setup, (f) => !toastText(f) && f.includes("alpha = 99"))
       expect(inWorkingMode(applied)).toBe(true)
       expect(await loadStashes(repo.root)).toHaveLength(1)
     } finally {

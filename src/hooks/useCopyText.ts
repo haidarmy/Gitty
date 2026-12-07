@@ -1,6 +1,7 @@
 import { createClipboard, createHostClipboard, createRendererClipboardAdapter, type CliRenderer } from "@opentui/core"
 import { useCallback, useEffect, useRef } from "react"
 import type { ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 export function useCopyText(renderer: CliRenderer, showToast: ShowToast) {
   const clipboardRef = useRef<ReturnType<typeof createClipboard> | null>(null)
@@ -32,7 +33,7 @@ export function useCopyText(renderer: CliRenderer, showToast: ShowToast) {
         }
       })
       .catch((err) => {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Copy failed")
       })
   }, [renderer, showToast])
 }

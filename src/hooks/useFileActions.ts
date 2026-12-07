@@ -3,6 +3,7 @@ import { useCallback, type RefObject } from "react"
 import { openInEditor, revealInFileManager } from "../git/actions"
 import type { GitFileEntry } from "../git/types"
 import type { ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 interface UseFileActionsOptions {
   root: string
@@ -26,7 +27,7 @@ export function useFileActions({
       await openInEditor(root, entry.path, renderer)
       await refreshFiles()
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Opening editor failed")
     }
   }, [activeEntryRef, refreshFiles, renderer, root, showToast])
 
@@ -36,7 +37,7 @@ export function useFileActions({
     try {
       await revealInFileManager(root, entry.path)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Revealing file failed")
     }
   }, [activeEntryRef, root, showToast])
 

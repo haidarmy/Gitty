@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react"
 import { applyStashFile } from "../git/stash"
 import type { DiffSource, GitFileEntry } from "../git/types"
 import type { SetOverlay, ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 export interface StashFileActionsApi {
   applyStashFileChanges: (entry: GitFileEntry) => Promise<void>
@@ -27,7 +28,7 @@ export function useStashFileActions({
   const applyingRef = useRef(false)
   const applyStashFileChanges = useCallback(async (entry: GitFileEntry) => {
     if (source.mode !== "stash") {
-      showToast("Apply File Changes only available in stash mode", "error")
+      showToast("Applying file changes is only available in stash mode", "warning")
       return
     }
     if (applyingRef.current) return
@@ -37,9 +38,9 @@ export function useStashFileActions({
       setNextPreferredId(entry.id)
       setOverlay(null)
       setSource({ mode: "working" })
-      showToast(`Applied ${entry.path} from ${source.ref}`)
+      showToast(`Applied ${entry.path} from ${source.ref}`, "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Applying file failed")
     } finally {
       applyingRef.current = false
     }

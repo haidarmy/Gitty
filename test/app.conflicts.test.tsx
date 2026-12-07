@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit, resolveRepo } from "../src/git/exec"
-import { cleanupTestHarness, hasState, hasView, inSection, tempDirs, waitForUi } from "./helpers"
+import { cleanupTestHarness, hasState, hasView, inSection, takeToast, tempDirs, toastText, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -113,10 +113,11 @@ describe("App merge conflict resolution TUI", () => {
 
       // Pressing 's' while conflicts remain blocks staging and shows error toast
       setup.mockInput.pressKey("s")
-      await waitForUi(setup, (f) => f.includes("unresolved conflicts remain in config.ts"))
+      await waitForUi(setup, (f) => toastText(f).includes("unresolved conflicts remain in config.ts"))
 
       // Toggle to 3-way merge editor with 'v' and back to inline with 'v'
       setup.mockInput.pressKey("v")
+      await takeToast(setup, "3-way merge editor")
       const threeWay = await waitForUi(
         setup,
         (f) =>
@@ -129,27 +130,28 @@ describe("App merge conflict resolution TUI", () => {
       expect(threeWay).toContain("2 accept incoming")
 
       setup.mockInput.pressKey("v")
+      await takeToast(setup, "inline CodeLens")
       await waitForUi(setup, (f) => hasView(f, "inline") && f.includes("Conflict 1/2"))
 
       // Press '1' to accept Current on Conflict 1 -> 1 left
       setup.mockInput.pressKey("1")
+      await takeToast(setup, "Resolved conflict 1")
       await waitForUi(setup, (f) => f.includes("1 left") && f.includes("Conflict 1/1"))
 
       // Press Cmd+z to undo -> back to 2 left
       setup.mockInput.pressKey("z", { ctrl: true })
-      await waitForUi(
-        setup,
-        (f) => f.includes("Undid conflict 1 (current) in config.ts") && f.includes("2 left"),
-      )
+      await takeToast(setup, "Undid conflict 1 (current) in config.ts")
+      await waitForUi(setup, (f) => f.includes("2 left"))
 
       // Resolve conflict 1 with Current ('1') and conflict 2 with Incoming ('2')
       setup.mockInput.pressKey("1")
+      await takeToast(setup, "Resolved conflict 1")
       await waitForUi(setup, (f) => f.includes("1 left"))
       setup.mockInput.pressKey("2")
+      await takeToast(setup, "All conflicts resolved in config.ts")
       const resolvedFrame = await waitForUi(
         setup,
         (f) =>
-          f.includes("All conflicts resolved in config.ts") &&
           f.includes("s stage resolved") &&
           f.includes("resolved  stage"),
       )
@@ -160,13 +162,8 @@ describe("App merge conflict resolution TUI", () => {
 
       // Press 's' to mark resolved (stage) -> moves to STAGED CHANGES
       setup.mockInput.pressKey("s")
-      await waitForUi(
-        setup,
-        (f) =>
-          f.includes("Marked config.ts as resolved (staged)") &&
-          f.includes("▾ Staged") &&
-          !f.includes("Merge changes"),
-      )
+      await takeToast(setup, "Marked config.ts as resolved (staged)")
+      await waitForUi(setup, (f) => f.includes("▾ Staged") && !f.includes("Merge changes"))
     } finally {
       await setup.dispose()
     }

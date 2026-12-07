@@ -75,6 +75,34 @@ export function footerLine(frame: string): string {
   return frame.trimEnd().split("\n").at(-1) ?? ""
 }
 
+/** The floating toast's text, its wrapped lines joined by spaces; "" when none shows. */
+export function toastText(frame: string): string {
+  return frame
+    .split("\n")
+    .map((line) => {
+      const start = line.indexOf("┃")
+      const end = line.lastIndexOf("┃")
+      return start === -1 || end === start ? "" : line.slice(start + 1, end).trim()
+    })
+    .filter((text) => text !== "")
+    .join(" ")
+}
+
+/** Click the toast away so the text under it shows. */
+export async function dismissToast(setup: Awaited<ReturnType<typeof testRender>>): Promise<void> {
+  const lines = setup.captureCharFrame().split("\n")
+  const row = lines.findIndex((line) => line.indexOf("┃") !== line.lastIndexOf("┃"))
+  if (row === -1) return
+  await setup.mockMouse.click(lines[row]!.indexOf("┃") + 2, row)
+  await setup.renderOnce()
+}
+
+/** Wait for a toast with this text, then click it away. */
+export async function takeToast(setup: Awaited<ReturnType<typeof testRender>>, text: string): Promise<void> {
+  await waitForUi(setup, (frame) => toastText(frame).includes(text))
+  await dismissToast(setup)
+}
+
 /** True when the bottom bar shows this state (merging main, a stash or commit label; the working tree shows none). */
 export function hasState(frame: string, state: string): boolean {
   return `  ${footerLine(frame).trim()}  `.includes(`  ${state}  `)

@@ -15,6 +15,8 @@ import type { FocusPane } from "../../keyboard/types"
 import { COLLAPSED_HEIGHT, footerRows, GRAPH_MIN_HEIGHT, isCompactHeight, useGraphResize } from "../../hooks/useGraphResize"
 import { computePatchStats } from "../../tree/text"
 import type { BranchPickerApi } from "../../hooks/useBranchPicker"
+import type { ToastApi } from "../../hooks/useToast"
+import { Toast } from "../ui/Toast"
 import { Footer } from "./Footer"
 import { MainWorkspace } from "./MainWorkspace"
 import { OverlayStack } from "./OverlayStack"
@@ -31,7 +33,7 @@ export interface AppViewProps {
   conflict: ConflictResolutionApi
   repo: RepoContext
   source: DiffSource
-  toast: { text: string; kind: "info" | "error" } | null
+  toast: ToastApi
   diffView: "split" | "unified"
   canSplit: boolean
   wrapMode: "none" | "char"
@@ -202,7 +204,6 @@ export function AppView({
         mergeState={repoFiles.mergeState}
         conflictCount={conflictCount}
         hasMultipleRepos={workspace.displayWorkspaceRepos.length > 1}
-        toast={toast}
         hoverHint={hoverHint}
         focusPane={focusPane}
         onOpenRepoPicker={() => void pickers.openRepoPicker()}
@@ -215,6 +216,16 @@ export function AppView({
         onToggleCommitGraph={commitGraph.toggleCommitGraph}
         onQuitStashMode={stashes.quitStashMode}
       />
+      {toast.toasts.current ? (
+        <Toast
+          toast={toast.toasts.current}
+          pending={toast.toasts.queue.length}
+          theme={pickers.theme}
+          termWidth={termWidth}
+          onHover={toast.setHovered}
+          onDismiss={toast.dismiss}
+        />
+      ) : null}
       <OverlayStack
         overlay={overlay}
         setOverlay={setOverlay}

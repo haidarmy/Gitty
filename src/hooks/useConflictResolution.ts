@@ -19,6 +19,7 @@ import {
 import type { ShowToast } from "./types"
 import type { ChunkUndoRecord } from "./useChunkUndo"
 import type { RefreshFiles } from "./useRepoFiles"
+import { errorMessage } from "../tree/toast"
 
 export type ConflictViewMode = "inline" | "three-way"
 export type NonMarkerChoice = "current" | "incoming" | "delete" | "base"
@@ -122,7 +123,7 @@ export function useConflictResolution({
       })
       .catch((err) => {
         if (reqId !== conflictReqIdRef.current) return
-        setConflictError(err instanceof Error ? err.message : String(err))
+        setConflictError(errorMessage(err))
       })
       .finally(() => {
         if (reqId === conflictReqIdRef.current) {
@@ -136,7 +137,7 @@ export function useConflictResolution({
   const toggleConflictView = useCallback(() => {
     if (conflictView === "inline") {
       if (!canThreeWay) {
-        showToast("Terminal too small for 3-way view (<100x18)", "error")
+        showToast("Terminal too small for 3-way view (<100x18)", "warning")
         return
       }
       setConflictView("three-way")
@@ -177,7 +178,7 @@ export function useConflictResolution({
       const region = conflictFile.parsed.regions[regionIndex]
       if (!region) return
       if (choice === "base" && region.baseLines === undefined) {
-        showToast("No diff3 base block in this conflict", "error")
+        showToast("No diff3 base block in this conflict", "warning")
         return
       }
       try {
@@ -203,16 +204,12 @@ export function useConflictResolution({
         const remaining = nextParsed.regions.length
         setConflictIndex((prev) => (remaining === 0 ? 0 : Math.min(prev, remaining - 1)))
         if (remaining === 0) {
-          showToast(
-            `All conflicts resolved in ${activeEntry.path} — press s or click [Stage Resolved]`,
-          )
+          showToast(`All conflicts resolved in ${activeEntry.path} — press s to stage it`, "success")
         } else {
-          showToast(
-            `Resolved conflict ${regionIndex + 1} (${choice}) — ${remaining} left`,
-          )
+          showToast(`Resolved conflict ${regionIndex + 1} (${choice}) — ${remaining} left`, "success")
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Resolving conflict failed")
       }
     },
     [activeEntry, conflictFile, recordChunkAction, repoRoot, showToast, source.mode],
@@ -231,16 +228,14 @@ export function useConflictResolution({
         if (outcome === "staged") {
           await refreshFiles(true)
           reloadPatch()
-          showToast(`Resolved ${entry.path} (${choice}) and staged`)
+          showToast(`Resolved ${entry.path} (${choice}) and staged`, "success")
         } else {
           await refreshFiles(true, source)
           reloadPatch()
-          showToast(
-            `Applied ${choice} to ${entry.path} — press s or click [Stage Resolved]`,
-          )
+          showToast(`Applied ${choice} to ${entry.path} — press s to stage it`, "success")
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Resolving conflict failed")
       }
     },
     [activeEntry, conflictFile, refreshFiles, reloadPatch, repoRoot, showToast, source],
@@ -286,10 +281,11 @@ export function useConflictResolution({
           setConflictIndex(0)
         }
         showToast(
-          `Resolved all conflicts (${choice}) in ${entry.path} — press s or click [Stage Resolved]`,
+          `Resolved all conflicts (${choice}) in ${entry.path} — press s to stage it`,
+          "success",
         )
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Resolving conflicts failed")
       }
     },
     [activeEntry, conflictFile, recordChunkAction, repoRoot, resolveNonMarker, showToast, source.mode],
@@ -305,16 +301,16 @@ export function useConflictResolution({
           const count = latest.parsed.regions.length || 1
           showToast(
             `${count} unresolved conflict${count === 1 ? "" : "s"} remain in ${entry.path} — resolve before staging`,
-            "error",
+            "warning",
           )
           return
         }
         await stageFile(repoRoot, entry.path)
         await refreshFiles(true)
         reloadPatch()
-        showToast(`Marked ${entry.path} as resolved (staged)`)
+        showToast(`Marked ${entry.path} as resolved (staged)`, "success")
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Marking resolved failed")
       }
     },
     [activeEntry, refreshFiles, reloadPatch, repoRoot, showToast, source.mode],

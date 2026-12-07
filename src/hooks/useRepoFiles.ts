@@ -8,6 +8,7 @@ import type { DiffSource, GitFileEntry, MergeState, PatchResult, RepoContext } f
 import { computeDiffChunks, computeHunkOffsets } from "../tree/chunks"
 import type { DiffChunk } from "../tree/types"
 import type { ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 export interface UseRepoFilesOptions {
   repo: RepoContext
@@ -132,7 +133,7 @@ export function useRepoFiles({
         }
       } catch (err) {
         if (reqId !== filesReqIdRef.current) return
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Loading changes failed")
       }
     },
     [repo.root, showToast, source, activeEntryRef, selectedRowIdRef, setSelectedRowId],
@@ -211,7 +212,7 @@ export function useRepoFiles({
       })
       .catch((err) => {
         if (reqId !== patchReqIdRef.current) return
-        setPatchError(err instanceof Error ? err.message : String(err))
+        setPatchError(errorMessage(err))
       })
       .finally(() => {
         if (reqId === patchReqIdRef.current) {

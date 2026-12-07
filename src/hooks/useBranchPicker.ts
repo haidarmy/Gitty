@@ -3,6 +3,7 @@ import { loadBranches, switchBranch } from "../git/branches"
 import type { GitBranchItem } from "../git/types"
 import { filterBranches } from "../tree/branches"
 import type { SetOverlay, ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 export interface UseBranchPickerOptions {
   repoRoot: string
@@ -55,7 +56,7 @@ export function useBranchPicker({
     try {
       setBranches(await loadBranches(repoRoot))
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Loading branches failed")
     } finally {
       setLoadingBranches(false)
     }
@@ -70,9 +71,9 @@ export function useBranchPicker({
       }
       try {
         await switchBranch(repoRoot, branch.name, branch.remote)
-        showToast(`Switched to ${branch.name}`)
+        showToast(`Switched to ${branch.name}`, "success")
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Switching branch failed")
       }
       await Promise.all([refreshFiles(), refreshWorkspaceRepos()])
     },

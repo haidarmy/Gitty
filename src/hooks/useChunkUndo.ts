@@ -4,6 +4,7 @@ import { writeResolvedFile } from "../git/conflicts"
 import type { DiffSource, FileSection, GitFileEntry } from "../git/types"
 import type { RefreshFiles } from "./useRepoFiles"
 import type { ShowToast } from "./types"
+import { errorMessage } from "../tree/toast"
 
 export type ChunkUndoRecord =
   | {
@@ -59,7 +60,7 @@ export function useChunkUndo({
 
   const handleUndoChunk = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Undo only available in working tree mode", "error")
+      showToast("Undo only available in working tree mode", "warning")
       return
     }
     const last = chunkUndoStackRef.current.pop()
@@ -72,7 +73,7 @@ export function useChunkUndo({
         await writeResolvedFile(repoRoot, last.path, last.previousText)
         await refreshFiles(true, source, `conflicts:${last.path}`)
         reloadPatch()
-        showToast(`Undid ${last.summary} in ${last.path}`)
+        showToast(`Undid ${last.summary} in ${last.path}`, "success")
         return
       }
       const targetSection: FileSection = last.action === "stage" ? last.entry.section : "staged"
@@ -87,15 +88,15 @@ export function useChunkUndo({
             hasCommits,
           )
         }
-        showToast(`Undid stage of chunk ${last.chunkIndex + 1} in ${last.entry.path}`)
+        showToast(`Undid stage of chunk ${last.chunkIndex + 1} in ${last.entry.path}`, "success")
       } else {
         await stageChunk(repoRoot, { ...last.entry, section: "changes" }, last.patch)
-        showToast(`Undid unstage of chunk ${last.chunkIndex + 1} in ${last.entry.path}`)
+        showToast(`Undid unstage of chunk ${last.chunkIndex + 1} in ${last.entry.path}`, "success")
       }
       await refreshFiles(true, source, `${targetSection}:${last.entry.path}`)
       reloadPatch()
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Undo failed")
     }
   }, [hasCommits, refreshFiles, repoRoot, showToast, source, reloadPatch])
 

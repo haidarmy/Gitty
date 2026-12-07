@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { App } from "../src/App"
 import { execGit } from "../src/git/exec"
-import { cleanupTestHarness, createSampleRepo, inSection, waitForUi } from "./helpers"
+import { cleanupTestHarness, createSampleRepo, dismissToast, inSection, toastText, waitForUi } from "./helpers"
 
 afterEach(cleanupTestHarness)
 
@@ -82,13 +82,9 @@ describe("App TUI integration", () => {
       setup.mockInput.pressEnter()
 
       // View switches to submodule packages/sub-ui and renders sub-widget.ts diff
-      await waitForUi(
-        setup,
-        (f) =>
-          f.includes("/packages/sub-ui") &&
-          f.includes("sub-widget.ts") &&
-          f.includes("from-submodule"),
-      )
+      await waitForUi(setup, (f) => toastText(f).includes("packages/sub-ui") && f.includes("sub-widget.ts"))
+      await dismissToast(setup)
+      await waitForUi(setup, (f) => !toastText(f) && f.includes("from-submodule"))
     } finally {
       await setup.dispose()
     }

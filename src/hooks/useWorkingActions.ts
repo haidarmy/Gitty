@@ -21,6 +21,7 @@ import type { ChunkUndoRecord } from "./useChunkUndo"
 import type { RefreshFiles } from "./useRepoFiles"
 import type { OverlayState, SetOverlay, ShowToast } from "./types"
 import { useSectionActions, type SectionActionsApi } from "./useSectionActions"
+import { errorMessage } from "../tree/toast"
 
 export interface UseWorkingActionsOptions {
   repoRoot: string
@@ -102,33 +103,33 @@ export function useWorkingActions({
     async (entry: GitFileEntry) => {
       blurInputs()
       if (source.mode !== "working") {
-        showToast("Staging only available in working tree mode", "error")
+        showToast("Staging only available in working tree mode", "warning")
         return
       }
       try {
         if (entry.section === "staged") {
           await unstageFile(repoRoot, entry.path, hasCommits)
-          showToast(`Unstaged ${entry.path}`)
+          showToast(`Unstaged ${entry.path}`, "success")
         } else if (entry.section === "conflicts") {
           const latest = await loadConflictFile(repoRoot, entry)
           if (!latest.binary && latest.worktreeExists && hasConflictMarkers(latest.worktreeText)) {
             const count = latest.parsed.regions.length || 1
             showToast(
               `${count} unresolved conflict${count === 1 ? "" : "s"} remain in ${entry.path} — resolve before staging`,
-              "error",
+              "warning",
             )
             return
           }
           await stageFile(repoRoot, entry.path)
-          showToast(`Marked ${entry.path} as resolved (staged)`)
+          showToast(`Marked ${entry.path} as resolved (staged)`, "success")
         } else {
           await stageFile(repoRoot, entry.path)
-          showToast(`Staged ${entry.path}`)
+          showToast(`Staged ${entry.path}`, "success")
         }
         await refreshFiles(true)
         reloadPatch()
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", entry.section === "staged" ? "Unstaging failed" : "Staging failed")
       }
     },
     [blurInputs, hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode],
@@ -136,7 +137,7 @@ export function useWorkingActions({
 
   const handleStageAll = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Staging only available in working tree mode", "error")
+      showToast("Staging only available in working tree mode", "warning")
       return
     }
     if (files.every((f) => f.section === "staged")) {
@@ -147,15 +148,15 @@ export function useWorkingActions({
       await stageAll(repoRoot)
       await refreshFiles(true)
       reloadPatch()
-      showToast("Staged all changes")
+      showToast("Staged all changes", "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Staging failed")
     }
   }, [files, refreshFiles, reloadPatch, repoRoot, showToast, source.mode])
 
   const handleUnstageAll = useCallback(async () => {
     if (source.mode !== "working") {
-      showToast("Unstaging only available in working tree mode", "error")
+      showToast("Unstaging only available in working tree mode", "warning")
       return
     }
     if (stagedCount === 0) {
@@ -166,16 +167,16 @@ export function useWorkingActions({
       await unstageAll(repoRoot, hasCommits)
       await refreshFiles(true)
       reloadPatch()
-      showToast("Unstaged all changes")
+      showToast("Unstaged all changes", "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Unstaging failed")
     }
   }, [hasCommits, refreshFiles, reloadPatch, repoRoot, showToast, source.mode, stagedCount])
 
   const handleRefresh = useCallback(async () => {
     await refreshFiles(true)
     reloadPatch()
-    showToast("Refreshed git status")
+    showToast("Refreshed git status", "success")
   }, [refreshFiles, reloadPatch, showToast])
 
   const handleConfirmDiscard = useCallback(async () => {
@@ -188,13 +189,14 @@ export function useWorkingActions({
       if (many) {
         await discardFiles(repoRoot, many)
         const count = `${many.length} file${many.length === 1 ? "" : "s"}`
-        showToast(target.section === "untracked" ? `Deleted ${count}` : `Discarded changes in ${count}`)
+        showToast(target.section === "untracked" ? `Deleted ${count}` : `Discarded changes in ${count}`, "success")
       } else if (chunk) {
         await revertChunk(repoRoot, target, chunk.patch)
         showToast(
           target.section === "untracked"
             ? `Deleted ${target.path}`
             : `Reverted chunk ${chunk.index + 1} in ${target.path}`,
+          "success",
         )
       } else {
         await discardFile(repoRoot, target)
@@ -204,12 +206,13 @@ export function useWorkingActions({
             : target.section === "conflicts"
               ? `Reset conflict markers in ${target.path}`
               : `Discarded changes in ${target.path}`,
+          "success",
         )
       }
       await refreshFiles(true)
       reloadPatch()
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Discard failed")
     }
   }, [overlay, refreshFiles, reloadPatch, repoRoot, setOverlay, showToast])
 
@@ -279,7 +282,7 @@ export function useWorkingActions({
       if (action === "open-editor") { onOpenEditor?.(entry); return }
       if (action === "reveal") { onRevealFile?.(entry); return }
       if (source.mode !== "working") {
-        showToast("Chunk staging only available in working tree mode", "error")
+        showToast("Chunk staging only available in working tree mode", "warning")
         return
       }
       try {
@@ -291,7 +294,7 @@ export function useWorkingActions({
             chunkIndex: chunk.index,
             patch: chunk.patch,
           })
-          showToast(`Unstaged chunk ${chunk.index + 1} in ${entry.path}`)
+          showToast(`Unstaged chunk ${chunk.index + 1} in ${entry.path}`, "success")
         } else {
           await stageChunk(repoRoot, entry, chunk.patch)
           recordChunkAction({
@@ -300,12 +303,12 @@ export function useWorkingActions({
             chunkIndex: chunk.index,
             patch: chunk.patch,
           })
-          showToast(`Staged chunk ${chunk.index + 1} in ${entry.path}`)
+          showToast(`Staged chunk ${chunk.index + 1} in ${entry.path}`, "success")
         }
         await refreshFiles(true)
         reloadPatch()
       } catch (err) {
-        showToast(err instanceof Error ? err.message : String(err), "error")
+        showToast(errorMessage(err), "error", "Chunk action failed")
       }
     },
     [hasCommits, onOpenEditor, onRevealFile, recordChunkAction, refreshFiles, reloadPatch, repoRoot, setOverlay, showToast, source.mode],
@@ -315,11 +318,11 @@ export function useWorkingActions({
     const msg = (message ?? commitMessage).trim()
     if (!msg) {
       focusCommit()
-      showToast("Enter a commit message", "error")
+      showToast("Enter a commit message", "warning")
       return
     }
     if (stagedCount === 0) {
-      showToast("No staged changes to commit", "error")
+      showToast("No staged changes to commit", "warning")
       return
     }
     try {
@@ -330,9 +333,9 @@ export function useWorkingActions({
       clearChunkUndo()
       await refreshFiles(false)
       reloadPatch()
-      showToast(`Committed: ${msg.split("\n")[0]}`)
+      showToast(`Committed: ${msg.split("\n")[0]}`, "success")
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), "error")
+      showToast(errorMessage(err), "error", "Commit failed")
     }
   }, [
     clearChunkUndo,
