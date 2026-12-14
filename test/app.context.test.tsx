@@ -90,7 +90,7 @@ describe("App TUI integration", () => {
         setup.mockInput.pressArrow("down")
         await setup.renderOnce()
       }
-      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +2 -2") && f.split("\n")[1]!.includes("↑ ↓"))
+      await waitForUi(setup, (f) => inSection(f, "working") && f.includes("gamma.ts +2 -2") && f.split("\n")[1]!.match(/↑ \d+\/\d+ ↓/) !== null)
 
       // Right-click inside diff pane on chunk 1 -> Stage chunk & Revert chunk…
       await setup.mockMouse.click(70, 5, MouseButtons.RIGHT)
@@ -123,7 +123,7 @@ describe("App TUI integration", () => {
         setup.mockInput.pressArrow("up")
         await setup.renderOnce()
       }
-      await waitForUi(setup, (f) => inSection(f, "staged") && f.includes("gamma.ts +1 -1") && f.split("\n")[1]!.includes("↑ ↓"))
+      await waitForUi(setup, (f) => inSection(f, "staged") && f.includes("gamma.ts +1 -1") && / [-+] const v\d/.test(f))
       setup.mockInput.pressKey("m")
       const stagedChunkMenu = await waitForUi(setup, (f) => f.includes("Unstage chunk"))
       expect(stagedChunkMenu).not.toContain("Revert chunk")

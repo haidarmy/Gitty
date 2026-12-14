@@ -34,7 +34,7 @@ describe("App TUI integration", () => {
       expect(hasState(initialFrame, "main")).toBe(true)
       expect(hasView(initialFrame, "split")).toBe(true)
       expect(panelMatches(setup, "opencode")).toBe(true)
-      expect(initialFrame.split("\n")[1]).toContain("↑ ↓")
+      expect(initialFrame.split("\n")[1]).not.toContain("↑")
       expect(initialFrame).toContain("? commands  z stashes  ctrl+g graph  q quit")
       expect(initialFrame).toContain("alpha.ts")
 

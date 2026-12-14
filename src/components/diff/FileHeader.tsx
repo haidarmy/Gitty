@@ -5,6 +5,7 @@ import { getFileIcon } from "../../icons"
 import type { Theme } from "../../theme"
 import { truncateMiddle } from "../../tree/text"
 import { TextButton } from "../ui/TextButton"
+import { ChunkStepper, chunkStepperWidth } from "./ChunkStepper"
 import { DiffToolbar, hasToolbar } from "./DiffToolbar"
 import { splitDirBase } from "./format"
 
@@ -48,12 +49,16 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
   // Conflicts step through conflicts; everything else steps through chunks.
   const stepCount = isConflict ? (info.conflict?.conflictCount ?? 0) : info.hunkCount
   const onStep = isConflict ? (delta: 1 | -1) => info.conflict?.jumpConflict(delta) : info.onJumpHunk
-  // Both sides are as wide as the right one (chunk arrows and the file arrow), so the name sits in the middle.
+  const stepIndex = isConflict ? (info.conflict?.conflictIndex ?? 0) : info.hunkIndex
+  // A single chunk leaves nothing to step between.
+  const showStepper = Boolean(entry) && stepCount > 1
+  // Both sides are as wide as the right one (chunk stepper and the file arrow), so the name sits in the middle.
   // Narrow panes keep only the arrows.
   const labeled = width >= 80
+  const stepGap = labeled ? 4 : 1
   const prevText = labeled ? "← prev" : "←  "
   const nextText = labeled ? "next →" : "  →"
-  const sideCols = prevText.length + (stepCount > 0 ? 4 : 0)
+  const sideCols = prevText.length + (showStepper ? chunkStepperWidth(stepCount, !labeled) + stepGap : 0)
   const free = width - 4 - 2 * sideCols - (fileIcon?.glyph ? 2 : 0) - (counts ? counts.length + 1 : 0)
   // A long path is shortened well before it reaches the arrows.
   const room = Math.max(8, Math.min(free, Math.floor(width * 0.5)))
@@ -93,12 +98,17 @@ export function FileHeader({ info, theme }: FileHeaderProps) {
             <text selectable={false} fg={theme.textMuted}>No file selected</text>
           )}
         </box>
-        <box width={sideCols} flexShrink={0} flexDirection="row" justifyContent="flex-end" gap={1}>
-          {entry && stepCount > 0 ? (
-            <>
-              <TextButton theme={theme} onPress={() => onStep(-1)}>↑</TextButton>
-              <TextButton theme={theme} onPress={() => onStep(1)}>↓</TextButton>
-            </>
+        <box width={sideCols} flexShrink={0} flexDirection="row" justifyContent="flex-end" gap={stepGap}>
+          {showStepper ? (
+            <ChunkStepper
+              theme={theme}
+              index={stepIndex}
+              count={stepCount}
+              nerdIcons={info.nerdIcons}
+              fg={isConflict ? theme.warning : theme.textMuted}
+              onStep={onStep}
+              compact={!labeled}
+            />
           ) : null}
           <TextButton theme={theme} fg={theme.text} disabled={!info.hasNextFile} onPress={() => info.onSelectFile(1)}>
             {nextText}
