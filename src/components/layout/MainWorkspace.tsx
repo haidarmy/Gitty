@@ -220,6 +220,7 @@ export function MainWorkspace({
         focused={focusPane === "diff" && !overlay}
         hunkIndex={repoFiles.hunkIndex}
         hunkCount={repoFiles.hunkCount}
+        activeChunk={repoFiles.diffChunks[repoFiles.hunkIndex]}
         scrollRef={diffScrollRef}
         diffRef={diffRef}
         onToggleView={toggleDiffView}

@@ -10,8 +10,10 @@ import { MAX_PATCH_LINES } from "../../git/patch"
 import type { DiffSource, GitFileEntry, PatchResult } from "../../git/types"
 import type { ConflictResolutionApi } from "../../hooks/useConflictResolution"
 import type { Theme } from "../../theme"
+import type { DiffChunk } from "../../tree/types"
 import { ConflictPane } from "../conflict/ConflictPane"
 import { ScrollIndicator } from "../ui/ScrollIndicator"
+import { ChunkMarker } from "./ChunkMarker"
 import { DiffMessage, diffMessage } from "./DiffMessage"
 import { FileHeader } from "./FileHeader"
 import { ImageDiffPair } from "./ImageDiffPair"
@@ -41,6 +43,8 @@ export interface DiffPaneProps {
   focused: boolean
   hunkIndex: number
   hunkCount: number
+  /** The chunk the stepper is on; marked in the margin when there are several. */
+  activeChunk?: DiffChunk
   scrollRef: RefObject<ScrollBoxRenderable | null>
   diffRef: RefObject<DiffRenderable | null>
   onToggleView: () => void
@@ -74,6 +78,7 @@ export function DiffPane({
   focused,
   hunkIndex,
   hunkCount,
+  activeChunk,
   scrollRef,
   diffRef,
   onToggleView,
@@ -251,6 +256,9 @@ export function DiffPane({
             />
           )}
           </scrollbox>
+          {activeChunk && hunkCount > 1 && wrapMode === "none" && !message && patch ? (
+            <ChunkMarker scrollRef={scrollRef} chunk={activeChunk} theme={theme} />
+          ) : null}
           <ScrollIndicator scrollRef={scrollRef} theme={theme} active={focused} />
         </box>
       )}
